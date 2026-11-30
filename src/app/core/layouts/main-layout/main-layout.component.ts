@@ -8,6 +8,7 @@ import { BottomNavComponent } from '../../../shared/components/bottom-nav/bottom
 import { NotificationToastsComponent } from '../../../shared/components/notification-toasts/notification-toasts.component';
 import { fadeIn } from '../../../shared/utils/animations';
 import { AnnouncementBannerComponent } from '../../../features/announcements';
+import { TopPerformerBannerComponent } from '../../../features/goals/components/top-performer-banner/top-performer-banner.component';
 import { CommandCenterHostComponent } from '../../../features/command-center';
 
 @Component({
@@ -20,6 +21,7 @@ import { CommandCenterHostComponent } from '../../../features/command-center';
     FooterComponent,
     NotificationToastsComponent,
     AnnouncementBannerComponent,
+    TopPerformerBannerComponent,
     CommandCenterHostComponent,
     BottomNavComponent,
   ],

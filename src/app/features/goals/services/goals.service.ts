@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, map, of, switchMap } from 'rxjs';
 import { API_ENDPOINTS } from '../../../core/constants/api-endpoints.const';
+import { isMocked } from '../../../core/constants/contract-mocks.const';
 import { CACHE_TTL } from '../../../core/constants/cache-policy.const';
 import {
   withCache,
@@ -10,6 +11,7 @@ import {
   withSkipLoader,
 } from '../../../core/http/http-context.tokens';
 import { ApiService } from '../../../core/services/api.service';
+import { AuthService } from '../../../core/services/auth.service';
 import {
   AddGoalProgressRequest,
   CreateGoalRequest,
@@ -18,10 +20,18 @@ import {
   GoalLeaderboardQuery,
   GoalListQuery,
   GoalStats,
+  GoalStatusCounts,
   SalesPerson,
   UpdateGoalProgressEntryRequest,
   UpdateGoalRequest,
 } from '../../../shared/models';
+import {
+  applyV2ListFilters,
+  buildV2Leaderboard,
+  countV2Statuses,
+  v1ListQuery,
+} from '../data/goals-v2.fallback';
+import { goalWindowBounds } from '../utils/goal-period-window.util';
 
 const GOALS_CACHE_KEYS = ['Goals'] as const;
 
@@ -40,7 +50,15 @@ function toLeaderboardRows(payload: LeaderboardPayload): GoalLeaderboardEntry[] 
     totalPoints: Number(row.totalPoints) || 0,
     totalReward: Number(row.totalReward) || 0,
     goalsAchieved: Number(row.goalsAchieved) || 0,
+    goalsCount: row.goalsCount == null ? undefined : Number(row.goalsCount) || 0,
+    totalCollected: row.totalCollected == null ? undefined : Number(row.totalCollected) || 0,
   }));
+}
+
+/** Rows sharing the top score — empty while nobody has earned a point. */
+function topRankedRows(rows: GoalLeaderboardEntry[]): GoalLeaderboardEntry[] {
+  const best = Math.max(0, ...rows.map((r) => r.totalPoints));
+  return best > 0 ? rows.filter((r) => r.totalPoints === best) : [];
 }
 
 function isGoal(value: unknown): value is Goal {
@@ -50,25 +68,60 @@ function isGoal(value: unknown): value is Goal {
 @Injectable({ providedIn: 'root' })
 export class GoalsService {
   private readonly api = inject(ApiService);
+  private readonly auth = inject(AuthService);
 
+  /**
+   * GET /Goals (Admin). `Status` defaults to `Current` server-side, so expired
+   * goals stay hidden unless asked for (`docs/backend-prompt-goals-v2.md`).
+   */
   getAll(query?: GoalListQuery, force = false): Observable<Goal[]> {
-    const ctx = force
-      ? withCacheBypass(withCache({ ttlMs: CACHE_TTL.SHORT }))
-      : withCache({ ttlMs: CACHE_TTL.SHORT });
-    return this.api.get<Goal[]>(API_ENDPOINTS.goals.list, {
-      params: query as Record<string, unknown> | undefined,
-      context: ctx,
+    return this.list(API_ENDPOINTS.goals.list, query, force);
+  }
+
+  /** GET /Goals/my — the caller's own + team goals; same filters as `getAll`. */
+  getMy(query?: GoalListQuery, force = false): Observable<Goal[]> {
+    return this.list(API_ENDPOINTS.goals.my, query, force);
+  }
+
+  /**
+   * GET /Goals/status-counts — tab badges for the same filters (minus `Status`),
+   * scoped by role on the server: Admin = all goals, others = their own.
+   */
+  statusCounts(query?: GoalListQuery, force = false): Observable<GoalStatusCounts> {
+    const { Status: _ignored, ...rest } = query ?? {};
+    if (isMocked('goalsV2')) {
+      const url = this.isAdmin() ? API_ENDPOINTS.goals.list : API_ENDPOINTS.goals.my;
+      return this.rawList(url, v1ListQuery(rest), force).pipe(map((goals) => countV2Statuses(goals, rest)));
+    }
+    return this.api.get<GoalStatusCounts>(API_ENDPOINTS.goals.statusCounts, {
+      params: rest as Record<string, unknown>,
+      context: this.cacheCtx(force),
     });
   }
 
-  getMy(query?: GoalListQuery, force = false): Observable<Goal[]> {
+  private list(url: string, query: GoalListQuery | undefined, force: boolean): Observable<Goal[]> {
+    if (isMocked('goalsV2')) {
+      return this.rawList(url, v1ListQuery(query), force).pipe(map((goals) => applyV2ListFilters(goals, query)));
+    }
+    return this.rawList(url, query, force);
+  }
+
+  private rawList(url: string, query: GoalListQuery | undefined, force: boolean, silent = false): Observable<Goal[]> {
+    return this.api
+      .get<Goal[]>(url, { params: query as Record<string, unknown> | undefined, context: this.cacheCtx(force, silent) })
+      .pipe(map((rows) => rows ?? []));
+  }
+
+  /** `silent`: background reads (banner polling) — no global loader, no error toast. */
+  private cacheCtx(force: boolean, silent = false) {
     const ctx = force
       ? withCacheBypass(withCache({ ttlMs: CACHE_TTL.SHORT }))
       : withCache({ ttlMs: CACHE_TTL.SHORT });
-    return this.api.get<Goal[]>(API_ENDPOINTS.goals.my, {
-      params: query as Record<string, unknown> | undefined,
-      context: ctx,
-    });
+    return silent ? withInlineHandling(ctx) : ctx;
+  }
+
+  private isAdmin(): boolean {
+    return this.auth.currentRole() === 'Admin';
   }
 
   /** GET /Goals/{id} — full goal including `progressEntries` (never cached: it's an audit trail). */
@@ -155,23 +208,50 @@ export class GoalsService {
   }
 
   /**
-   * GET /Goals/Leaderboard — ranked by points earned.
+   * GET /Goals/Leaderboard — ranked by points earned (`Year`/`Month` window,
+   * omitted = all time). Always resolves to an array; a paged envelope
+   * (`{ items }` / `{ data }`) is unwrapped too. Pass `force` for
+   * user-initiated refreshes — the cache is mirrored to localStorage.
    *
-   * Always resolves to an array: the endpoint has no documented response
-   * schema, so a paged envelope (`{ items }` / `{ data }`) is unwrapped too.
-   * Pass `force` for user-initiated refreshes — the cache is mirrored to
-   * localStorage, so without it an earlier (e.g. empty) board keeps showing.
+   * While `goalsV2` is mocked the board is built from the goal lists
+   * (Admin: every goal; others: only the goals they can see).
    */
-  leaderboard(query?: GoalLeaderboardQuery, force = false): Observable<GoalLeaderboardEntry[]> {
-    const ctx = force
-      ? withCacheBypass(withCache({ ttlMs: CACHE_TTL.SHORT }))
-      : withCache({ ttlMs: CACHE_TTL.SHORT });
+  leaderboard(query?: GoalLeaderboardQuery, force = false, silent = false): Observable<GoalLeaderboardEntry[]> {
+    if (isMocked('goalsV2')) {
+      const admin = this.isAdmin();
+      const url = admin ? API_ENDPOINTS.goals.list : API_ENDPOINTS.goals.my;
+      return this.rawList(url, undefined, force, silent).pipe(map((goals) => buildV2Leaderboard(goals, query, admin)));
+    }
     return this.api
       .get<LeaderboardPayload>(API_ENDPOINTS.goals.leaderboard, {
         params: query as Record<string, unknown> | undefined,
-        context: ctx,
+        context: this.cacheCtx(force, silent),
       })
       .pipe(map(toLeaderboardRows));
+  }
+
+  /**
+   * The month's leader(s) — every row tied at rank 1 with points > 0, for the
+   * site-wide banner. Silent: no global loader, no error toast.
+   *
+   * While `goalsV2` is mocked, non-Admins can only see their own goals, so a
+   * board built from them would crown the wrong person: they read the server
+   * board (v1 `From`/`To`) instead, and get nothing if it fails.
+   */
+  monthLeaders(year: number, month: number, force = false): Observable<GoalLeaderboardEntry[]> {
+    let rows$: Observable<GoalLeaderboardEntry[]>;
+    if (isMocked('goalsV2') && !this.isAdmin()) {
+      const window = goalWindowBounds(year, month)!;
+      rows$ = this.api
+        .get<LeaderboardPayload>(API_ENDPOINTS.goals.leaderboard, {
+          params: { From: new Date(window.from).toISOString(), To: new Date(window.to - 1).toISOString() },
+          context: this.cacheCtx(force, true),
+        })
+        .pipe(map(toLeaderboardRows));
+    } else {
+      rows$ = this.leaderboard({ Year: year, Month: month }, force, true);
+    }
+    return rows$.pipe(map(topRankedRows));
   }
 
   /** GET /Goals/active — the caller's own active goal(s); disappears once the end date passes. */

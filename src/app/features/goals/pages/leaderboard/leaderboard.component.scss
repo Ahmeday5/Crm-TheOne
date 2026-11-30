@@ -305,3 +305,41 @@ $t: .2s ease;
 
   .lb-podium { gap: .5rem; }
 }
+
+// ── v2: "you" highlight + own-rank strip ──
+.lb-row--me > td { background: rgba(99, 102, 241, .07); }
+
+.lb-you {
+  flex-shrink: 0;
+  padding: .05rem .45rem;
+  border-radius: 999px;
+  background: #6366f1;
+  color: #fff;
+  font-size: .68rem;
+  font-weight: 700;
+}
+
+.lb-goals { color: var(--bs-secondary-color, #64748b); }
+.lb-goals strong { color: var(--bs-emphasis-color, #0f172a); }
+
+.lb-me {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem .9rem;
+  margin-bottom: 1rem;
+  padding: .65rem 1rem;
+  border: 1px solid rgba(99, 102, 241, .3);
+  border-radius: 12px;
+  background: rgba(99, 102, 241, .06);
+  font-size: .85rem;
+  animation: lb-me-in .25s ease-out;
+
+  &__rank { font-size: 1.1rem; font-weight: 800; color: #6366f1; }
+  &__label { font-weight: 600; }
+  &__pts { color: #f59e0b; font-weight: 700; margin-inline-start: auto; }
+  &__reward { font-weight: 600; color: var(--bs-success, #16a34a); }
+}
+
+@keyframes lb-me-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .lb-me { animation: none; } }

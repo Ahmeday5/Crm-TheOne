@@ -312,6 +312,8 @@ export const API_ENDPOINTS = {
     delete: (id: number | string) => `Goals/${id}`,
     /** Aggregate stats — admin sees all, employee sees own. */
     stats: 'Goals/stats',
+    /** GET: `{ current, active, upcoming, expired, all }` — same filters as the list minus `Status`, scoped by role. */
+    statusCounts: 'Goals/status-counts',
     /** PATCH (Sales, multipart): log an amount — `Value`, `Details`, optional `attachment`. */
     progress: (id: number | string) => `Goals/${id}/progress`,
     /** PUT (Admin, multipart) edits / DELETE (Admin) removes one logged amount — `entryId` is a `progressEntries[].id`. */

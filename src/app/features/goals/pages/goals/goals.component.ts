@@ -19,6 +19,7 @@ import { LanguageService } from '../../../../core/services/language.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state.component';
 import { LoadErrorComponent } from '../../../../shared/components/load-error/load-error.component';
+import { MockRibbonComponent } from '../../../../shared/components/mock-ribbon/mock-ribbon.component';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
 import { UserAvatarComponent } from '../../../../shared/components/user-avatar/user-avatar.component';
 import {
@@ -27,6 +28,8 @@ import {
   GoalPeriod,
   GoalProgressEntry,
   GoalStats,
+  GoalStatusCounts,
+  GoalStatusFilter,
   GoalType,
 } from '../../../../shared/models';
 import { ClampTextDirective } from '../../../../shared/directives/clamp-text.directive';
@@ -39,7 +42,9 @@ import { GoalCommissionSummaryComponent } from '../../components/goal-commission
 import { GoalEntryEditDialogComponent } from '../../components/goal-entry-edit-dialog/goal-entry-edit-dialog.component';
 import { GoalFormDialogComponent } from '../../components/goal-form-dialog/goal-form-dialog.component';
 import { GoalProgressDialogComponent } from '../../components/goal-progress-dialog/goal-progress-dialog.component';
+import { GoalPeriodPickerComponent } from '../../components/goal-period-picker/goal-period-picker.component';
 import { GoalProgressHistoryComponent } from '../../components/goal-progress-history/goal-progress-history.component';
+import { GoalPeriodWindow, currentGoalPeriod, goalPeriodParams } from '../../utils/goal-period-window.util';
 import { GoalsService } from '../../services/goals.service';
 import {
   goalAchievementPercent,
@@ -49,7 +54,16 @@ import {
 } from '../../utils/goal-commission.util';
 
 type GoalStatus = 'active' | 'upcoming' | 'expired';
-type FilterStatus = 'all' | GoalStatus;
+/** Server-side tabs (`Status`); `current` = active + upcoming and is the default. */
+type FilterStatus = 'current' | 'all' | GoalStatus;
+
+const STATUS_PARAM: Record<FilterStatus, GoalStatusFilter> = {
+  current: 'Current',
+  active: 'Active',
+  upcoming: 'Upcoming',
+  expired: 'Expired',
+  all: 'All',
+};
 type FilterType = 'all' | GoalType;
 type FilterPeriod = 'all' | GoalPeriod;
 type FilterAchieved = 'all' | 'achieved' | 'inProgress';
@@ -84,6 +98,8 @@ interface LeaderboardEntry {
     GoalProgressDialogComponent,
     GoalProgressHistoryComponent,
     GoalEntryEditDialogComponent,
+    GoalPeriodPickerComponent,
+    MockRibbonComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './goals.component.html',
@@ -119,8 +135,22 @@ export class GoalsComponent implements OnInit, OnDestroy {
   readonly filterPeriod = signal<FilterPeriod>('all');
   readonly filterAchieved = signal<FilterAchieved>('all');
 
-  // ── client-side filter (date-based status) ──
-  readonly filterStatus = signal<FilterStatus>('all');
+  /** Date-based status tab — expired goals are hidden until asked for. */
+  readonly filterStatus = signal<FilterStatus>('current');
+  /** Month / year window (goals overlapping it); `all` = no date filter. */
+  readonly period = signal<GoalPeriodWindow>(currentGoalPeriod('all'));
+  readonly statusTabs: readonly FilterStatus[] = ['current', 'active', 'upcoming', 'expired', 'all'];
+  readonly statusCounts = signal<GoalStatusCounts | null>(null);
+
+  /** Any filter beyond the defaults — picks the empty-state wording. */
+  readonly hasExtraFilters = computed(
+    () =>
+      !!this.search().trim() ||
+      this.filterType() !== 'all' ||
+      this.filterPeriod() !== 'all' ||
+      this.filterAchieved() !== 'all' ||
+      this.period().mode !== 'all',
+  );
 
   // ── form / delete dialogs ──
   readonly formDialog = signal<Goal | 'new' | null>(null);
@@ -172,11 +202,19 @@ export class GoalsComponent implements OnInit, OnDestroy {
     return Array.from(map.values()).sort((a, b) => b.totalPoints - a.totalPoints);
   });
 
-  readonly filteredGoals = computed(() => {
+  /**
+   * Which empty state to show: only expired goals exist → offer the Expired
+   * tab; filters narrowed it to nothing → offer a reset; otherwise "no goals".
+   */
+  readonly emptyKind = computed<'onlyExpired' | 'noMatch' | 'none'>(() => {
     const status = this.filterStatus();
-    if (status === 'all') return this.goals();
-    return this.goals().filter(g => this.goalStatus(g) === status);
+    if (status === 'current' && (this.statusCounts()?.expired ?? 0) > 0) return 'onlyExpired';
+    if (this.hasExtraFilters() || (status !== 'current' && status !== 'all')) return 'noMatch';
+    return 'none';
   });
+
+  /** Status + period are applied server-side (`docs/backend-prompt-goals-v2.md`). */
+  readonly filteredGoals = computed(() => this.goals());
 
   ngOnInit(): void {
     // Debounce search → server reload
@@ -199,16 +237,9 @@ export class GoalsComponent implements OnInit, OnDestroy {
     this.loading.set(true);
     this.loadError.set(null);
 
-    const query: GoalListQuery = {};
-    const s = this.search().trim();
-    if (s) query.Search = s;
-    const t = this.filterType();
-    if (t !== 'all') query.Type = t;
-    const p = this.filterPeriod();
-    if (p !== 'all') query.Period = p;
-    const a = this.filterAchieved();
-    if (a === 'achieved')  query.IsAchieved = true;
-    if (a === 'inProgress') query.IsAchieved = false;
+    const query = this.baseQuery();
+    this.loadCounts({ ...query }, force);
+    query.Status = STATUS_PARAM[this.filterStatus()];
 
     const req$ = this.isAdmin()
       ? this.goalsService.getAll(query, force)
@@ -224,6 +255,34 @@ export class GoalsComponent implements OnInit, OnDestroy {
         this.loadError.set(this.t('goals.messages.loadFailed'));
       },
     });
+  }
+
+  /** Every list filter except `Status` — shared by the list and the tab badges. */
+  private baseQuery(): GoalListQuery {
+    const query: GoalListQuery = {};
+    const s = this.search().trim();
+    if (s) query.Search = s;
+    const t = this.filterType();
+    if (t !== 'all') query.Type = t;
+    const p = this.filterPeriod();
+    if (p !== 'all') query.Period = p;
+    const a = this.filterAchieved();
+    if (a === 'achieved')  query.IsAchieved = true;
+    if (a === 'inProgress') query.IsAchieved = false;
+    return Object.assign(query, goalPeriodParams(this.period()));
+  }
+
+  /** Tab badges for the same filters (the server ignores `Status` here). */
+  private loadCounts(query: GoalListQuery, force = false): void {
+    this.goalsService.statusCounts(query, force).pipe(takeUntil(this.destroy$)).subscribe({
+      next: (c) => this.statusCounts.set(c),
+      error: () => this.statusCounts.set(null),
+    });
+  }
+
+  /** Re-reads the badges after a create / edit / delete moved a goal between tabs. */
+  private refreshCounts(): void {
+    this.loadCounts(this.baseQuery(), true);
   }
 
   private loadStats(): void {
@@ -247,7 +306,24 @@ export class GoalsComponent implements OnInit, OnDestroy {
   }
 
   setFilterStatus(s: string): void {
+    if (this.filterStatus() === s) return;
     this.filterStatus.set(s as FilterStatus);
+    this.load();
+  }
+
+  resetFilters(): void {
+    this.search.set('');
+    this.filterType.set('all');
+    this.filterPeriod.set('all');
+    this.filterAchieved.set('all');
+    this.filterStatus.set('current');
+    this.period.set(currentGoalPeriod('all'));
+    this.load();
+  }
+
+  setPeriod(w: GoalPeriodWindow): void {
+    this.period.set(w);
+    this.load();
   }
 
   setFilterType(t: string): void {
@@ -278,6 +354,7 @@ export class GoalsComponent implements OnInit, OnDestroy {
     );
     this.closeForm();
     this.loadStats();
+    this.refreshCounts();
   }
 
   openDelete(goal: Goal): void { this.deleteDialog.set(goal); }
@@ -293,6 +370,7 @@ export class GoalsComponent implements OnInit, OnDestroy {
         this.deleting.set(false);
         this.closeDelete();
         this.loadStats();
+        this.refreshCounts();
         this.toast.success(this.t('goals.messages.deleteSuccess'));
       },
       error: () => {
@@ -522,9 +600,9 @@ export class GoalsComponent implements OnInit, OnDestroy {
     return          { icon: 'fa-solid fa-hashtag', color: '#6b7280', label: '' };
   }
 
-  countByStatus(status: string): number {
-    if (status === 'all') return this.goals().length;
-    return this.goals().filter(g => this.goalStatus(g) === status).length;
+  /** Badge for a status tab; `null` while the counts haven't loaded. */
+  countByStatus(status: FilterStatus): number | null {
+    return this.statusCounts()?.[status] ?? null;
   }
 
   private t(key: string): string {

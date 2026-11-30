@@ -1,0 +1,41 @@
+@if (visible() && store.leader(); as top) {
+  <aside class="tp" [class.tp--me]="store.isMeLeading()" role="status" aria-live="polite"
+         [attr.aria-label]="'goals.topBanner.aria' | translate">
+    <span class="tp-crown" aria-hidden="true"><i class="fa-solid fa-crown"></i></span>
+
+    <app-user-avatar class="tp-avatar" size="xs"
+                     [name]="top.fullName" [userId]="top.userId" [imageUrl]="top.imageUrl" />
+
+    <p class="tp-text">
+      <span class="tp-eyebrow">{{ 'goals.topBanner.title' | translate: { month: monthLabel() } }}</span>
+      @if (store.isMeLeading()) {
+        <strong class="tp-name">{{ 'goals.topBanner.you' | translate }}</strong>
+      } @else {
+        <strong class="tp-name">{{ top.fullName }}</strong>
+      }
+      @if (tiedOthers() > 0) {
+        <span class="tp-tie" [title]="'goals.topBanner.tieHint' | translate">
+          {{ 'goals.topBanner.tie' | translate: { n: tiedOthers() } }}
+        </span>
+      }
+    </p>
+
+    <span class="tp-pts">
+      <i class="fa-solid fa-star" aria-hidden="true"></i>
+      {{ 'goals.topBanner.points' | translate: { n: points() } }}
+    </span>
+
+    @if (store.canOpenBoard()) {
+      <a class="tp-link" routerLink="/goals/leaderboard">
+        <span class="tp-link__text">{{ 'goals.topBanner.viewBoard' | translate }}</span>
+        <i class="fa-solid fa-arrow-left tp-flip" aria-hidden="true"></i>
+      </a>
+    }
+
+    <button type="button" class="tp-close" (click)="dismiss()"
+            [title]="'goals.topBanner.dismiss' | translate"
+            [attr.aria-label]="'goals.topBanner.dismiss' | translate">
+      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+    </button>
+  </aside>
+}

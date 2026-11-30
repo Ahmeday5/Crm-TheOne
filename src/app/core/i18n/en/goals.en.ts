@@ -55,6 +55,13 @@ const goals: TranslationFile<'goals'> = {
       active: 'Active',
       upcoming: 'Upcoming',
       expired: 'Expired',
+      current: 'Current',
+      currentHint: 'Expired goals are hidden — open the “Expired” tab to see them',
+      noCurrent: 'No current goals',
+      noCurrentHint: 'Every goal in this period has ended. You can view the expired ones.',
+      showExpired: 'View expired',
+      noMatch: 'No matching goals',
+      noMatchHint: 'Try another period or filters.',
       achieved: 'Achieved',
       inProgress: 'In Progress',
     },
@@ -291,6 +298,27 @@ const goals: TranslationFile<'goals'> = {
       reset: 'Reset',
     },
 
+    topBanner: {
+      aria: 'Top performer of the month',
+      title: 'Top performer of {month}',
+      you: "You're on top — keep going!",
+      tie: '+{n}',
+      tieHint: 'Tied for first place',
+      points: '{n} pts',
+      viewBoard: 'View board',
+      dismiss: 'Hide until the leader changes',
+    },
+
+    periodFilter: {
+      label: 'Period',
+      all: 'All time',
+      month: 'Monthly',
+      year: 'Yearly',
+      prev: 'Previous',
+      next: 'Next',
+      backToNow: 'Back to the current period',
+    },
+
     leaderboard: {
       title: 'Leaderboard',
       subtitle: 'Employees ranked by earned points',
@@ -301,6 +329,11 @@ const goals: TranslationFile<'goals'> = {
       rank: 'Rank',
       allEmployees: 'All employees',
       loadFailed: 'Failed to load the leaderboard, please try again',
+      emptyPeriodHint: 'No points in this period yet — try another period or all time.',
+      showAllTime: 'View all time',
+      goalsCol: 'Goals',
+      collected: 'Collected',
+      you: 'You',
     },
 
     banner: {

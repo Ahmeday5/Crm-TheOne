@@ -154,11 +154,33 @@ export interface UpdateGoalProgressEntryRequest {
   removeAttachment?: boolean;
 }
 
+/**
+ * Date-based status filter (independent of `isAchieved`):
+ *   Active    start ≤ now ≤ end      Upcoming  start > now
+ *   Expired   end < now              Current   Active + Upcoming (server default)
+ */
+export type GoalStatusFilter = 'Current' | 'Active' | 'Upcoming' | 'Expired' | 'All';
+
 export interface GoalListQuery {
   Search?: string;
   Type?: GoalType;
   Period?: GoalPeriod;
   IsAchieved?: boolean;
+  /** Omitted = `Current` server-side — expired goals are hidden by default. */
+  Status?: GoalStatusFilter;
+  /** Goals whose [start, end] overlaps this Cairo year (or month with `Month`). */
+  Year?: number;
+  /** 1–12; only valid together with `Year`. */
+  Month?: number;
+}
+
+/** `GET /Goals/status-counts` — tab badges; `current = active + upcoming`, `all = current + expired`. */
+export interface GoalStatusCounts {
+  current: number;
+  active: number;
+  upcoming: number;
+  expired: number;
+  all: number;
 }
 
 export interface GoalPointsBreakdownItem {
@@ -187,7 +209,13 @@ export interface GoalStats {
 /** Query params for `GET /Goals/Leaderboard`. */
 export interface GoalLeaderboardQuery {
   GoalType?: GoalType;
+  /** Cairo year window (goals overlapping it); omitted = all time. */
+  Year?: number;
+  /** 1–12; only valid together with `Year`. */
+  Month?: number;
+  /** @deprecated Kept server-side for compatibility — use `Year` / `Month`. */
   From?: string;
+  /** @deprecated Kept server-side for compatibility — use `Year` / `Month`. */
   To?: string;
   /** Admin only — scope the board to a single person. */
   UserId?: string;
@@ -201,5 +229,9 @@ export interface GoalLeaderboardEntry {
   totalPoints: number;
   totalReward: number;
   goalsAchieved: number;
+  /** Goals this person takes part in within the window. */
+  goalsCount?: number;
+  /** Sum of the amounts this person collected within the window. */
+  totalCollected?: number;
   imageUrl?: string | null;
 }

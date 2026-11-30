@@ -28,6 +28,14 @@ export const CONTRACT_MOCKS = {
    * Portal + staff share ONE mock store (localStorage, synced across tabs).
    */
   clientRequestsTriage: false,
+  /**
+   * Goals v2 (`docs/backend-prompt-goals-v2.md`): `Status` (expired hidden by
+   * default) + `Year`/`Month` on `Goals` / `Goals/my`, `Goals/status-counts`,
+   * and the fixed `Goals/Leaderboard`. While `true`, the same filters run
+   * client-side on the real goal lists and the board is built from them
+   * (`features/goals/data/goals-v2.fallback.ts` — delete it after the flip).
+   */
+  goalsV2: false,
 } as const;
 
 export type ContractArea = keyof typeof CONTRACT_MOCKS;
