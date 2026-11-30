@@ -6,6 +6,14 @@
   height: calc(100dvh - var(--header-h));
   overflow: hidden;
 }
+/* Both strips stick together at the top of the scrolling area (one sticky
+ * box, so they never overlap each other). */
+.app-pinned {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+
 .app-main {
   flex: 1;
   /* Lets the flex child shrink below its content's intrinsic width, so a

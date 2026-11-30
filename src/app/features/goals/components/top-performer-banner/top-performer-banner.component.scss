@@ -1,0 +1,148 @@
+@use 'breakpoints' as bp;
+
+/*
+ * Slim "top performer" strip. Gold accent from the warning tokens —
+ * solid colours only, motion for delight (no gradients).
+ */
+
+:host {
+  display: block;
+  --tp-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tp {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 40px;
+  padding: 0.35rem 1rem;
+  background: var(--warning-soft);
+  border-bottom: 1px solid var(--border);
+  border-inline-start: 4px solid var(--warning);
+  font-size: 0.82rem;
+  color: var(--bs-emphasis-color);
+  animation: tp-in 0.45s var(--tp-ease) both;
+
+  &--me { border-inline-start-color: var(--success); background: var(--success-soft); }
+}
+
+@keyframes tp-in {
+  from { opacity: 0; transform: translateY(-100%); }
+  to   { opacity: 1; transform: none; }
+}
+
+.tp-crown {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--warning);
+  color: #fff;
+  font-size: 0.72rem;
+  animation: tp-crown 2.8s var(--tp-ease) 0.5s infinite;
+
+  .tp--me & { background: var(--success); }
+}
+
+/* A short tilt every few seconds — alive, not noisy. */
+@keyframes tp-crown {
+  0%, 72%, 100% { transform: none; }
+  78% { transform: rotate(-14deg) scale(1.08); }
+  86% { transform: rotate(10deg) scale(1.08); }
+  92% { transform: rotate(0) scale(1); }
+}
+
+.tp-avatar { flex-shrink: 0; }
+
+.tp-text {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  min-width: 0;
+  margin: 0;
+}
+
+.tp-eyebrow {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.tp-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 800;
+}
+
+.tp-tie {
+  flex-shrink: 0;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: var(--surface-0);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.tp-pts {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex-shrink: 0;
+  margin-inline-start: auto;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: var(--surface-0);
+  font-weight: 700;
+  white-space: nowrap;
+
+  i { color: var(--warning); }
+}
+
+.tp-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+  font-weight: 700;
+  color: var(--brand);
+  text-decoration: none;
+  white-space: nowrap;
+
+  i { font-size: 0.7rem; transition: transform 0.2s var(--tp-ease); }
+  &:hover i { transform: translateX(-3px); }
+  &:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 4px; }
+}
+
+:host-context([dir='ltr']) .tp-flip { transform: scaleX(-1); }
+:host-context([dir='ltr']) .tp-link:hover .tp-flip { transform: scaleX(-1) translateX(-3px); }
+
+.tp-close {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+
+  &:hover { background: var(--surface-0); color: var(--bs-emphasis-color); }
+  &:focus-visible { outline: 2px solid var(--warning); outline-offset: 1px; }
+}
+
+@include bp.down(md) {
+  .tp { gap: 0.45rem; padding-inline: 0.75rem; font-size: 0.78rem; }
+  .tp-eyebrow { display: none; }
+  .tp-link__text { display: none; }
+  .tp-link { width: 26px; height: 26px; justify-content: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tp, .tp-crown { animation: none; }
+}

@@ -15,6 +15,7 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { LanguageService } from '../../../../core/services/language.service';
 import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state.component';
 import { LoadErrorComponent } from '../../../../shared/components/load-error/load-error.component';
+import { MockRibbonComponent } from '../../../../shared/components/mock-ribbon/mock-ribbon.component';
 import { UserAvatarComponent } from '../../../../shared/components/user-avatar/user-avatar.component';
 import { ResponsiveTableDirective } from '../../../../shared/directives/responsive-table.directive';
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
@@ -25,19 +26,11 @@ import {
   SalesPerson,
 } from '../../../../shared/models';
 import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
+import { GoalPeriodPickerComponent } from '../../components/goal-period-picker/goal-period-picker.component';
 import { GoalsService } from '../../services/goals.service';
+import { GoalPeriodWindow, currentGoalPeriod, goalPeriodParams } from '../../utils/goal-period-window.util';
 
 type FilterType = 'all' | GoalType;
-
-/** `<input type="date">` gives `YYYY-MM-DD` in local time; send the day's bounds. */
-function startOfDay(value: string): string {
-  return new Date(`${value}T00:00:00`).toISOString();
-}
-
-/** Inclusive "to": the whole selected day counts, not just its first instant. */
-function endOfDay(value: string): string {
-  return new Date(`${value}T23:59:59.999`).toISOString();
-}
 
 @Component({
   selector: 'app-goals-leaderboard',
@@ -51,6 +44,8 @@ function endOfDay(value: string): string {
     LoadErrorComponent,
     UserAvatarComponent,
     ResponsiveTableDirective,
+    GoalPeriodPickerComponent,
+    MockRibbonComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './leaderboard.component.html',
@@ -63,6 +58,7 @@ export class LeaderboardComponent implements OnInit, OnDestroy {
   private readonly destroy$ = new Subject<void>();
 
   readonly isAdmin = computed(() => this.auth.currentRole() === 'Admin');
+  readonly currentUserId = computed(() => this.auth.currentUser()?.userId ?? null);
 
   readonly entries = signal<GoalLeaderboardEntry[]>([]);
   readonly loading = signal(false);
@@ -73,11 +69,18 @@ export class LeaderboardComponent implements OnInit, OnDestroy {
   // ── filters ──
   readonly filterType = signal<FilterType>('all');
   readonly filterUserId = signal<string>('');
-  readonly filterFrom = signal<string>('');
-  readonly filterTo = signal<string>('');
+  /** Leaderboards read best per month — that's the default window. */
+  readonly period = signal<GoalPeriodWindow>(currentGoalPeriod('month'));
 
   readonly top3 = computed(() => this.entries().slice(0, 3));
   readonly rest = computed(() => this.entries().slice(3));
+  /** "achieved / total" goals column once the server sends `goalsCount`. */
+  readonly hasGoalsCount = computed(() => this.entries().some((e) => e.goalsCount != null));
+  /** The caller's own row, when on the board — shown as a strip for employees. */
+  readonly myEntry = computed(() => {
+    const me = this.currentUserId();
+    return me ? this.entries().find((e) => e.userId === me) ?? null : null;
+  });
 
   ngOnInit(): void {
     this.load();
@@ -98,8 +101,7 @@ export class LeaderboardComponent implements OnInit, OnDestroy {
     const t = this.filterType();
     if (t !== 'all') query.GoalType = t;
     if (this.isAdmin() && this.filterUserId()) query.UserId = this.filterUserId();
-    if (this.filterFrom()) query.From = startOfDay(this.filterFrom());
-    if (this.filterTo()) query.To = endOfDay(this.filterTo());
+    Object.assign(query, goalPeriodParams(this.period()));
 
     this.goalsService.leaderboard(query, force).pipe(takeUntil(this.destroy$)).subscribe({
       next: (data) => {
@@ -130,21 +132,23 @@ export class LeaderboardComponent implements OnInit, OnDestroy {
     this.load();
   }
 
-  setFilterFrom(v: string): void {
-    this.filterFrom.set(v);
+  setPeriod(w: GoalPeriodWindow): void {
+    this.period.set(w);
     this.load();
   }
 
-  setFilterTo(v: string): void {
-    this.filterTo.set(v);
-    this.load();
+  showAllTime(): void {
+    this.setPeriod(currentGoalPeriod('all'));
+  }
+
+  isMe(entry: GoalLeaderboardEntry): boolean {
+    return !!entry.userId && entry.userId === this.currentUserId();
   }
 
   reset(): void {
     this.filterType.set('all');
     this.filterUserId.set('');
-    this.filterFrom.set('');
-    this.filterTo.set('');
+    this.period.set(currentGoalPeriod('month'));
     this.load();
   }
 

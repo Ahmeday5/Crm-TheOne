@@ -750,6 +750,7 @@ $t: .2s ease;
   flex-shrink: 0;
 
   &--all      { background: var(--bs-secondary-color, #94a3b8); }
+  &--current  { background: #6366f1; }
   &--active   { background: #22c55e; }
   &--upcoming { background: #3b82f6; }
   &--expired  { background: #ef4444; }
@@ -768,6 +769,8 @@ $t: .2s ease;
   font-weight: 700;
 
   .gf-status-tab.active & { background: #6366f1; color: #fff; }
+
+  &--zero { opacity: .55; }
 }
 
 // ══════════════════════════════════════════════════════════

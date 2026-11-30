@@ -7,7 +7,10 @@
         <i class="fa-solid fa-ranking-star"></i>
       </div>
       <div class="min-w-0">
-        <h1 class="lb-header__title">{{ 'goals.leaderboard.title' | translate }}</h1>
+        <h1 class="lb-header__title">
+          {{ 'goals.leaderboard.title' | translate }}
+          <app-mock-ribbon area="goalsV2" />
+        </h1>
         <p class="lb-header__sub">{{ 'goals.leaderboard.subtitle' | translate }}</p>
       </div>
     </div>
@@ -45,12 +48,7 @@
       </select>
     }
 
-    <input type="date" class="form-control form-control-sm lb-date"
-           [ngModel]="filterFrom()" (ngModelChange)="setFilterFrom($event)"
-           [attr.aria-label]="'goals.stats.colFrom' | translate">
-    <input type="date" class="form-control form-control-sm lb-date"
-           [ngModel]="filterTo()" (ngModelChange)="setFilterTo($event)"
-           [attr.aria-label]="'goals.stats.colTo' | translate">
+    <app-goal-period-picker [value]="period()" [capToNow]="true" (valueChange)="setPeriod($event)" />
 
     <button type="button" class="btn btn-light btn-sm" (click)="reset()">
       <i class="fa-solid fa-filter-circle-xmark"></i>{{ 'goals.filter.reset' | translate }}
@@ -70,9 +68,24 @@
     <app-empty-state
       icon="fa-solid fa-ranking-star"
       [title]="'goals.leaderboard.empty' | translate"
-      [message]="'goals.leaderboard.emptyHint' | translate">
+      [message]="(period().mode === 'all' ? 'goals.leaderboard.emptyHint' : 'goals.leaderboard.emptyPeriodHint') | translate"
+      [hasActions]="period().mode !== 'all'">
+      @if (period().mode !== 'all') {
+        <button type="button" class="btn btn-sm btn-primary" (click)="showAllTime()">
+          <i class="fa-solid fa-infinity me-1"></i>{{ 'goals.leaderboard.showAllTime' | translate }}
+        </button>
+      }
     </app-empty-state>
   } @else {
+
+    @if (!isAdmin() && myEntry(); as me) {
+      <div class="lb-me" role="status">
+        <span class="lb-me__rank">#{{ formatNumber(me.rank) }}</span>
+        <span class="lb-me__label">{{ 'goals.leaderboard.you' | translate }}</span>
+        <span class="lb-me__pts"><i class="fa-solid fa-star"></i> {{ formatNumber(me.totalPoints) }}</span>
+        <span class="lb-me__reward">{{ me.totalReward | money }}</span>
+      </div>
+    }
 
     <!-- Podium (top 1-3) -->
     <div class="lb-podium">
@@ -115,14 +128,14 @@
             <tr>
               <th>{{ 'goals.leaderboard.rank' | translate }}</th>
               <th>{{ 'goals.stats.colUser' | translate }}</th>
-              <th class="text-end">{{ 'goals.leaderboard.goalsAchieved' | translate }}</th>
+              <th class="text-end">{{ (hasGoalsCount() ? 'goals.leaderboard.goalsCol' : 'goals.leaderboard.goalsAchieved') | translate }}</th>
               <th class="text-end">{{ 'goals.stats.colPoints' | translate }}</th>
               <th class="text-end">{{ 'goals.stats.colReward' | translate }}</th>
             </tr>
           </thead>
           <tbody>
             @for (entry of entries(); track entry.userId) {
-              <tr [class.lb-row--top]="entry.rank <= 3">
+              <tr [class.lb-row--top]="entry.rank <= 3" [class.lb-row--me]="isMe(entry)">
                 <td>
                   <span class="lb-rank" [style.color]="rankMeta(entry.rank).color">
                     <i [class]="rankMeta(entry.rank).icon"></i>
@@ -133,9 +146,20 @@
                   <div class="d-flex align-items-center gap-2 min-w-0">
                     <app-user-avatar [name]="entry.fullName" [userId]="entry.userId" [imageUrl]="entry.imageUrl" size="sm" />
                     <span class="fw-600 text-truncate">{{ entry.fullName }}</span>
+                    @if (isMe(entry)) {
+                      <span class="lb-you">{{ 'goals.leaderboard.you' | translate }}</span>
+                    }
                   </div>
                 </td>
-                <td class="text-end">{{ formatNumber(entry.goalsAchieved) }}</td>
+                <td class="text-end text-nowrap">
+                  @if (entry.goalsCount != null) {
+                    <span class="lb-goals" [title]="'goals.leaderboard.goalsAchieved' | translate">
+                      <strong>{{ formatNumber(entry.goalsAchieved) }}</strong> / {{ formatNumber(entry.goalsCount) }}
+                    </span>
+                  } @else {
+                    {{ formatNumber(entry.goalsAchieved) }}
+                  }
+                </td>
                 <td class="text-end">
                   <span class="lb-pts"><i class="fa-solid fa-star"></i> {{ formatNumber(entry.totalPoints) }}</span>
                 </td>

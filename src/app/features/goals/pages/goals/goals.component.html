@@ -332,17 +332,23 @@
         <option value="achieved">{{ 'goals.filter.achievedYes' | translate }}</option>
         <option value="inProgress">{{ 'goals.filter.achievedNo' | translate }}</option>
       </select>
+      <app-goal-period-picker [value]="period()" (valueChange)="setPeriod($event)" />
+      <app-mock-ribbon area="goalsV2" />
     </div>
     <div class="gf-status-tabs">
-      @for (tab of ['all','active','upcoming','expired']; track tab) {
+      @for (tab of statusTabs; track tab) {
         <button type="button"
                 class="gf-status-tab"
                 [class.active]="filterStatus() === tab"
+                [attr.aria-pressed]="filterStatus() === tab"
+                [title]="tab === 'current' ? ('goals.filter.currentHint' | translate) : ''"
                 (click)="setFilterStatus(tab)">
           <span class="gf-dot" [class]="'gf-dot--' + tab"></span>
           {{ ('goals.filter.' + tab) | translate }}
-          @if (tab !== 'all') {
-            <span class="gf-tab-count">{{ countByStatus(tab) }}</span>
+          @if (countByStatus(tab); as n) {
+            <span class="gf-tab-count">{{ formatNumber(n) }}</span>
+          } @else if (countByStatus(tab) === 0) {
+            <span class="gf-tab-count gf-tab-count--zero">{{ formatNumber(0) }}</span>
           }
         </button>
       }
@@ -367,13 +373,39 @@
       }
     </div>
   } @else if (loadError()) {
-    <app-load-error [message]="loadError()!" (retry)="load()"></app-load-error>
+    <app-load-error [message]="loadError()!" (retry)="load(true)"></app-load-error>
   } @else if (filteredGoals().length === 0) {
-    <app-empty-state
-      [title]="(isAdmin() ? 'goals.noGoals' : 'goals.noMyGoals') | translate"
-      [message]="(isAdmin() ? 'goals.noGoalsHint' : 'goals.noMyGoalsHint') | translate"
-      icon="fa-solid fa-trophy">
-    </app-empty-state>
+    @switch (emptyKind()) {
+      @case ('onlyExpired') {
+        <app-empty-state
+          [title]="'goals.filter.noCurrent' | translate"
+          [message]="'goals.filter.noCurrentHint' | translate"
+          icon="fa-solid fa-flag-checkered"
+          [hasActions]="true">
+          <button type="button" class="btn btn-sm btn-primary" (click)="setFilterStatus('expired')">
+            <i class="fa-solid fa-clock-rotate-left me-1"></i>{{ 'goals.filter.showExpired' | translate }}
+          </button>
+        </app-empty-state>
+      }
+      @case ('noMatch') {
+        <app-empty-state
+          [title]="'goals.filter.noMatch' | translate"
+          [message]="'goals.filter.noMatchHint' | translate"
+          icon="fa-solid fa-filter"
+          [hasActions]="true">
+          <button type="button" class="btn btn-sm btn-light" (click)="resetFilters()">
+            <i class="fa-solid fa-filter-circle-xmark me-1"></i>{{ 'goals.filter.reset' | translate }}
+          </button>
+        </app-empty-state>
+      }
+      @default {
+        <app-empty-state
+          [title]="(isAdmin() ? 'goals.noGoals' : 'goals.noMyGoals') | translate"
+          [message]="(isAdmin() ? 'goals.noGoalsHint' : 'goals.noMyGoalsHint') | translate"
+          icon="fa-solid fa-trophy">
+        </app-empty-state>
+      }
+    }
   } @else {
     <div class="goals-grid">
       @for (goal of filteredGoals(); track goal.id; let idx = $index) {

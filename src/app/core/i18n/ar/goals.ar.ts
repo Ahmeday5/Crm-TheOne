@@ -279,6 +279,13 @@ const goals: TranslationFile<'goals'> = {
       active: 'النشطة',
       upcoming: 'القادمة',
       expired: 'المنتهية',
+      current: 'الحالية',
+      currentHint: 'الأهداف المنتهية مخفية — افتح تاب «المنتهية» عشان تشوفها',
+      noCurrent: 'مفيش أهداف حالية',
+      noCurrentHint: 'كل الأهداف في الفترة دي خلصت. تقدر تشوف المنتهية.',
+      showExpired: 'عرض المنتهية',
+      noMatch: 'مفيش أهداف مطابقة',
+      noMatchHint: 'جرّب تغيّر الفترة أو الفلاتر.',
       individual: 'فردية',
       team: 'جماعية',
       search: 'بحث',
@@ -291,6 +298,27 @@ const goals: TranslationFile<'goals'> = {
       reset: 'إعادة تعيين',
     },
 
+    topBanner: {
+      aria: 'متصدر الشهر',
+      title: 'متصدر {month}',
+      you: 'أنت المتصدر، استمر!',
+      tie: '+{n}',
+      tieHint: 'متعادلين على المركز الأول',
+      points: '{n} نقطة',
+      viewBoard: 'عرض اللوحة',
+      dismiss: 'إخفاء لحد ما المتصدر يتغير',
+    },
+
+    periodFilter: {
+      label: 'الفترة',
+      all: 'كل الوقت',
+      month: 'شهري',
+      year: 'سنوي',
+      prev: 'السابق',
+      next: 'التالي',
+      backToNow: 'الرجوع للفترة الحالية',
+    },
+
     leaderboard: {
       title: 'لوحة المتصدرين',
       subtitle: 'ترتيب الموظفين حسب النقاط المحققة',
@@ -301,6 +329,11 @@ const goals: TranslationFile<'goals'> = {
       rank: 'الترتيب',
       allEmployees: 'كل الموظفين',
       loadFailed: 'فشل تحميل لوحة المتصدرين، يرجى المحاولة مرة أخرى',
+      emptyPeriodHint: 'مفيش نقاط في الفترة دي لسه — جرّب فترة تانية أو كل الوقت.',
+      showAllTime: 'عرض كل الوقت',
+      goalsCol: 'الأهداف',
+      collected: 'المُحصَّل',
+      you: 'أنت',
     },
 
     banner: {
