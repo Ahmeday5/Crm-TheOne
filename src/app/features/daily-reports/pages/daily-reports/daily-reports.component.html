@@ -105,6 +105,18 @@
           </div>
         }
 
+        @if (isAdmin() && scope() === 'all' && team().length) {
+          <div class="col-12 col-md-auto">
+            <label class="form-label fw-600" for="dr-user">{{ 'dailyReports.filters.employee' | translate }}</label>
+            <select id="dr-user" class="form-select" [ngModel]="userId()" (ngModelChange)="onUserChange($event)">
+              <option value="">{{ 'dailyReports.filters.allEmployees' | translate }}</option>
+              @for (m of team(); track m.userId) {
+                <option [value]="m.userId">{{ m.fullName }}{{ m.isManager ? ' — ' + ('roles.managerBadge' | translate) : '' }}</option>
+              }
+            </select>
+          </div>
+        }
+
         @if (hasActiveFilters()) {
           <div class="col-12 col-md-auto">
             <button type="button" class="btn btn-light w-100 text-danger" (click)="clearFilters()">

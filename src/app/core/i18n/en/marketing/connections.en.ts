@@ -1,0 +1,45 @@
+import { TranslationDict } from '../../i18n.types';
+
+/** `marketing.connections.*` */
+const connections: TranslationDict = {
+  title: 'Connections',
+  subtitle: 'Connect the company’s platform accounts so publishing, messages and ads work from here',
+  securityNote: 'You sign in on the platform’s own page — we never see or store the password. Tokens are stored encrypted on the server, and you can disconnect any time.',
+  emptyTitle: 'No platforms available',
+  connect: 'Connect',
+  reconnect: 'Reconnect',
+  disconnect: 'Disconnect',
+  manageAssets: 'Choose accounts',
+  connected: '{name} connected — choose the accounts to use',
+  disconnected: 'Disconnected',
+  disconnectTitle: 'Disconnect',
+  disconnectMessage: '{name} will be disconnected: publishing, messages and ads through it stop, and its accounts become manual.',
+  denied: 'The connection was cancelled on the platform',
+  failed: 'The connection did not complete — try again',
+  notConfigured: 'This platform is not configured on the server yet (App ID / Secret)',
+  notConnectedHint: 'Not connected — connect it to publish, receive messages and follow ads.',
+  reconnectHint: 'The connection needs renewing for its services to work again.',
+  account: 'Account',
+  connectedBy: 'Connected by',
+  expiresAt: 'Expires',
+  assets: 'Selected accounts',
+  assetsSummary: '{pages} pages · {ig} Instagram · {ads} ad accounts',
+  pickTitle: '{name} accounts',
+  pickHint: 'Choose the pages and accounts the system may use. Anything unselected is left alone.',
+  noAssets: 'No accounts available on this connection',
+  saveAssets: 'Save ({n})',
+  assetsSaved: 'Accounts saved',
+  capabilities: { publish: 'Publish', inbox: 'Messages', ads: 'Ads', leadAds: 'Lead ads', insights: 'Insights' },
+  assetTypes: {
+    Page: 'Facebook pages',
+    InstagramAccount: 'Instagram accounts',
+    AdAccount: 'Ad accounts',
+    TikTokAccount: 'TikTok accounts',
+    LinkedInPage: 'LinkedIn pages',
+    YouTubeChannel: 'YouTube channels',
+    XAccount: 'X accounts',
+    SnapchatProfile: 'Snapchat profiles',
+  },
+};
+
+export default connections;

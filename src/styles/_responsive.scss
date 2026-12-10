@@ -92,6 +92,47 @@ canvas { max-width: 100%; }
   gap: 0.5rem;
 }
 
+/*
+ * `.seg-toggle` — a two/three-way segmented toggle ("Team / Mine",
+ * "All / Own / Transferred"). Buttons inside, `.is-active` on the current one.
+ */
+.seg-toggle {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+
+  > button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.85rem;
+    border: 0;
+    border-radius: calc(var(--radius-md) - 3px);
+    background: transparent;
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-600);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+
+    &:hover { color: var(--brand-600); }
+    &.is-active { background: var(--surface-0); color: var(--brand-600); box-shadow: var(--shadow-sm); }
+    &:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 1px; }
+  }
+
+  @media (max-width: 575.98px) {
+    display: flex;
+    width: 100%;
+    > button { flex: 1 1 0; padding-inline: 0.5rem; }
+  }
+}
+
 /* ---------- Cards & headers ---------- */
 .card-header.d-flex,
 .card-header > .d-flex {

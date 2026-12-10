@@ -2,6 +2,7 @@ import { TranslationFile } from '../i18n.types';
 
 const projects: TranslationFile<'projects'> = {
   projects: {
+    scope: { label: 'النطاق', team: 'الفريق', mine: 'بتوعي' },
     title: 'المشاريع والمهام',
     subtitle: 'مرحباً بك! إليك ما يحدث اليوم.',
     tabs: {

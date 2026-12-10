@@ -55,6 +55,10 @@ const settings: TranslationFile<'settings'> = {
       delete: 'Delete',
       view: 'View',
       addDialog: {
+        managersGroup: 'Department managers',
+        marketingTitle: 'Marketing title',
+        marketingTitleHint: 'Sets what they can do inside Marketing — change it later from the team page.',
+        titleFailed: "User saved, but the marketing title wasn't set — change it from the marketing team page.",
         title: 'Add new user',
         fullName: 'Full name',
         email: 'Email',

@@ -25,15 +25,15 @@
   </div>
 }
 
-<section class="wa-inbox card" [class.is-admin]="isAdmin()" [attr.data-view]="view()">
-  @if (isAdmin()) {
+<section class="wa-inbox card" [class.is-admin]="seesTeam()" [attr.data-view]="view()">
+  @if (seesTeam()) {
     <aside class="wa-inbox__channels">
       <app-wa-channel-list [selectedId]="channelId()" (selected)="selectChannel($event)" />
     </aside>
   }
 
   <aside class="wa-inbox__list">
-    @if (isAdmin()) {
+    @if (seesTeam()) {
       <button type="button" class="wa-inbox__channel-switch" (click)="mobilePane.set('channels')">
         <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
         <span class="text-truncate" dir="auto">
@@ -52,7 +52,7 @@
     }
 
     <app-wa-chat-list
-      [showOwner]="isAdmin()"
+      [showOwner]="seesTeam()"
       [canStartChat]="canStartChat()"
       (selected)="open($event)"
       (newChat)="newChatOpen.set(true)" />
@@ -117,7 +117,7 @@
             </button>
             <span class="wa-head__owner">
               <app-wa-channel-badge [type]="chat.channelType" [name]="chat.instanceName" />
-              @if (isAdmin() && chat.ownerName) {
+              @if (seesTeam() && chat.ownerName) {
                 <span class="wa-head__owner-name">{{ chat.ownerName }}</span>
               }
               @if (chat.assignedUserName) {

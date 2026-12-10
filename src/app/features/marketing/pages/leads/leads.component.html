@@ -1,0 +1,164 @@
+<div class="mkt-page">
+  <app-page-header [title]="'marketing.leads.title' | translate" [subtitle]="'marketing.leads.subtitle' | translate" icon="fa-solid fa-address-card">
+    <app-mock-ribbon area="marketingAnalytics" />
+    <a class="btn btn-primary" routerLink="/leads/add-leadCustomer"><i class="fa-solid fa-plus" aria-hidden="true"></i> {{ 'customers.addNew' | translate }}</a>
+  </app-page-header>
+
+  @let s = stats();
+  <section class="mkt-kpis">
+    <app-mkt-kpi [label]="'marketing.leads.total' | translate" [value]="s?.total" icon="fa-solid fa-users" tone="brand" [loading]="loading() && !s"
+                 [clickable]="true" (pick)="pickKpi('total')" />
+    <app-mkt-kpi [label]="'marketing.leads.new' | translate" [value]="s?.new" icon="fa-solid fa-user-plus" tone="info" [loading]="loading() && !s"
+                 [clickable]="newStatusId() !== null" [active]="statusId() !== null && statusId() === newStatusId()" (pick)="pickKpi('new')" />
+    <app-mkt-kpi [label]="'marketing.leads.transferred' | translate" [value]="s?.transferredToSales" icon="fa-solid fa-user-tie" tone="success" [loading]="loading() && !s" />
+    <app-mkt-kpi [label]="'marketing.leads.unassigned' | translate" [value]="s?.unassigned" icon="fa-solid fa-user-slash" tone="warning" [loading]="loading() && !s"
+                 [clickable]="true" [active]="salesPersonId() === unassignedSales" (pick)="pickKpi('unassigned')" />
+  </section>
+
+  <section class="mkt-card">
+    <div class="mkt-toolbar ld-filters">
+      <label class="mkt-search">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <input type="search" class="form-control form-control-sm" [placeholder]="'customers.filters.searchPlaceholder' | translate"
+               [ngModel]="searchTerm()" (ngModelChange)="onSearchInput($event)" />
+      </label>
+      <select class="form-select form-select-sm" [ngModel]="statusId()" (ngModelChange)="setStatus($event)" [attr.aria-label]="'customers.table.status' | translate">
+        <option [ngValue]="null">{{ 'customers.filters.allStatuses' | translate }}</option>
+        @for (st of statuses(); track st.id) { <option [ngValue]="st.id">{{ statusName(st.name) }}</option> }
+      </select>
+      <select class="form-select form-select-sm" [ngModel]="sourceId()" (ngModelChange)="setSource($event)" [attr.aria-label]="'customers.table.source' | translate">
+        <option [ngValue]="null">{{ 'customers.filters.allSources' | translate }}</option>
+        @for (src of sources(); track src.id) { <option [ngValue]="src.id">{{ src.name }}</option> }
+      </select>
+      <select class="form-select form-select-sm" [ngModel]="campaignId()" (ngModelChange)="setCampaign($event)" [attr.aria-label]="'customers.table.campaign' | translate">
+        <option [ngValue]="null">{{ 'marketing.leads.allCampaigns' | translate }}</option>
+        @for (c of campaigns(); track c.id) { <option [ngValue]="c.id">{{ c.name }}</option> }
+      </select>
+      <select class="form-select form-select-sm" [class.is-active]="salesPersonId() !== null" [ngModel]="salesPersonId() ?? ''" (ngModelChange)="setSalesPerson($event)"
+              [attr.aria-label]="'customers.filters.salesPerson' | translate">
+        <option value="">{{ 'customers.filters.allSalesPersons' | translate }}</option>
+        <option [value]="unassignedSales">{{ 'customers.filters.unassignedSales' | translate }}</option>
+        @for (sp of salesTeam(); track sp.userId) { <option [value]="sp.userId">{{ sp.fullName || sp.email }}</option> }
+      </select>
+      <app-customer-date-range-filter class="ld-dates" [value]="dateFilter()" (valueChange)="setDates($event)" />
+      @if (hasFilters()) { <button type="button" class="btn btn-sm btn-link" (click)="clearFilters()">{{ 'marketing.common.clearFilters' | translate }}</button> }
+    </div>
+
+    <header class="mkt-card__head">
+      <h2 class="mkt-card__title">
+        <i class="fa-solid fa-address-card" aria-hidden="true"></i> {{ 'marketing.leads.listTitle' | translate }}
+        <span class="mkt-muted">({{ count() }})</span>
+      </h2>
+      <app-date-range-chip [range]="dateFilter()" (removed)="setDates({})" />
+      <app-table-tools [reportTitle]="'marketing.leads.title' | translate" [columns]="exportColumns" [rows]="rows()" [fetchAll]="fetchAllRows"
+                       [disabled]="loading() || !rows().length" [showRefresh]="true" (refresh)="reload(true)" />
+    </header>
+
+    @if (error(); as e) {
+      <div class="mkt-card__body"><app-load-error [message]="e" [loading]="loading()" (retry)="reload(true)" /></div>
+    } @else {
+      <div class="mkt-card__body mkt-card__body--flush">
+        @if (loading() && !rows().length) {
+          <app-table-skeleton [rows]="6" [columns]="5" />
+        } @else if (!rows().length) {
+          <app-empty-state [compact]="true" icon="fa-solid fa-inbox"
+                           [message]="(hasFilters() ? 'customers.table.emptyFiltered' : 'customers.table.empty') | translate" />
+        } @else {
+          <div class="crm-table ld-table">
+          <div class="crm-table-scroll">
+          <table class="table table-hover align-middle" appResponsiveTable [class.is-loading]="loading()">
+            <thead>
+              <tr>
+                <th>{{ 'customers.table.fullName' | translate }}</th>
+                <th>{{ 'customers.table.source' | translate }} / {{ 'customers.table.campaign' | translate }}</th>
+                <th>{{ 'customers.table.services' | translate }}</th>
+                <th>{{ 'customers.table.status' | translate }}</th>
+                <th>{{ 'customers.table.salesPerson' | translate }}</th>
+                <th>{{ 'customers.table.notes' | translate }}</th>
+                <th>{{ 'dateFilter.createdAt' | translate }}</th>
+                <th class="crm-actions-col text-center">{{ 'customers.table.actions' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.id) {
+                <tr>
+                  <td>
+                    <div class="crm-identity">
+                      <span class="crm-avatar" aria-hidden="true">{{ initials(row.fullName) }}</span>
+                      <div class="crm-identity-text">
+                        <button type="button" class="crm-name ld-name" (click)="openDetails(row.id)">{{ row.fullName }}</button>
+                        <div class="crm-phone" dir="ltr">{{ row.phone || '—' }}</div>
+                        @if (row.address) {
+                          <div class="ld-address" appClampText="1" [clampTitle]="row.fullName" [clampText]="row.address">
+                            <i class="fa-solid fa-location-dot me-1 opacity-75" aria-hidden="true"></i>{{ row.address }}
+                          </div>
+                        }
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    @if (row.source) { <span class="crm-chip tone-info">{{ row.source }}</span> } @else { <span class="mkt-muted">—</span> }
+                    @if (row.campaignName) { <div class="ld-campaign" [appTip]="row.campaignName">{{ row.campaignName }}</div> }
+                  </td>
+                  <td>
+                    @if (row.services.length) {
+                      <div class="crm-chip-row">
+                        @for (svc of row.services; track svc.id) { <span class="crm-chip tone-brand">{{ svc.name }}</span> }
+                      </div>
+                    } @else {
+                      <span class="mkt-muted">—</span>
+                    }
+                  </td>
+                  <td><span class="badge {{ statusClass(row.status) }}">{{ statusLabel(row.status) }}</span></td>
+                  <td>
+                    <div class="crm-role-line">
+                      <span class="crm-role-icon is-sales"><i class="fa-solid fa-user-tie" aria-hidden="true"></i></span>
+                      @if (row.salesPersonName) {
+                        <span class="crm-person-name" [title]="row.salesPersonName">{{ row.salesPersonName }}</span>
+                      } @else {
+                        <span class="crm-person-empty">{{ 'customers.table.noSalesRep' | translate }}</span>
+                      }
+                    </div>
+                  </td>
+                  <td><app-customer-notes-cell [noteMarketing]="row.noteMarketing" [noteSales]="row.noteSales" [noteSupport]="row.noteSupport" /></td>
+                  <td class="small mkt-muted text-nowrap"><app-created-at [value]="row.createdAt" /></td>
+                  <td class="crm-actions-col">
+                    <app-customer-actions-menu [phone]="row.phone" [actions]="actionsConfig" [busy]="busyId() === row.id" [activitiesCount]="(row.activities ?? []).length"
+                                               (view)="openDetails(row.id)" (note)="noteDialog.set(row)" (edit)="editDialog.set(row.id)"
+                                               (assignSales)="openAssign(row)" (activities)="activitiesDialog.set(row)" (delete)="confirmDelete(row)" />
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          </div>
+          </div>
+        }
+      </div>
+      @if (count() > 0) {
+        <footer class="mkt-card__foot">
+          <app-pagination [pageIndex]="pageIndex()" [pageSize]="pageSize()" [count]="count()" [disabled]="loading()"
+                          (pageChange)="onPageChange($event)" (pageSizeChange)="onPageSizeChange($event)" />
+        </footer>
+      }
+    }
+  </section>
+</div>
+
+@if (assignDialog(); as dlg) {
+  <app-assign-sales-dialog [customerId]="dlg.customerId" [customerName]="dlg.customerName" [currentSalesPersonId]="dlg.currentSalesPersonId"
+                           [currentSalesPersonName]="dlg.currentSalesPersonName" (assigned)="onAssigned()" (cancel)="assignDialog.set(null)" />
+}
+@if (detailsDialog(); as id) {
+  <app-customer-details-dialog [customerId]="id" (closed)="closeDetails()" />
+}
+@if (editDialog(); as id) {
+  <app-customer-edit-dialog [customerId]="id" (saved)="onEdited()" (cancel)="editDialog.set(null)" />
+}
+@if (activitiesDialog(); as row) {
+  <app-customer-activities-dialog [customerName]="row.fullName" [activities]="row.activities ?? []" (close)="activitiesDialog.set(null)" />
+}
+@if (noteDialog(); as row) {
+  <app-customer-note-dialog [customerId]="row.id" [customerName]="row.fullName" [noteMarketing]="row.noteMarketing ?? null" [noteSales]="row.noteSales ?? null"
+                            [noteSupport]="row.noteSupport ?? null" (saved)="onNoteSaved($event)" (cancel)="noteDialog.set(null)" />
+}

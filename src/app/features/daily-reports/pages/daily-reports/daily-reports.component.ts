@@ -23,6 +23,7 @@ import { DialogService } from '../../../../core/services/dialog.service';
 import { LanguageService } from '../../../../core/services/language.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { AuthService } from '../../../../core/services/auth.service';
+import { TeamMember, TeamRosterService } from '../../../../core/services/team-roster.service';
 import { ExportColumn } from '../../../../core/services/table-export.service';
 import { formatCalendarDate } from '../../../../core/utils/calendar-date.util';
 import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state.component';
@@ -103,6 +104,7 @@ export class DailyReportsComponent implements OnInit, OnDestroy {
   private readonly dialog = inject(DialogService);
   private readonly language = inject(LanguageService);
   private readonly auth = inject(AuthService);
+  private readonly roster = inject(TeamRosterService);
 
   readonly rows = signal<DailyReportListItem[]>([]);
   readonly loading = signal(false);
@@ -118,8 +120,11 @@ export class DailyReportsComponent implements OnInit, OnDestroy {
   readonly customFrom = signal<string>('');
   readonly customTo = signal<string>('');
   readonly presets = PRESET_ORDER;
-  /** Admin-only — flips between every-user and current-user reports. */
+  /** Admin / managers — flips between the team's reports and the caller's own. */
   readonly scope = signal<ScopeFilter>('all');
+  /** Admin / managers — one employee's reports (a manager's list is their department). */
+  readonly userId = signal<string>('');
+  readonly team = signal<TeamMember[]>([]);
 
   // ─── pagination ───
   readonly pageIndex = signal(1);
@@ -131,8 +136,12 @@ export class DailyReportsComponent implements OnInit, OnDestroy {
   readonly editTarget = signal<DailyReport | null>(null);
   readonly detailsId = signal<number | null>(null);
 
-  /** True when the current user is an Admin (drives scope toggle visibility). */
-  readonly isAdmin = computed(() => this.auth.currentRole() === 'Admin');
+  /**
+   * Admin (every user) or a department manager (their department only —
+   * the server scopes `GET Reports` the same way). Drives the scope toggle
+   * and the employee filter.
+   */
+  readonly isAdmin = computed(() => this.auth.isAdminOrManager());
 
   /**
    * KPIs derived from the current page's rows. The backend doesn't expose a
@@ -218,7 +227,7 @@ export class DailyReportsComponent implements OnInit, OnDestroy {
     () =>
       this.searchSignal().trim().length > 0 ||
       this.preset() !== DEFAULT_PRESET ||
-      (this.isAdmin() && this.scope() !== 'all'),
+      (this.isAdmin() && (this.scope() !== 'all' || !!this.userId())),
   );
 
   presetLabelKey(preset: RangePreset): string {
@@ -238,6 +247,7 @@ export class DailyReportsComponent implements OnInit, OnDestroy {
       });
     // Non-admins are pinned to "mine" — the toggle never renders for them.
     if (!this.isAdmin()) this.scope.set('mine');
+    else this.roster.myScope().pipe(takeUntil(this.destroy$)).subscribe((rows) => this.team.set(rows));
     this.reload();
   }
 
@@ -262,6 +272,7 @@ export class DailyReportsComponent implements OnInit, OnDestroy {
     };
 
     const useMine = !this.isAdmin() || this.scope() === 'mine';
+    if (!useMine && this.userId()) query.userId = this.userId();
     const request$: Observable<PagedResult<DailyReportListItem>> = useMine
       ? this.reports.myReports(query, force)
       : this.reports.list(query, force);
@@ -319,6 +330,7 @@ export class DailyReportsComponent implements OnInit, OnDestroy {
     this.customFrom.set('');
     this.customTo.set('');
     this.scope.set(this.isAdmin() ? 'all' : 'mine');
+    this.userId.set('');
     this.pageIndex.set(1);
     this.reload();
   }
@@ -326,6 +338,12 @@ export class DailyReportsComponent implements OnInit, OnDestroy {
   onScopeChange(value: ScopeFilter): void {
     if (!this.isAdmin()) return;
     this.scope.set(value);
+    this.pageIndex.set(1);
+    this.reload();
+  }
+
+  onUserChange(userId: string): void {
+    this.userId.set(userId);
     this.pageIndex.set(1);
     this.reload();
   }

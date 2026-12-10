@@ -55,6 +55,10 @@ const settings: TranslationFile<'settings'> = {
       delete: 'حذف',
       view: 'عرض',
       addDialog: {
+        managersGroup: 'مديرين الأقسام',
+        marketingTitle: 'المسمى في التسويق',
+        marketingTitleHint: 'بيحدد صلاحياته جوه قسم التسويق — تقدر تغيّره بعدين من صفحة الفريق.',
+        titleFailed: 'المستخدم اتحفظ، بس المسمى في التسويق متغيّرش — غيّره من صفحة فريق التسويق.',
         title: 'إضافة مستخدم جديد',
         fullName: 'الاسم الكامل',
         email: 'البريد الإلكتروني',

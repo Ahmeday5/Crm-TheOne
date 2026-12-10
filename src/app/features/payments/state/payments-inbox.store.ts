@@ -9,6 +9,7 @@ import { SessionTracker } from '../../../core/utils/session-tracker.util';
 import { isPaymentNotification } from '../../../shared/models/notifications/notification.model';
 import { PaymentsService } from '../data/payments.gateway';
 import { PAYMENTS_PATH, PAYMENT_ROLES } from '../payments.constants';
+import { roleAllowed } from '../../../core/utils/role-access.util';
 
 /**
  * The backend has no realtime event for payment requests, only notification
@@ -40,7 +41,7 @@ export class PaymentsInboxStore {
 
   readonly enabled = computed(() => {
     const role = this.auth.currentRole();
-    return !!role && PAYMENT_ROLES.includes(role);
+    return roleAllowed(role, PAYMENT_ROLES);
   });
   readonly reviewCount = computed(() => (this.enabled() ? this.count() : 0));
   readonly changed$: Observable<void> = this.changedSubject.asObservable();

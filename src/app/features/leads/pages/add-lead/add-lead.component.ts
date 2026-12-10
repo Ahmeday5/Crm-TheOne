@@ -47,6 +47,7 @@ import {
 } from '../../utils/duplicate-phone.util';
 import { createLocationPayload } from '../../utils/customer-location.util';
 import { ServicesService } from '../../../services/services/services.service';
+import { ManagerBadgeComponent } from '../../../../shared/components/manager-badge/manager-badge.component';
 
 /** Values to pre-fill, e.g. from a WhatsApp / Messenger / Instagram chat. */
 export interface AddLeadPrefill {
@@ -58,6 +59,7 @@ export interface AddLeadPrefill {
   selector: 'app-add-lead',
   standalone: true,
   imports: [
+    ManagerBadgeComponent,
     CommonModule,
     ReactiveFormsModule,
     FormsModule,
@@ -96,9 +98,12 @@ export class AddLeadComponent {
   readonly errorMessage = signal<string | null>(null);
   readonly submitAttempted = signal(false);
 
-  /** Notes field is hidden for Sales reps — only Marketing and Admin can add notes at creation. */
-  readonly showNotesField = computed(() => this.auth.currentRole() !== 'Sales');
-  /** A sales rep adding a customer keeps it — "save & assign" skips the picker. */
+  /** Notes field is hidden for the sales department — only Marketing and Admin add notes at creation. */
+  readonly showNotesField = computed(() => this.auth.department() !== 'Sales');
+  /**
+   * A sales rep adding a customer keeps it — "save & assign" skips the picker.
+   * The sales manager picks any rep (themselves included), like the Admin.
+   */
   readonly isSalesRep = computed(() => this.auth.currentRole() === 'Sales');
 
   readonly campaignsFetchFn = (): Observable<Record<string, unknown>[]> =>
@@ -285,9 +290,9 @@ export class AddLeadComponent {
 
   goBack(): void {
     const target =
-      this.auth.currentRole() === 'Sales'
+      this.auth.department() === 'Sales'
         ? '/leads/sales-leadsCustomer'
-        : '/leads/marketing-leadsCustomer';
+        : '/marketing/leads';
     this.router.navigate([target]);
   }
 

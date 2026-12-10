@@ -60,7 +60,8 @@ export class CustomerMapComponent {
   private readonly auth = inject(AuthService);
   private readonly language = inject(LanguageService);
 
-  protected readonly isAdmin = computed(() => this.auth.currentRole() === 'Admin');
+  /** Admin or the sales manager — every customer + the sales-rep filter. */
+  protected readonly isAdmin = computed(() => this.auth.seesAllOf('Sales'));
 
   protected readonly query = signal<CustomerMapQuery>({});
   protected readonly data = signal<GeoAggregate | null>(null);

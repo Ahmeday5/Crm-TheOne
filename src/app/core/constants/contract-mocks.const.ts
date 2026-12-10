@@ -36,6 +36,31 @@ export const CONTRACT_MOCKS = {
    * (`features/goals/data/goals-v2.fallback.ts` — delete it after the flip).
    */
   goalsV2: false,
+
+  // ── Marketing Hub (`docs/backend-prompt-marketing-hub.md` §29) ──
+  // One shared mock DB (`features/marketing/data/mock`) — synced across tabs.
+  /** §3 permissions/titles, §4 settings, §5 media, §20.2 team members. */
+  marketingCore: false,
+  /** §11 requests, §12 content/categories/calendar, §18 tasks, §19 projects, §20 team, §25 ideas. */
+  marketingWork: false,
+  /** §21 budgets + expenses, §7.1/7.6 campaign actual spend. */
+  marketingBudget: false,
+  /** §6 overview, §7.2–7.5 campaigns extras, §8 performance, §9 lead stats, §22 reports, §23 sales analysis, §24 competitors. */
+  marketingAnalytics: false,
+  /** §26 automations. */
+  marketingAutomation: false,
+  /** §27 AI assistant. */
+  marketingAi: false,
+  /** §10 lead forms (+ public `Leads/WebForm`). */
+  marketingLeadForms: false,
+  /** §13 social accounts, §14 platform connections (OAuth). */
+  marketingSocialAccounts: false,
+  /** §15 publishing. */
+  marketingPublishing: false,
+  /** §16 social inbox. */
+  marketingSocialInbox: false,
+  /** §17 ad launches. */
+  marketingAds: false,
 } as const;
 
 export type ContractArea = keyof typeof CONTRACT_MOCKS;

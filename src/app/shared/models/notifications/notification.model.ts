@@ -61,6 +61,31 @@ export type NotificationType =
   | 'DiscountApprovalRequested'
   /** An Admin approved / rejected your discount request — entity `DiscountApproval`. */
   | 'DiscountApprovalDecided'
+  // ── sales customer transfers (54 / 55) — entity `CustomerTransfer`, id = batch id ──
+  /** A manager moved customers to you. */
+  | 'CustomersTransferredToYou'
+  /** Transferred customers went back to their original rep (to the owner and the last holder). */
+  | 'CustomersReturned'
+  /** Your customers were moved to a colleague (proposed 56 — docs/backend-prompt-sales-transfers-out.md). */
+  | 'CustomersTransferredFromYou'
+  // ── Marketing Hub (37…53) ──
+  | 'MarketingRequestCreated'
+  | 'MarketingRequestStatusChanged'
+  | 'MarketingTaskAssigned'
+  | 'MarketingTaskOverdue'
+  | 'ContentSubmittedForReview'
+  | 'ContentReviewed'
+  | 'ContentOverdue'
+  | 'PublicationFailed'
+  | 'ExpenseSubmitted'
+  | 'ExpenseReviewed'
+  | 'BudgetThresholdReached'
+  | 'CampaignEndingSoon'
+  | 'MarketingLeadCreated'
+  | 'WeeklyMarketingReport'
+  | 'IntegrationExpired'
+  | 'SocialMessageReceived'
+  | 'IdeaReviewed'
   | (string & {});
 
 /**
@@ -77,7 +102,34 @@ const TYPE_BY_NUMBER: Readonly<Record<string, NotificationType>> = {
   '30': 'ClientRequestAssigned',
   '31': 'ClientRequestRejected',
   '32': 'ClientRequestClarificationRequested',
+  '37': 'MarketingRequestCreated',
+  '38': 'MarketingRequestStatusChanged',
+  '39': 'MarketingTaskAssigned',
+  '40': 'MarketingTaskOverdue',
+  '41': 'ContentSubmittedForReview',
+  '42': 'ContentReviewed',
+  '43': 'ContentOverdue',
+  '44': 'PublicationFailed',
+  '45': 'ExpenseSubmitted',
+  '46': 'ExpenseReviewed',
+  '47': 'BudgetThresholdReached',
+  '48': 'CampaignEndingSoon',
+  '49': 'MarketingLeadCreated',
+  '50': 'WeeklyMarketingReport',
+  '51': 'IntegrationExpired',
+  '52': 'SocialMessageReceived',
+  '53': 'IdeaReviewed',
+  '54': 'CustomersTransferredToYou',
+  '55': 'CustomersReturned',
 };
+
+/** `relatedEntityType` of a sales-transfer notification — `relatedEntityId` is the batch id. */
+export const CUSTOMER_TRANSFER_ENTITY = 'CustomerTransfer';
+
+export function isCustomerTransferNotification(n: { type: NotificationType | number; relatedEntityType: string | null }): boolean {
+  const name = notificationTypeName(n.type);
+  return n.relatedEntityType === CUSTOMER_TRANSFER_ENTITY || name === 'CustomersTransferredToYou' || name === 'CustomersReturned' || name === 'CustomersTransferredFromYou';
+}
 
 /** The type's NAME whether it arrived as `"ClientRequestApproved"`, `29` or `"29"`. */
 export function notificationTypeName(type: NotificationType | number | null | undefined): NotificationType {

@@ -30,12 +30,6 @@ export class ReportAndAnalyticsComponent {
       color: 'indigo',
     },
     {
-      routerLink: 'marketing-report',
-      labelKey: 'reportAnalysis.tabs.marketingReport',
-      icon: 'fa-solid fa-users',
-      color: 'green',
-    },
-    {
       routerLink: 'sales-report',
       labelKey: 'reportAnalysis.tabs.salesReport',
       icon: 'fa-solid fa-arrow-trend-up',

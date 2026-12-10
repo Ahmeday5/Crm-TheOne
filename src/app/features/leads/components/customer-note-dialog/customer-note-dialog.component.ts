@@ -106,7 +106,7 @@ export class CustomerNoteDialogComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    const role = noteRoleForUser(this.auth.currentRole());
+    const role = noteRoleForUser(this.auth.department());
     this.editableRole.set(role);
 
     const initial = this.currentSlotValue(role) ?? '';

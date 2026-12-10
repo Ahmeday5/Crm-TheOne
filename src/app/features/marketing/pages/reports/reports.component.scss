@@ -1,0 +1,89 @@
+:host { display: block; }
+
+:host-context([dir='ltr']) {
+  .rp-back-icon,
+  .rp-card__go { transform: scaleX(-1); }
+}
+
+.rp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+
+  &--more { margin-top: 1rem; }
+}
+
+.rp-card {
+  --tone: var(--brand-600);
+  --tone-soft: var(--brand-soft);
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 1rem;
+  color: var(--text-1);
+  text-decoration: none;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+
+  &[data-tone='success'] { --tone: var(--success); --tone-soft: var(--success-soft); }
+  &[data-tone='warning'] { --tone: var(--warning); --tone-soft: var(--warning-soft); }
+  &[data-tone='info'] { --tone: var(--info); --tone-soft: var(--info-soft); }
+  &[data-tone='danger'] { --tone: var(--danger); --tone-soft: var(--danger-soft); }
+  &[data-tone='muted'] { --tone: var(--text-2); --tone-soft: var(--surface-2); }
+
+  &:hover {
+    transform: translateY(-2px);
+    border-color: var(--tone);
+    box-shadow: var(--shadow-md);
+
+    .rp-card__go { color: var(--tone); }
+  }
+
+  &:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 2px; }
+
+  &__icon {
+    display: inline-grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex: none;
+    border-radius: var(--radius-md);
+    background: var(--tone-soft);
+    color: var(--tone);
+    font-size: 1.15rem;
+  }
+
+  &__body {
+    display: grid;
+    gap: 0.2rem;
+    flex: 1;
+    min-width: 0;
+
+    strong { font-size: var(--fs-md); }
+    span { font-size: var(--fs-sm); color: var(--text-3); }
+  }
+
+  &__go { color: var(--text-3); transition: color 0.18s ease; }
+}
+
+.rp-link {
+  color: var(--brand-600);
+  font-weight: var(--fw-600);
+  text-decoration: none;
+
+  &:hover { text-decoration: underline; }
+}
+
+.rp-print-head { display: none; }
+
+@media print {
+  .rp-print-head {
+    display: block;
+    margin-bottom: 1rem;
+
+    h1 { font-size: 18pt; margin: 0 0 0.25rem; }
+    p { margin: 0; color: #555; }
+  }
+
+  .mkt-card { box-shadow: none; break-inside: auto; }
+  tr { break-inside: avoid; }
+}

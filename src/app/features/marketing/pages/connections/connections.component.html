@@ -1,0 +1,127 @@
+<div class="mkt-page">
+  <app-page-header [title]="'marketing.connections.title' | translate" [subtitle]="'marketing.connections.subtitle' | translate" icon="fa-solid fa-plug">
+    <app-mock-ribbon area="marketingSocialAccounts" />
+    <app-refresh-button [loading]="loading()" (refresh)="reload()" />
+  </app-page-header>
+
+  <div class="mkt-alert" data-tone="info">
+    <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+    <div>{{ 'marketing.connections.securityNote' | translate }}</div>
+  </div>
+
+  @if (error(); as e) {
+    <app-load-error [message]="e" [loading]="loading()" (retry)="reload()" />
+  } @else if (!loading() && !integrations().length) {
+    <app-empty-state icon="fa-solid fa-plug" [title]="'marketing.connections.emptyTitle' | translate" />
+  } @else {
+    <div class="cn-grid" [class.is-loading]="loading()">
+      @for (i of integrations(); track i.provider) {
+        <article class="cn-card" [attr.data-status]="i.status">
+          <header class="cn-card__head">
+            <div class="cn-card__icons">
+              @for (p of providerPlatforms[i.provider]; track p) { <app-mkt-platform-icon [platform]="p" size="md" /> }
+            </div>
+            <div class="cn-card__id">
+              <strong>{{ 'marketing.enums.IntegrationProvider.' + i.provider | translate }}</strong>
+              <span class="mkt-badge" [attr.data-tone]="i.status === 'Connected' ? (isExpiring(i) ? 'warning' : 'success') : i.status === 'NotConnected' ? null : 'danger'">
+                {{ 'marketing.enums.IntegrationStatus.' + i.status | translate }}
+              </span>
+            </div>
+          </header>
+
+          <ul class="cn-caps">
+            @for (c of enabledCapabilities(i); track c) {
+              <li><i [class]="capabilityIcons[c]" aria-hidden="true"></i> {{ 'marketing.connections.capabilities.' + c | translate }}</li>
+            }
+          </ul>
+
+          @if (i.connection; as c) {
+            <dl class="cn-meta">
+              <dt>{{ 'marketing.connections.account' | translate }}</dt>
+              <dd>{{ c.externalUserName }}</dd>
+              <dt>{{ 'marketing.connections.connectedBy' | translate }}</dt>
+              <dd>{{ c.connectedBy?.fullName ?? '—' }} · {{ c.connectedAt | timeAgo }}</dd>
+              @if (c.expiresAt) {
+                <dt>{{ 'marketing.connections.expiresAt' | translate }}</dt>
+                <dd [class.mkt-danger-text]="isExpiring(i)">{{ c.expiresAt | cairoDate: 'date' }}</dd>
+              }
+              <dt>{{ 'marketing.connections.assets' | translate }}</dt>
+              <dd>{{ 'marketing.connections.assetsSummary' | translate: { pages: i.assets.pages, ig: i.assets.instagramAccounts, ads: i.assets.adAccounts } }}</dd>
+            </dl>
+          } @else if (!i.isConfigured) {
+            <p class="mkt-muted cn-note"><i class="fa-solid fa-gear" aria-hidden="true"></i> {{ 'marketing.connections.notConfigured' | translate }}</p>
+          } @else {
+            <p class="mkt-muted cn-note">{{ 'marketing.connections.notConnectedHint' | translate }}</p>
+          }
+
+          @if (i.status === 'Expired' || i.status === 'Error') {
+            <div class="mkt-alert" data-tone="danger"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> <div>{{ 'marketing.connections.reconnectHint' | translate }}</div></div>
+          }
+
+          <footer class="btn-row cn-card__foot">
+            @if (i.status === 'NotConnected') {
+              <button type="button" class="btn btn-primary" [disabled]="busy() !== null || !i.isConfigured" (click)="connect(i)">
+                @if (busy() === i.provider) { <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> } @else { <i class="fa-solid fa-plug" aria-hidden="true"></i> }
+                {{ 'marketing.connections.connect' | translate }}
+              </button>
+            } @else {
+              @if (i.status === 'Connected') {
+                <button type="button" class="btn btn-outline-primary" [disabled]="busy() !== null" (click)="openAssets(i.provider)">
+                  <i class="fa-solid fa-list-check" aria-hidden="true"></i> {{ 'marketing.connections.manageAssets' | translate }}
+                </button>
+              }
+              @if (i.status !== 'Connected' || isExpiring(i)) {
+                <button type="button" class="btn btn-primary" [disabled]="busy() !== null" (click)="connect(i)">
+                  <i class="fa-solid fa-rotate" aria-hidden="true"></i> {{ 'marketing.connections.reconnect' | translate }}
+                </button>
+              }
+              <button type="button" class="btn btn-outline-danger" [disabled]="busy() !== null" (click)="disconnect(i)">
+                @if (busy() === i.provider) { <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> }
+                {{ 'marketing.connections.disconnect' | translate }}
+              </button>
+            }
+          </footer>
+        </article>
+      }
+    </div>
+  }
+</div>
+
+<app-modal [open]="picking() !== null" size="md" icon="fa-solid fa-list-check"
+           [title]="'marketing.connections.pickTitle' | translate: { name: picking() ? ('marketing.enums.IntegrationProvider.' + picking() | translate) : '' }"
+           (closed)="picking.set(null)">
+  <p class="mkt-muted">{{ 'marketing.connections.pickHint' | translate }}</p>
+  @if (assetsLoading()) {
+    <p class="mkt-muted"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> {{ 'marketing.common.loading' | translate }}</p>
+  } @else {
+    @for (g of assetGroups(); track g.type) {
+      <fieldset class="cn-group">
+        <legend>
+          <span>{{ 'marketing.connections.assetTypes.' + g.type | translate }}</span>
+          <label class="form-check m-0">
+            <input type="checkbox" class="form-check-input" [checked]="groupAllOn(g)" (change)="toggleGroup(g, $any($event.target).checked)" />
+            <span class="form-check-label">{{ 'marketing.common.all' | translate }}</span>
+          </label>
+        </legend>
+        @for (a of g.items; track a.externalId) {
+          <label class="cn-asset" [class.is-on]="selected().has(a.externalId)">
+            <input type="checkbox" class="form-check-input" [checked]="selected().has(a.externalId)" (change)="toggleAsset(a.externalId)" />
+            @if (a.pictureUrl) { <img [src]="a.pictureUrl" alt="" loading="lazy" /> }
+            <span class="cn-asset__name">{{ a.name }}</span>
+            @if (a.currency) { <small class="mkt-muted">{{ a.currency }}</small> }
+          </label>
+        }
+      </fieldset>
+    } @empty {
+      <p class="mkt-muted">{{ 'marketing.connections.noAssets' | translate }}</p>
+    }
+  }
+  <ng-container modal-footer>
+    <div class="btn-row">
+      <button type="button" class="btn btn-light" (click)="picking.set(null)">{{ 'marketing.common.cancel' | translate }}</button>
+      <button type="button" class="btn btn-primary" [disabled]="savingAssets() || assetsLoading()" (click)="saveAssets()">
+        {{ 'marketing.connections.saveAssets' | translate: { n: selected().size } }}
+      </button>
+    </div>
+  </ng-container>
+</app-modal>

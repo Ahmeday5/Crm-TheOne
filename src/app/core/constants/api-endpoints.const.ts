@@ -14,6 +14,8 @@ export const API_ENDPOINTS = {
     sales: 'Auth/sales',
     support: 'Auth/support',
     developers: 'Auth/developers',
+    /** Includes the department manager (`role: "MarketingManager"`), like the other rosters. */
+    marketing: 'Auth/marketing',
     admins: 'Auth/admins',
   },
   users: {
@@ -36,6 +38,17 @@ export const API_ENDPOINTS = {
     update: (id: number | string) => `Campaigns/UpdateCampaign/${id}`,
     delete: (id: number | string) => `Campaigns/${id}/deleteCampaign`,
     toggleStatus: (id: number | string) => `Campaigns/${id}/toggleStatus`,
+    // ── Marketing Hub additions (docs/backend-prompt-marketing-hub.md §7, §17) ──
+    /** GET — same filters as the list → KPI strip. */
+    summary: 'Campaigns/summary',
+    /** GET paged — the customers a campaign brought in. */
+    customers: (id: number | string) => `Campaigns/${id}/customers`,
+    /** GET `?from&to` · POST upsert a manual day. */
+    spend: (id: number | string) => `Campaigns/${id}/spend`,
+    spendEntry: (id: number | string, entryId: number | string) => `Campaigns/${id}/spend/${entryId}`,
+    /** GET history · POST launch ads on the connected ad accounts. */
+    adLaunches: (id: number | string) => `Campaigns/${id}/ad-launches`,
+    ads: (id: number | string) => `Campaigns/${id}/ads`,
   },
   reports: {
     list: 'Reports',
@@ -87,8 +100,30 @@ export const API_ENDPOINTS = {
      * and per Egyptian governorate. All filters optional.
      */
     map: 'Customers/map',
+    /** GET `{ total, new, transferredToSales, unassigned }` — same filters as `getLeadCustomer` minus status/paging (Marketing Hub §9). */
+    leadStats: 'Customers/lead-stats',
+  },
+  /** Moving customers between sales reps (Admin + SalesManager; reps read what they received). */
+  /** GET — live sales floor (Admin + sales manager); the team list excludes the manager. */
+  salesOpsRoom: 'SalesOpsRoom',
+  salesTransfers: {
+    /** GET per-rep counts (potential / own / transferred in & out / by status). */
+    summary: 'SalesTransfers/summary',
+    /** GET who can move from → to (`previouslyWithTarget` rows are blocked). */
+    candidates: 'SalesTransfers/candidates',
+    /** POST run a transfer (`Selected` | `Count` | `All`). */
+    transfer: 'SalesTransfers',
+    /** POST send transferred customers back to their original rep. */
+    return: 'SalesTransfers/return',
+    /** GET paged operations log (`kind`, `userId`, `from`, `to`). */
+    history: 'SalesTransfers/history',
+    historyById: (id: number | string) => `SalesTransfers/history/${id}`,
+    /** GET one customer's transfer timeline, newest first. */
+    customer: (customerId: number | string) => `SalesTransfers/customers/${customerId}`,
   },
   customerNotes: {
+    /** GET every note on the customer, each with its writer's name (several sales reps after a transfer). */
+    list: (customerId: number | string) => `CustomerNotes/customer/${customerId}`,
     /**
      * Upserts the note slot for the caller's role (Marketing / Sales / Support).
      * Backend rejects (400) when the caller isn't the current assignee.
@@ -172,6 +207,128 @@ export const API_ENDPOINTS = {
     sourcePerformance: 'Marketing/SourcePerformance',
     last7Days: 'Marketing/potentialCustomersLastdays',
     salesStatistics: 'Marketing/statistics',
+  },
+  /**
+   * Marketing Hub (`/marketing`) — the whole contract lives in
+   * `docs/backend-prompt-marketing-hub.md`; section numbers below point at it.
+   * Every area runs on the shared mock while its `CONTRACT_MOCKS.marketing*` flag is on.
+   */
+  marketingHub: {
+    // §3 permissions
+    permissionsMe: 'Marketing/permissions/me',
+    permissionsMatrix: 'Marketing/permissions/matrix',
+    // §4 settings
+    settings: 'Marketing/settings',
+    // §5 media
+    media: 'Marketing/media',
+    mediaById: (id: number | string) => `Marketing/media/${id}`,
+    // §6 overview
+    overview: 'Marketing/overview',
+    // §8 performance
+    performance: 'Marketing/campaign-performance',
+    funnel: (campaignId: number | string) => `Marketing/campaign-performance/${campaignId}/funnel`,
+    // §10 lead forms
+    leadForms: 'Marketing/lead-forms',
+    leadForm: (id: number | string) => `Marketing/lead-forms/${id}`,
+    leadFormActive: (id: number | string) => `Marketing/lead-forms/${id}/active`,
+    leadFormRegenerateKey: (id: number | string) => `Marketing/lead-forms/${id}/regenerate-key`,
+    leadFormSubmissions: (id: number | string) => `Marketing/lead-forms/${id}/submissions`,
+    publicLeadForm: (publicKey: string) => `Public/LeadForms/${encodeURIComponent(publicKey)}`,
+    webForm: 'Leads/WebForm',
+    // §11 requests
+    requests: 'Marketing/requests',
+    requestsSummary: 'Marketing/requests/summary',
+    request: (id: number | string) => `Marketing/requests/${id}`,
+    requestAction: (id: number | string, action: 'accept' | 'start' | 'deliver' | 'reject' | 'cancel' | 'comments') =>
+      `Marketing/requests/${id}/${action}`,
+    // §12 content
+    content: 'Marketing/content',
+    contentSummary: 'Marketing/content/summary',
+    contentCalendar: 'Marketing/content/calendar',
+    contentById: (id: number | string) => `Marketing/content/${id}`,
+    contentStatus: (id: number | string) => `Marketing/content/${id}/status`,
+    contentApprove: (id: number | string) => `Marketing/content/${id}/approve`,
+    contentRequestChanges: (id: number | string) => `Marketing/content/${id}/request-changes`,
+    contentSchedule: (id: number | string) => `Marketing/content/${id}/schedule`,
+    contentMarkPublished: (id: number | string) => `Marketing/content/${id}/mark-published`,
+    contentDuplicate: (id: number | string) => `Marketing/content/${id}/duplicate`,
+    contentCategories: 'Marketing/content-categories',
+    contentCategory: (id: number | string) => `Marketing/content-categories/${id}`,
+    // §13 social accounts
+    socialAccounts: 'Marketing/social-accounts',
+    socialAccount: (id: number | string) => `Marketing/social-accounts/${id}`,
+    socialAccountMetrics: (id: number | string) => `Marketing/social-accounts/${id}/metrics`,
+    socialAccountSync: (id: number | string) => `Marketing/social-accounts/${id}/sync`,
+    // §14 integrations
+    integrations: 'Marketing/integrations',
+    integrationConnect: (provider: string) => `Marketing/integrations/${provider}/connect`,
+    integrationAssets: (provider: string) => `Marketing/integrations/${provider}/assets`,
+    integration: (provider: string) => `Marketing/integrations/${provider}`,
+    adAccounts: 'Marketing/ad-accounts',
+    // §15 publishing
+    platformRules: 'Marketing/platform-rules',
+    contentPublish: (id: number | string) => `Marketing/content/${id}/publish`,
+    contentPublications: (id: number | string) => `Marketing/content/${id}/publications`,
+    publicationRetry: (id: number | string) => `Marketing/publications/${id}/retry`,
+    publicationCancel: (id: number | string) => `Marketing/publications/${id}/cancel`,
+    // §16 social inbox
+    // §17 ads
+    adPause: (adId: number | string) => `Marketing/ads/${adId}/pause`,
+    adResume: (adId: number | string) => `Marketing/ads/${adId}/resume`,
+    adSync: (adId: number | string) => `Marketing/ads/${adId}/sync`,
+    // §18 tasks
+    tasks: 'Marketing/tasks',
+    tasksBoard: 'Marketing/tasks/board',
+    tasksSummary: 'Marketing/tasks/summary',
+    task: (id: number | string) => `Marketing/tasks/${id}`,
+    taskStatus: (id: number | string) => `Marketing/tasks/${id}/status`,
+    taskAssignee: (id: number | string) => `Marketing/tasks/${id}/assignee`,
+    // §19 projects
+    projects: 'Marketing/projects',
+    projectsSummary: 'Marketing/projects/summary',
+    project: (id: number | string) => `Marketing/projects/${id}`,
+    projectStatus: (id: number | string) => `Marketing/projects/${id}/status`,
+    projectTimeline: (id: number | string) => `Marketing/projects/${id}/timeline`,
+    // §20 team
+    team: 'Marketing/team',
+    teamMembers: 'Marketing/team/members',
+    teamTitle: (userId: string) => `Marketing/team/${encodeURIComponent(userId)}/title`,
+    teamRating: (userId: string, year: number, month: number) =>
+      `Marketing/team/${encodeURIComponent(userId)}/ratings/${year}/${month}`,
+    teamRatings: (userId: string) => `Marketing/team/${encodeURIComponent(userId)}/ratings`,
+    // §21 budget
+    budgets: 'Marketing/budgets',
+    budget: (year: number, month: number) => `Marketing/budgets/${year}/${month}`,
+    budgetCopyPrevious: (year: number, month: number) => `Marketing/budgets/${year}/${month}/copy-from-previous`,
+    expenses: 'Marketing/expenses',
+    expensesExport: 'Marketing/expenses/export',
+    expense: (id: number | string) => `Marketing/expenses/${id}`,
+    expenseApprove: (id: number | string) => `Marketing/expenses/${id}/approve`,
+    expenseReject: (id: number | string) => `Marketing/expenses/${id}/reject`,
+    // §22 reports
+    report: (key: string) => `Marketing/reports/${key}`,
+    reportExport: (key: string) => `Marketing/reports/${key}/export`,
+    // §23 sales analysis
+    salesAnalysis: 'Marketing/sales-analysis',
+    salesAnalysisCustomers: 'Marketing/sales-analysis/customers',
+    // §24 competitors
+    competitorsInsights: 'Marketing/competitors/insights',
+    // §25 ideas
+    ideas: 'Marketing/ideas',
+    ideasSummary: 'Marketing/ideas/summary',
+    idea: (id: number | string) => `Marketing/ideas/${id}`,
+    ideaVote: (id: number | string) => `Marketing/ideas/${id}/vote`,
+    ideaReview: (id: number | string) => `Marketing/ideas/${id}/review`,
+    ideaConvert: (id: number | string) => `Marketing/ideas/${id}/convert`,
+    // §26 automation
+    automations: 'Marketing/automations',
+    automation: (key: string) => `Marketing/automations/${key}`,
+    automationRun: (key: string) => `Marketing/automations/${key}/run`,
+    automationRuns: 'Marketing/automations/runs',
+    weeklyReportPreview: 'Marketing/automations/weekly-report/preview',
+    // §27 AI
+    aiStatus: 'Marketing/ai/status',
+    aiGenerate: 'Marketing/ai/generate',
   },
   /** Admin-facing project management — full CRUD across every project. */
   managerProjects: {

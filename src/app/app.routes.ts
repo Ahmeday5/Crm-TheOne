@@ -10,7 +10,9 @@ import { APP_SUPPORT_ROUTES } from './features/appSupport/appSupport.routes';
 import { PROJECTS_TASKS_ROUTES } from './features/ProjectsTasks/projectsTasks.routes';
 import { REPORT_ROUTES } from './features/report-and-analytics/reportsAnalytics.routes';
 import { SETTINGS_ROUTES } from './features/settings/settings.routes';
-import { MARKETING_CAMPAIGNS_ROUTES } from './features/marketing-campaigns/marketingCampaigns.routes';
+import { MARKETING_PUBLIC_ROUTES, MARKETING_ROUTES } from './features/marketing/marketing.routes';
+import { SALES_TRANSFERS_ROUTES } from './features/sales-transfers/sales-transfers.routes';
+import { SALES_OPS_ROOM_ROUTES } from './features/sales-ops-room/sales-ops-room.routes';
 import { SERVICES_ROUTES } from './features/services/services.routes';
 import { DAILY_REPORTS_ROUTES } from './features/daily-reports/dailyReports.routes';
 import { WHATSAPP_ROUTES } from './features/whatsapp/whatsapp.routes';
@@ -38,6 +40,8 @@ export const routes: Routes = [
   ...CLIENT_PORTAL_ROUTES,
   // Customer payment page — anonymous, no staff shell.
   ...PAYMENTS_PUBLIC_ROUTES,
+  // Embeddable website lead form — anonymous, no staff shell.
+  ...MARKETING_PUBLIC_ROUTES,
   {
     path: '',
     canActivate: [authGuard],
@@ -47,12 +51,15 @@ export const routes: Routes = [
         (m) => m.MainLayoutComponent,
       ),
     children: [
+      // Marketing Hub first: its redirects replace the old marketing URLs below.
+      ...MARKETING_ROUTES,
+      ...SALES_TRANSFERS_ROUTES,
+      ...SALES_OPS_ROOM_ROUTES,
       ...DASHBOARD_ROUTES,
       ...LEADS_ROUTES,
       ...SALES_PHASES_ROUTES,
       ...APP_SUPPORT_ROUTES,
       ...PROJECTS_TASKS_ROUTES,
-      ...MARKETING_CAMPAIGNS_ROUTES,
       ...SERVICES_ROUTES,
       ...DAILY_REPORTS_ROUTES,
       ...WHATSAPP_ROUTES,
@@ -78,15 +85,6 @@ export const routes: Routes = [
           import('./features/account/pages/my-account/my-account.component').then(
             (m) => m.MyAccountComponent,
           ),
-      },
-      {
-        path: 'sales-analysis',
-        title: 'تحليل نتائج المبيعات',
-        data: { roles: ['Admin', 'Marketing'] },
-        loadComponent: () =>
-          import(
-            './features/report-and-analytics/pages/sales-reports/sales-reports.component'
-          ).then((m) => m.SalesReportsComponent),
       },
       {
         path: 'resources',

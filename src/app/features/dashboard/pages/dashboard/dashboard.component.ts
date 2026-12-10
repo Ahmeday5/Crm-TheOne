@@ -11,6 +11,8 @@ import { NgApexchartsModule } from 'ng-apexcharts';
 import { forkJoin } from 'rxjs';
 import { TRANSLATIONS, resolveKey } from '../../../../core/i18n';
 import { LanguageService } from '../../../../core/services/language.service';
+import { AuthService } from '../../../../core/services/auth.service';
+import { CountUpDirective } from '../../../../shared/directives/count-up.directive';
 import { CustomersService } from '../../../leads/services/customers.service';
 import { ContractsService } from '../../../salesPhases/services/contracts.service';
 import { ProjectsService } from '../../../ProjectsTasks/services/projects.service';
@@ -58,6 +60,7 @@ const MONTH_KEYS = [
     ResponsiveTableDirective,
     ClampTextDirective,
     CairoDatePipe,
+    CountUpDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard.component.html',
@@ -72,6 +75,28 @@ export class DashboardComponent {
   private readonly tickets = inject(SupportTicketsService);
   private readonly projects = inject(ProjectsService);
   private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
+
+  // ─────────── hero ───────────
+  readonly today = new Date().toISOString();
+  readonly firstName = computed(() => (this.auth.currentUser()?.fullName ?? '').trim().split(/\s+/)[0] ?? '');
+  /** Greeting by Cairo-local hour; a variant without the name when we don't know it. */
+  readonly greetingKey = computed(() => {
+    const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Africa/Cairo' }).format(new Date()));
+    const part = hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening';
+    return `dashboard.admin.hero.${part}${this.firstName() ? '' : 'Plain'}`;
+  });
+
+  /** The four headline tiles, in reading order. */
+  readonly kpis = computed(() => {
+    const d = this.data();
+    return [
+      { key: 'dashboard.admin.buyers', icon: 'fa-solid fa-handshake', tone: 'brand', value: d?.buyers?.count ?? 0, change: d?.buyers?.changePercent ?? 0 },
+      { key: 'dashboard.admin.nonBuyers', icon: 'fa-solid fa-users', tone: 'info', value: d?.nonBuyers?.count ?? 0, change: d?.nonBuyers?.changePercent ?? 0 },
+      { key: 'dashboard.kpi.activeProjects', icon: 'fa-solid fa-briefcase', tone: 'warning', value: d?.activeProjects?.count ?? 0, change: d?.activeProjects?.changePercent ?? 0 },
+      { key: 'dashboard.kpi.pendingTasks', icon: 'fa-solid fa-list-check', tone: 'success', value: d?.pendingTasks?.count ?? 0, change: d?.pendingTasks?.changePercent ?? 0 },
+    ];
+  });
 
   // ─────────── state ───────────
   readonly data = signal<AdminDashboardData | null>(null);
@@ -102,10 +127,11 @@ export class DashboardComponent {
       ],
       chart: {
         type: 'area' as const,
-        height: 320,
+        height: 300,
         toolbar: { show: false },
         fontFamily: 'inherit',
         zoom: { enabled: false },
+        animations: { enabled: true, speed: 700 },
       },
       xaxis: { categories: points.map((p) => this.monthLabel(p.month, p.monthName)) },
       yaxis: {
@@ -114,17 +140,11 @@ export class DashboardComponent {
       },
       stroke: { curve: 'smooth' as const, width: 3 },
       colors: ['#0066cc'],
-      fill: {
-        type: 'gradient',
-        gradient: {
-          shadeIntensity: 1,
-          opacityFrom: 0.35,
-          opacityTo: 0.05,
-          stops: [0, 90, 100],
-        },
-      },
+      // Solid tint — the design system has no gradients.
+      fill: { type: 'solid', opacity: 0.12 },
+      markers: { size: 4, strokeWidth: 2, strokeColors: '#fff', hover: { size: 6 } },
       dataLabels: { enabled: false },
-      grid: { borderColor: 'var(--border)' },
+      grid: { borderColor: 'var(--border)', strokeDashArray: 4 },
       tooltip: { y: { formatter: (v: number) => this.formatCurrency(v) } },
     };
   });
@@ -141,16 +161,16 @@ export class DashboardComponent {
       ],
       chart: {
         type: 'bar' as const,
-        height: 320,
+        height: 300,
         toolbar: { show: false },
         fontFamily: 'inherit',
       },
       xaxis: { categories: points.map((p) => this.monthLabel(p.month, p.monthName)) },
       yaxis: { labels: { formatter: (v: number) => `${Math.round(v)}` } },
-      plotOptions: { bar: { columnWidth: '50%', borderRadius: 6 } },
-      colors: ['#10b981'],
+      plotOptions: { bar: { columnWidth: '55%', borderRadius: 6, borderRadiusApplication: 'end' as const } },
+      colors: ['#0066cc'],
       dataLabels: { enabled: false },
-      grid: { borderColor: 'var(--border)' },
+      grid: { borderColor: 'var(--border)', strokeDashArray: 4 },
       tooltip: { y: { formatter: (v: number) => `${v}` } },
     };
   });
@@ -162,11 +182,11 @@ export class DashboardComponent {
       series: items.map((i) => i.customersCount),
       chart: {
         type: 'donut' as const,
-        height: 320,
+        height: 300,
         fontFamily: 'inherit',
       },
       labels: items.map((i) => i.sourceName),
-      colors: ['#0066cc', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444', '#06b6d4'],
+      colors: ['#0066cc', '#2d6fc4', '#5e94d6', '#10b981', '#f59e0b', '#9bbfe8', '#8b5cf6'],
       legend: { position: 'bottom' as const },
       dataLabels: { enabled: true, formatter: (val: number) => `${Math.round(val)}%` },
       plotOptions: {
@@ -255,10 +275,15 @@ export class DashboardComponent {
     return Number.isFinite(raw) ? Math.min(100, Math.max(0, Math.round(raw))) : 0;
   }
 
-  projectProgressTone(pct: number): string {
-    if (pct >= 75) return 'bg-success';
-    if (pct >= 40) return 'bg-primary';
-    return 'bg-warning';
+  progressTone(pct: number): 'success' | 'brand' | 'warning' {
+    if (pct >= 75) return 'success';
+    if (pct >= 40) return 'brand';
+    return 'warning';
+  }
+
+  initials(name: string | null | undefined): string {
+    const parts = (name ?? '').trim().split(/\s+/).filter(Boolean);
+    return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || '؟';
   }
 
   // ─────────── ticket badges ───────────
@@ -294,14 +319,6 @@ export class DashboardComponent {
   }
 
   // ─────────── KPI change indicator ───────────
-
-  changeClass(pct: number | null | undefined): string {
-    return (pct ?? 0) < 0 ? 'text-danger' : 'text-success';
-  }
-
-  changeArrow(pct: number | null | undefined): string {
-    return (pct ?? 0) < 0 ? '↓' : '↑';
-  }
 
   changeValue(pct: number | null | undefined): number {
     return Math.abs(pct ?? 0);
@@ -343,7 +360,7 @@ export class DashboardComponent {
   // ─────────── navigation ───────────
 
   goToLeads(): void {
-    this.router.navigate(['/leads/marketing-leadsCustomer']);
+    this.router.navigate(['/marketing/leads']);
   }
 
   goToDeals(): void {

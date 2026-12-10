@@ -7,7 +7,6 @@ const reportAnalysis: TranslationFile<'reportAnalysis'> = {
     tabs: {
       panel: 'لوحة التقاير',
       empReport: 'تقارير الموظفين',
-      marketingReport: 'تقارير التسويق',
       salesReport: 'تقارير المبيعات',
       appReport: 'تقارير الدعم الفني',
       projectReport: 'تقارير المشاريع',

@@ -9,6 +9,7 @@ import {
 } from '../../shared/components/tabbed-nav-card/tabbed-nav-card.component';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 import { SETTINGS_SERVICES_ROLES } from './settings.routes';
+import { roleAllowed } from '../../core/utils/role-access.util';
 
 interface SettingsTab extends TabbedNavItem {
   /** Who sees the tab — must match the route's `data.roles`. */
@@ -43,6 +44,6 @@ export class SettingsComponent {
 
   readonly tabs = computed<TabbedNavItem[]>(() => {
     const role = this.auth.currentRole();
-    return TABS.filter((t) => !!role && t.roles.includes(role));
+    return TABS.filter((t) => roleAllowed(role, t.roles));
   });
 }

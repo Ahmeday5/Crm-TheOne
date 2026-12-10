@@ -74,7 +74,10 @@ export class DiscountApprovalsComponent {
   private readonly drafts = inject(DiscountDraftsService);
 
   /** Admins decide; everyone else sees their own requests (and their codes). */
-  protected readonly isAdmin = computed(() => this.auth.currentRole() === 'Admin');
+  /** Approve / reject and the rules stay Admin-only. */
+  protected readonly isAdmin = computed(() => this.auth.isAdmin());
+  /** Admin or the sales manager — the team's requests (a manager gets `code: null` on others'). */
+  protected readonly seesTeam = computed(() => this.auth.seesAllOf('Sales'));
 
   // ── sales rules (Admin) ──
   protected readonly rules = this.service.rules;

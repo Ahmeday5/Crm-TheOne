@@ -6,6 +6,7 @@ import { ROLE_HOME } from '../../../../core/constants/role-home.const';
 import { TRANSLATIONS, resolveKey } from '../../../../core/i18n';
 import { ApiError } from '../../../../core/models/api-response.model';
 import { UserRole } from '../../../../core/models/auth.model';
+import { departmentOf } from '../../../../core/utils/role-access.util';
 import { AuthService } from '../../../../core/services/auth.service';
 import { BreakpointService } from '../../../../core/services/breakpoint.service';
 import { CompanySettingsService } from '../../../../core/services/company-settings.service';
@@ -135,5 +136,5 @@ export class LoginComponent {
 
 /** Where each role lands right after a successful login. */
 function homeForRole(role: UserRole): string {
-  return ROLE_HOME[role] ?? '/';
+  return ROLE_HOME[departmentOf(role)] ?? '/';
 }

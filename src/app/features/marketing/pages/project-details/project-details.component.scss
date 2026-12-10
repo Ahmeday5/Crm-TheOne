@@ -1,0 +1,43 @@
+@use 'breakpoints' as bp;
+
+:host { display: block; }
+
+.pd-col { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+.pd-status { width: auto; min-width: 140px; }
+.pd-overview { display: flex; flex-direction: column; gap: 1rem; }
+.pd-desc { margin: 0; color: var(--text-2); font-size: var(--fs-sm); white-space: pre-line; }
+
+.pd-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+
+  > div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.65rem 0.75rem;
+    border-radius: var(--radius-md);
+    background: var(--surface-1);
+    span { font-size: var(--fs-xs); color: var(--text-3); }
+    b { font-size: var(--fs-lg); color: var(--text-1); font-variant-numeric: tabular-nums; }
+  }
+
+  @include bp.down(sm) { grid-template-columns: minmax(0, 1fr); }
+}
+
+.pd-members { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+
+.pd-goals {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+
+  label { display: flex; align-items: center; gap: 0.55rem; font-size: var(--fs-sm); cursor: pointer; }
+  li.is-done span { color: var(--text-3); text-decoration: line-through; }
+}
+
+:host-context([dir='ltr']) .mkt-flip { transform: scaleX(-1); }

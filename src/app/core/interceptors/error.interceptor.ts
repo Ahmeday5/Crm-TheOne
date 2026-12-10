@@ -68,7 +68,9 @@ function normalizeError(err: HttpErrorResponse, isAr: boolean): ApiError {
     '';
 
   // The backend's permission-denied 401 reads like a login failure — say what it means.
-  const message = isForbidden401(err)
+  // Forbidden (or the backend's permission-denied 401) → one plain "not allowed"
+  // line instead of a raw server string — e.g. a manager hitting an Admin-only action.
+  const message = isForbidden401(err) || status === 403
     ? statusMessage(403, err, isAr)
     : (rawMessage && friendlyMessage(rawMessage, isAr)) ||
       rawMessage ||
@@ -110,7 +112,7 @@ function statusMessage(status: number, err: HttpErrorResponse, isAr: boolean): s
   const ar: Record<number, string> = {
     400: 'بيانات غير صحيحة',
     401: 'بيانات الدخول غير صحيحة',
-    403: 'ليس لديك صلاحية للقيام بهذا الإجراء',
+    403: 'مش مسموحلك تعمل الإجراء ده',
     404: 'المورد المطلوب غير موجود',
     409: 'تعارض في البيانات — السجل موجود مسبقاً',
     422: 'فشل التحقق من البيانات',
@@ -124,7 +126,7 @@ function statusMessage(status: number, err: HttpErrorResponse, isAr: boolean): s
   const en: Record<number, string> = {
     400: 'Invalid request data',
     401: 'Invalid credentials',
-    403: 'You do not have permission to perform this action',
+    403: "You're not allowed to do that",
     404: 'The requested resource was not found',
     409: 'Conflict — this record already exists',
     422: 'Validation failed',

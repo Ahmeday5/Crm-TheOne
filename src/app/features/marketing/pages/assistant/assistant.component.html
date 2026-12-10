@@ -1,0 +1,172 @@
+<div class="mkt-page">
+  <app-page-header [title]="'marketing.assistant.title' | translate" [subtitle]="'marketing.assistant.subtitle' | translate" icon="fa-solid fa-wand-magic-sparkles">
+    <app-mock-ribbon area="marketingAi" />
+    @if (status(); as s) {
+      @if (s.available) {
+        <span class="mkt-badge" data-tone="success"><i class="fa-solid fa-circle" aria-hidden="true"></i> {{ s.provider ?? 'AI' }}
+          @if (quotaLeft() !== null) { · {{ 'marketing.assistant.quota' | translate: { n: quotaLeft()! } }} }
+        </span>
+      } @else {
+        <span class="mkt-badge" data-tone="warning"><i class="fa-solid fa-layer-group" aria-hidden="true"></i> {{ 'marketing.assistant.templateBadge' | translate }}</span>
+      }
+    }
+  </app-page-header>
+
+  @if (templateMode()) {
+    <div class="mkt-alert as-note" data-tone="warning">
+      <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+      <span>{{ 'marketing.assistant.templateNote' | translate }}</span>
+    </div>
+  }
+
+  <div class="as-layout">
+    <!-- request -->
+    <section class="mkt-card as-form">
+      <div class="as-kinds" role="tablist">
+        @for (k of kinds; track k) {
+          <button type="button" role="tab" class="as-kind" [class.is-active]="kind() === k" [attr.aria-selected]="kind() === k" (click)="setKind(k)">
+            <i [class]="kindIcons[k]" aria-hidden="true"></i>
+            <span>{{ 'marketing.enums.AiKind.' + k | translate }}</span>
+          </button>
+        }
+      </div>
+
+      <form class="mkt-card__body as-fields" (ngSubmit)="generate()">
+        @if (allowsCampaign()) {
+          <div>
+            <label class="form-label" for="as-camp">{{ 'marketing.assistant.campaign' | translate }} @if (needsCampaign()) { <span class="text-danger">*</span> }</label>
+            <select id="as-camp" name="campaign" class="form-select" [ngModel]="campaignId()" (ngModelChange)="campaignId.set($event)">
+              <option [ngValue]="null">{{ 'marketing.assistant.pickCampaign' | translate }}</option>
+              @for (c of campaigns(); track c.id) { <option [ngValue]="c.id">{{ c.name }}</option> }
+            </select>
+          </div>
+        }
+
+        <div>
+          <label class="form-label" for="as-prompt">
+            {{ (needsCampaign() ? 'marketing.assistant.noteLabel' : 'marketing.assistant.promptLabel') | translate }}
+            @if (promptRequired()) { <span class="text-danger">*</span> }
+          </label>
+          <textarea id="as-prompt" name="prompt" class="form-control" rows="4" maxlength="2000"
+                    [placeholder]="'marketing.assistant.placeholders.' + kind() | translate" [ngModel]="prompt()" (ngModelChange)="prompt.set($event)"></textarea>
+          <small class="mkt-muted">{{ prompt().length }}/2000</small>
+        </div>
+
+        @if (services().length) {
+          <div>
+            <label class="form-label" for="as-svc">{{ 'marketing.assistant.service' | translate }}</label>
+            <select id="as-svc" name="service" class="form-select" [ngModel]="serviceId()" (ngModelChange)="serviceId.set($event)">
+              <option [ngValue]="null">{{ 'marketing.assistant.noService' | translate }}</option>
+              @for (s of services(); track s.id) { <option [ngValue]="s.id">{{ serviceLabel(s) }}</option> }
+            </select>
+          </div>
+        }
+
+        @if (isCopy()) {
+          <div>
+            <span class="form-label d-block">{{ 'marketing.assistant.platform' | translate }}</span>
+            <div class="as-platforms">
+              @for (p of platforms; track p) {
+                <button type="button" class="as-platform" [class.is-active]="platform() === p" (click)="platform.set(platform() === p ? null : p)" [attr.aria-pressed]="platform() === p" [attr.title]="'marketing.enums.SocialPlatform.' + p | translate">
+                  <app-mkt-platform-icon [platform]="p" />
+                </button>
+              }
+            </div>
+          </div>
+          <div class="as-grid">
+            <div>
+              <label class="form-label" for="as-tone">{{ 'marketing.assistant.tone' | translate }}</label>
+              <select id="as-tone" name="tone" class="form-select" [ngModel]="tone()" (ngModelChange)="tone.set($event)">
+                @for (t of tones; track t) { <option [value]="t">{{ 'marketing.enums.AiTone.' + t | translate }}</option> }
+              </select>
+            </div>
+            @if (kind() === 'Post') {
+              <div>
+                <span class="form-label d-block">{{ 'marketing.assistant.length' | translate }}</span>
+                <div class="mkt-seg">
+                  @for (l of lengths; track l) { <button type="button" [class.is-active]="length() === l" (click)="length.set(l)">{{ 'marketing.enums.AiLength.' + l | translate }}</button> }
+                </div>
+              </div>
+            }
+          </div>
+        }
+
+        <div class="as-grid">
+          <div>
+            <label class="form-label" for="as-lang">{{ 'marketing.assistant.language' | translate }}</label>
+            <select id="as-lang" name="language" class="form-select" [ngModel]="language()" (ngModelChange)="language.set($event)">
+              @for (l of languages; track l) { <option [value]="l">{{ 'marketing.enums.ContentLanguage.' + l | translate }}</option> }
+            </select>
+          </div>
+          @if (!needsCampaign()) {
+            <div>
+              <span class="form-label d-block">{{ 'marketing.assistant.variants' | translate }}</span>
+              <div class="mkt-seg">
+                @for (n of [1, 2, 3]; track n) { <button type="button" [class.is-active]="variants() === n" (click)="variants.set(n)">{{ n }}</button> }
+              </div>
+            </div>
+          }
+        </div>
+
+        @if (problem(); as p) { <div class="mkt-field-error" role="alert">{{ p | translate }}</div> }
+
+        <button type="submit" class="btn btn-primary as-go" [disabled]="generating()">
+          <i class="fa-solid" [class.fa-wand-magic-sparkles]="!generating()" [class.fa-spinner]="generating()" [class.fa-spin]="generating()" aria-hidden="true"></i>
+          {{ (generating() ? 'marketing.assistant.generating' : 'marketing.assistant.generate') | translate }}
+        </button>
+      </form>
+    </section>
+
+    <!-- results -->
+    <section class="as-results" aria-live="polite">
+      @let item = current();
+      @if (generating() && !item) {
+        <div class="mkt-card as-skeleton" aria-busy="true"><span></span><span></span><span></span></div>
+      } @else if (item) {
+        <div class="as-results__head">
+          <h2><i [class]="kindIcons[item.result.kind]" aria-hidden="true"></i> {{ 'marketing.enums.AiKind.' + item.result.kind | translate }}</h2>
+          <span class="mkt-badge" [attr.data-tone]="item.result.source === 'Ai' ? 'success' : 'warning'">
+            {{ (item.result.source === 'Ai' ? 'marketing.assistant.sourceAi' : 'marketing.assistant.sourceTemplate') | translate }}
+          </span>
+        </div>
+        <div class="as-variants" [class.is-loading]="generating()">
+          @for (v of item.result.variants; track $index; let i = $index) {
+            <article class="mkt-card as-variant">
+              @if (item.result.variants.length > 1) { <span class="as-variant__n">{{ 'marketing.assistant.variant' | translate: { n: i + 1 } }}</span> }
+              @if (v.text) { <div class="as-variant__text">{{ v.text }}</div> }
+              @if (v.hashtags.length) {
+                <div class="as-tags" dir="auto">@for (h of v.hashtags; track h) { <span>{{ h }}</span> }</div>
+              }
+              <footer class="btn-row">
+                <app-copy-button [value]="fullText(v)" [label]="'marketing.assistant.copy' | translate" (copied)="onCopied()" />
+                @if (canCreatePost() && (item.result.kind === 'Post' || item.result.kind === 'Caption')) {
+                  <button type="button" class="btn btn-sm btn-primary" (click)="useInPost(v)"><i class="fa-solid fa-file-circle-plus" aria-hidden="true"></i> {{ 'marketing.assistant.useInPost' | translate }}</button>
+                }
+              </footer>
+            </article>
+          }
+        </div>
+
+        @if (history().length > 1) {
+          <div class="as-history">
+            <span class="mkt-muted small">{{ 'marketing.assistant.history' | translate }}</span>
+            @for (h of history().slice(1); track h.id) {
+              <button type="button" class="as-history__item" (click)="restore(h)">
+                <i [class]="kindIcons[h.result.kind]" aria-hidden="true"></i>
+                <span>{{ h.input.prompt || ('marketing.enums.AiKind.' + h.result.kind | translate) }}</span>
+              </button>
+            }
+          </div>
+        }
+      } @else {
+        <div class="mkt-card">
+          <app-empty-state icon="fa-solid fa-wand-magic-sparkles" [title]="'marketing.assistant.emptyTitle' | translate" [message]="'marketing.assistant.emptyMessage' | translate" />
+        </div>
+      }
+    </section>
+  </div>
+</div>
+
+@if (editorOpen()) {
+  <app-mkt-content-editor-dialog [open]="editorOpen()" [draft]="draft()" (saved)="onPostSaved($event)" (closed)="editorOpen.set(false)" />
+}

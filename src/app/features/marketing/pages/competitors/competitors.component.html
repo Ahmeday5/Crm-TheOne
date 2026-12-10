@@ -1,0 +1,222 @@
+<div class="mkt-page">
+  <app-page-header [title]="'marketing.competitors.title' | translate" [subtitle]="'marketing.competitors.subtitle' | translate" icon="fa-solid fa-chess-knight">
+    <app-mock-ribbon area="marketingAnalytics" />
+    <div class="mkt-seg" role="group" [attr.aria-label]="'marketing.competitors.period' | translate">
+      @for (d of dayOptions; track d) {
+        <button type="button" [class.is-active]="days() === d" (click)="setDays(d)">{{ 'marketing.competitors.lastDays' | translate: { n: d } }}</button>
+      }
+    </div>
+    <app-refresh-button [loading]="loading()" (refresh)="reload()" />
+  </app-page-header>
+
+  @if (error(); as e) {
+    <app-load-error [message]="e" [loading]="loading()" (retry)="reload()" />
+  } @else {
+    @let x = insights();
+    <section class="mkt-kpis">
+      <app-mkt-kpi [label]="'marketing.competitors.totalLost' | translate" [value]="x?.totalLost" icon="fa-solid fa-user-xmark" tone="danger" [loading]="!x"
+                   [sub]="'marketing.competitors.lastDays' | translate: { n: days() }" />
+      <app-mkt-kpi [label]="'marketing.competitors.topCompetitor' | translate" [value]="topCompetitor()?.count ?? (x ? 0 : null)" icon="fa-solid fa-crown" tone="warning" [loading]="!x"
+                   [sub]="topCompetitor()?.competitorName ?? ('marketing.competitors.none' | translate)" />
+      <app-mkt-kpi [label]="'marketing.competitors.mentions' | translate" [value]="x ? totalMentions() : null" icon="fa-solid fa-comments" tone="info" [loading]="!x"
+                   [sub]="x ? ('marketing.competitors.competitorsCount' | translate: { n: x.mentions.length }) : null" />
+    </section>
+
+    <div class="mkt-grid-2">
+      <section class="mkt-card">
+        <header class="mkt-card__head">
+          <h2 class="mkt-card__title"><i class="fa-solid fa-chess-knight" aria-hidden="true"></i> {{ 'marketing.competitors.byCompetitor' | translate }}</h2>
+        </header>
+        <div class="mkt-card__body">
+          @if (x && !x.lostByCompetitor.length) {
+            <app-empty-state icon="fa-solid fa-chess-knight" [compact]="true" [title]="'marketing.competitors.noLost' | translate" [message]="'marketing.competitors.noLinkHint' | translate" />
+          } @else {
+            <ul class="cp-bars">
+              @for (c of x?.lostByCompetitor ?? []; track c.competitorId) {
+                <li>
+                  <div class="cp-bars__row"><span appClampText="1">{{ c.competitorName }}</span><b>{{ c.count }}</b></div>
+                  <span class="cp-track"><span class="cp-fill is-danger" [style.width.%]="(c.count / byCompetitorMax()) * 100"></span></span>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </section>
+
+      <section class="mkt-card">
+        <header class="mkt-card__head">
+          <h2 class="mkt-card__title"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i> {{ 'marketing.competitors.byCampaign' | translate }}</h2>
+        </header>
+        <div class="mkt-card__body">
+          @if (x && !x.lostByCampaign.length) {
+            <app-empty-state icon="fa-solid fa-bullhorn" [compact]="true" [title]="'marketing.competitors.noLost' | translate" />
+          } @else {
+            <ul class="cp-bars">
+              @for (c of x?.lostByCampaign ?? []; track c.campaignId ?? 0) {
+                <li>
+                  <div class="cp-bars__row">
+                    @if (c.campaignId) {
+                      <a class="cp-link" [routerLink]="['/marketing/campaigns', c.campaignId]" appClampText="1">{{ c.campaignName }}</a>
+                    } @else {
+                      <span class="mkt-muted">{{ 'marketing.competitors.noCampaign' | translate }}</span>
+                    }
+                    <b>{{ c.count }}</b>
+                  </div>
+                  <span class="cp-track"><span class="cp-fill" [style.width.%]="(c.count / byCampaignMax()) * 100"></span></span>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </section>
+    </div>
+
+    <div class="cp-grid">
+      <section class="mkt-card">
+        <header class="mkt-card__head">
+          <h2 class="mkt-card__title"><i class="fa-solid fa-user-clock" aria-hidden="true"></i> {{ 'marketing.competitors.recentLost' | translate }}</h2>
+          <a class="btn btn-sm btn-link" routerLink="/marketing/sales-analysis" [queryParams]="{ reason: 'ChoseCompetitor' }">{{ 'marketing.competitors.inSalesAnalysis' | translate }}</a>
+        </header>
+        <div class="mkt-card__body mkt-card__body--flush">
+          @if (x && !x.recentLost.length) {
+            <app-empty-state icon="fa-solid fa-face-smile" [compact]="true" [title]="'marketing.competitors.noLost' | translate" />
+          } @else {
+            <table class="table mkt-table" appResponsiveTable [class.is-loading]="loading()">
+              <thead>
+                <tr>
+                  <th>{{ 'marketing.competitors.customer' | translate }}</th>
+                  <th>{{ 'marketing.competitors.competitor' | translate }}</th>
+                  <th>{{ 'marketing.competitors.salesPerson' | translate }}</th>
+                  <th>{{ 'marketing.competitors.lostAt' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (l of x?.recentLost ?? []; track l.customerId) {
+                  <tr>
+                    <td>
+                      <div class="mkt-cell-main">
+                        <a class="cp-link" routerLink="/marketing/leads" [queryParams]="{ id: l.customerId }" appClampText="1">{{ l.fullName }}</a>
+                        <small appClampText="1">{{ l.campaignName ?? ('marketing.competitors.noCampaign' | translate) }}</small>
+                      </div>
+                    </td>
+                    <td>
+                      @if (l.competitorNames.length) {
+                        <span class="cp-chips">@for (n of l.competitorNames; track n) { <span class="mkt-badge" data-tone="danger">{{ n }}</span> }</span>
+                      } @else {
+                        <span class="mkt-muted">{{ 'marketing.competitors.unknown' | translate }}</span>
+                      }
+                    </td>
+                    <td>{{ l.salesPersonName ?? '—' }}</td>
+                    <td class="mkt-nowrap mkt-muted">{{ l.lostAt | cairoDate: 'date' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </div>
+      </section>
+
+      <section class="mkt-card">
+        <header class="mkt-card__head">
+          <h2 class="mkt-card__title"><i class="fa-solid fa-comments" aria-hidden="true"></i> {{ 'marketing.competitors.mentionsTitle' | translate }}</h2>
+        </header>
+        <div class="mkt-card__body mkt-card__body--flush">
+          @if (x && !x.mentions.length) {
+            <app-empty-state icon="fa-solid fa-comments" [compact]="true" [title]="'marketing.competitors.noMentions' | translate" />
+          } @else {
+            <ul class="cp-mentions">
+              @for (m of x?.mentions ?? []; track m.competitorId) {
+                <li>
+                  <span class="cp-mentions__name" appClampText="1">{{ m.competitorName }}</span>
+                  <span class="cp-mentions__meta">
+                    <b>{{ m.mentionsCount }}</b>
+                    @if (m.lastMentionAt) { <small class="mkt-muted">{{ m.lastMentionAt | timeAgo }}</small> }
+                  </span>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </section>
+    </div>
+
+    @if (canManage()) {
+      <section class="mkt-card cp-manage">
+        <header class="mkt-card__head">
+          <div>
+            <h2 class="mkt-card__title"><i class="fa-solid fa-list" aria-hidden="true"></i> {{ 'marketing.competitors.listTitle' | translate }}</h2>
+            <span class="mkt-card__sub">{{ 'marketing.competitors.listHint' | translate }}</span>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" (click)="openCreate()"><i class="fa-solid fa-plus" aria-hidden="true"></i> {{ 'marketing.competitors.add' | translate }}</button>
+        </header>
+        <div class="mkt-card__body mkt-card__body--flush">
+          @if (!loading() && !competitors().length) {
+            <app-empty-state icon="fa-solid fa-chess-knight" [compact]="true" [title]="'marketing.competitors.emptyList' | translate" />
+          } @else {
+            <table class="table mkt-table" appResponsiveTable>
+              <thead>
+                <tr>
+                  <th>{{ 'marketing.competitors.name' | translate }}</th>
+                  <th>{{ 'marketing.competitors.strengths' | translate }}</th>
+                  <th>{{ 'marketing.competitors.weaknesses' | translate }}</th>
+                  <th class="num">{{ 'marketing.competitors.mentions' | translate }}</th>
+                  <th class="crm-actions-col"><span class="visually-hidden">{{ 'marketing.common.actions' | translate }}</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (c of competitors(); track c.id) {
+                  <tr [class.is-loading]="busyId() === c.id">
+                    <td>
+                      <div class="mkt-cell-main">
+                        <strong appClampText="1">{{ c.name }}</strong>
+                        @if (c.website) { <small><a [href]="c.website" target="_blank" rel="noopener noreferrer" dir="ltr" appClampText="1">{{ c.website }}</a></small> }
+                      </div>
+                    </td>
+                    <td><span appClampText="2">{{ (c.strengths ?? []).join('، ') || '—' }}</span></td>
+                    <td><span appClampText="2">{{ (c.weaknesses ?? []).join('، ') || '—' }}</span></td>
+                    <td class="num">{{ c.mentionsCount }}</td>
+                    <td class="crm-actions-col"><app-row-menu [items]="menu" (select)="onMenu(c, $event)" /></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </div>
+      </section>
+    }
+  }
+</div>
+
+<app-modal [open]="formOpen()" size="md" icon="fa-solid fa-chess-knight" [title]="(editing() ? 'marketing.competitors.edit' : 'marketing.competitors.add') | translate" (closed)="formOpen.set(false)">
+  @let f = form();
+  <form class="mkt-form" (ngSubmit)="save()">
+    <div class="span-2">
+      <label class="form-label" for="cp-name">{{ 'marketing.competitors.name' | translate }} <span class="text-danger">*</span></label>
+      <input id="cp-name" name="name" class="form-control" maxlength="150" [class.is-invalid]="formErrors()['name']" [ngModel]="f.name" (ngModelChange)="patch('name', $event)" />
+      @if (formErrors()['name']; as e) { <div class="mkt-field-error">{{ e[0] }}</div> }
+    </div>
+    <div class="span-2">
+      <label class="form-label" for="cp-web">{{ 'marketing.competitors.website' | translate }}</label>
+      <input id="cp-web" name="website" class="form-control" dir="ltr" type="url" maxlength="300" placeholder="https://" [class.is-invalid]="formErrors()['website']" [ngModel]="f.website" (ngModelChange)="patch('website', $event)" />
+      @if (formErrors()['website']; as e) { <div class="mkt-field-error">{{ e[0] }}</div> }
+    </div>
+    <div>
+      <label class="form-label" for="cp-str">{{ 'marketing.competitors.strengths' | translate }}</label>
+      <textarea id="cp-str" name="strengths" class="form-control" rows="4" [placeholder]="'marketing.competitors.listPlaceholder' | translate" [ngModel]="f.strengths" (ngModelChange)="patch('strengths', $event)"></textarea>
+    </div>
+    <div>
+      <label class="form-label" for="cp-weak">{{ 'marketing.competitors.weaknesses' | translate }}</label>
+      <textarea id="cp-weak" name="weaknesses" class="form-control" rows="4" [placeholder]="'marketing.competitors.listPlaceholder' | translate" [ngModel]="f.weaknesses" (ngModelChange)="patch('weaknesses', $event)"></textarea>
+    </div>
+    <div class="span-2">
+      <label class="form-label" for="cp-notes">{{ 'marketing.competitors.howToWin' | translate }}</label>
+      <textarea id="cp-notes" name="notes" class="form-control" rows="3" maxlength="2000" [ngModel]="f.notes" (ngModelChange)="patch('notes', $event)"></textarea>
+    </div>
+  </form>
+  <ng-container modal-footer>
+    <div class="btn-row">
+      <button type="button" class="btn btn-light" (click)="formOpen.set(false)">{{ 'marketing.common.cancel' | translate }}</button>
+      <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="save()">{{ 'marketing.common.save' | translate }}</button>
+    </div>
+  </ng-container>
+</app-modal>

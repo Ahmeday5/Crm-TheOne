@@ -8,12 +8,24 @@
         <p class="text-muted mb-0">{{ 'projects.manage.subtitle' | translate }}</p>
       </div>
     </div>
-    @if (isAdmin()) {
-      <button type="button" class="btn btn-primary page-cta" (click)="openAdd()">
-        <i class="fa-solid fa-plus"></i>
-        {{ 'projects.manage.new' | translate }}
-      </button>
-    }
+    <div class="btn-row">
+      @if (showScopeToggle()) {
+        <div class="seg-toggle" role="group" [attr.aria-label]="'projects.scope.label' | translate">
+          <button type="button" [class.is-active]="scope() === 'team'" [attr.aria-pressed]="scope() === 'team'" (click)="setScope('team')">
+            <i class="fa-solid fa-users"></i>{{ 'projects.scope.team' | translate }}
+          </button>
+          <button type="button" [class.is-active]="scope() === 'mine'" [attr.aria-pressed]="scope() === 'mine'" (click)="setScope('mine')">
+            <i class="fa-solid fa-user"></i>{{ 'projects.scope.mine' | translate }}
+          </button>
+        </div>
+      }
+      @if (isAdmin()) {
+        <button type="button" class="btn btn-primary page-cta" (click)="openAdd()">
+          <i class="fa-solid fa-plus"></i>
+          {{ 'projects.manage.new' | translate }}
+        </button>
+      }
+    </div>
   </header>
 
   <!-- Board statistics -->

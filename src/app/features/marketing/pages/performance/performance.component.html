@@ -1,0 +1,164 @@
+<div class="mkt-page">
+  <app-page-header [title]="'marketing.performance.title' | translate" [subtitle]="'marketing.performance.subtitle' | translate" icon="fa-solid fa-chart-line">
+    <app-mock-ribbon area="marketingAnalytics" />
+    <app-mkt-period-picker [value]="window()" (valueChange)="setWindow($event)" />
+    <app-refresh-button [loading]="loading()" (refresh)="reload()" />
+    <button type="button" class="btn btn-light" [disabled]="!report()?.rows?.length" (click)="export()"><i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i> {{ 'marketing.budget.export' | translate }}</button>
+  </app-page-header>
+
+  @if (error(); as e) {
+    <app-load-error [message]="e" [loading]="loading()" (retry)="reload()" />
+  } @else {
+    @let r = report();
+    @let t = r?.totals;
+    <section class="mkt-kpis">
+      <app-mkt-kpi [label]="'marketing.performance.spend' | translate" [value]="t?.spend" format="money" icon="fa-solid fa-money-bill-wave" [estimated]="!!t?.spendIsEstimated" [loading]="!r" />
+      <app-mkt-kpi [label]="'marketing.campaigns.leads' | translate" [value]="t?.leads" icon="fa-solid fa-user-plus" tone="brand" [loading]="!r"
+                   [sub]="t ? (('marketing.performance.transferred' | translate) + ': ' + t.transferredToSales) : null" />
+      <app-mkt-kpi [label]="'marketing.campaigns.buyers' | translate" [value]="t?.buyers" icon="fa-solid fa-handshake" tone="success" [loading]="!r"
+                   [sub]="t ? ((t.conversionRate | pct) + ' ' + ('marketing.campaigns.conversion' | translate)) : null" />
+      <app-mkt-kpi [label]="'marketing.campaigns.costPerLead' | translate" [value]="t?.costPerLead" format="money" icon="fa-solid fa-tag" tone="info" [loading]="!r" />
+      <app-mkt-kpi [label]="'marketing.campaigns.costPerBuyer' | translate" [value]="t?.costPerBuyer" format="money" icon="fa-solid fa-scale-balanced" tone="warning" [loading]="!r" />
+    </section>
+
+    <div class="mkt-grid-main">
+      <div class="mkt-card">
+        <div class="mkt-toolbar">
+          <label class="mkt-search">
+            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            <input type="search" class="form-control form-control-sm" [placeholder]="'marketing.campaigns.searchPlaceholder' | translate" [ngModel]="search()" (ngModelChange)="search.set($event); reload()" />
+          </label>
+          <select class="form-select form-select-sm" [ngModel]="sourceId()" (ngModelChange)="sourceId.set($event); reload()" [attr.aria-label]="'marketing.campaigns.source' | translate">
+            <option [ngValue]="null">{{ 'marketing.campaigns.allSources' | translate }}</option>
+            @for (src of sources(); track src.id) { <option [ngValue]="src.id">{{ src.name }}</option> }
+          </select>
+          <select class="form-select form-select-sm" [ngModel]="status()" (ngModelChange)="status.set($event); reload()" [attr.aria-label]="'marketing.common.status' | translate">
+            <option value="">{{ 'marketing.campaigns.allStatuses' | translate }}</option>
+            @for (st of statuses; track st) { <option [value]="st">{{ 'marketing.enums.CampaignStatus.' + st | translate }}</option> }
+          </select>
+          <label class="form-check form-switch m-0">
+            <input class="form-check-input" type="checkbox" [checked]="alertsOnly()" (change)="alertsOnly.set($any($event.target).checked)" />
+            <span class="form-check-label">{{ 'marketing.performance.alertsOnly' | translate }}</span>
+          </label>
+          @if (hasFilters()) { <button type="button" class="btn btn-sm btn-link" (click)="clearFilters()">{{ 'marketing.common.clearFilters' | translate }}</button> }
+        </div>
+        <div class="mkt-card__body mkt-card__body--flush">
+          @if (!loading() && !rows().length) {
+            <app-empty-state icon="fa-solid fa-chart-line" [compact]="true" [title]="'marketing.performance.emptyTitle' | translate"
+                             [message]="(hasFilters() ? 'marketing.common.noResults' : 'marketing.performance.emptyMessage') | translate" />
+          } @else {
+            <table class="table mkt-table" appResponsiveTable [class.is-loading]="loading()">
+              <thead>
+                <tr>
+                  <th>{{ 'marketing.campaigns.campaign' | translate }}</th>
+                  <th class="num"><button type="button" class="pf-sort" (click)="sortBy('spend')">{{ 'marketing.performance.spend' | translate }} <i [class]="sortIcon('spend')" aria-hidden="true"></i></button></th>
+                  <th class="num"><button type="button" class="pf-sort" (click)="sortBy('leads')">{{ 'marketing.campaigns.leads' | translate }} <i [class]="sortIcon('leads')" aria-hidden="true"></i></button></th>
+                  <th class="num"><button type="button" class="pf-sort" (click)="sortBy('buyers')">{{ 'marketing.campaigns.buyers' | translate }} <i [class]="sortIcon('buyers')" aria-hidden="true"></i></button></th>
+                  <th class="num"><button type="button" class="pf-sort" (click)="sortBy('conversionRate')">{{ 'marketing.campaigns.conversion' | translate }} <i [class]="sortIcon('conversionRate')" aria-hidden="true"></i></button></th>
+                  <th class="num"><button type="button" class="pf-sort" (click)="sortBy('costPerLead')">{{ 'marketing.campaigns.costPerLead' | translate }} <i [class]="sortIcon('costPerLead')" aria-hidden="true"></i></button></th>
+                  <th class="num"><button type="button" class="pf-sort" (click)="sortBy('costPerBuyer')">{{ 'marketing.campaigns.costPerBuyer' | translate }} <i [class]="sortIcon('costPerBuyer')" aria-hidden="true"></i></button></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (x of rows(); track x.campaignId) {
+                  <tr class="is-clickable" (click)="openFunnel(x)">
+                    <td>
+                      <div class="mkt-cell-main">
+                        <strong appClampText="1">{{ x.campaignName }}</strong>
+                        <small>{{ x.channelSourceName ?? '—' }} · {{ 'marketing.enums.CampaignStatus.' + x.status | translate }}</small>
+                        @if (x.alerts.length) {
+                          <span class="pf-alerts">
+                            @for (a of x.alerts; track a.code) {
+                              <span class="mkt-badge" [attr.data-tone]="a.severity === 'Critical' ? 'danger' : 'warning'" [attr.title]="alertText(a)">{{ 'marketing.performance.alertCodes.' + a.code | translate }}</span>
+                            }
+                          </span>
+                        }
+                      </div>
+                    </td>
+                    <td class="num mkt-nowrap">{{ x.spend | money }}@if (x.spendIsEstimated) { <small class="mkt-muted d-block">{{ 'marketing.campaigns.estimated' | translate }}</small> }</td>
+                    <td class="num">{{ x.leads }}<small class="mkt-muted d-block">{{ x.transferredToSales }} {{ 'marketing.performance.toSales' | translate }}</small></td>
+                    <td class="num"><b>{{ x.buyers }}</b></td>
+                    <td class="num">{{ x.conversionRate | pct }}</td>
+                    <td class="num mkt-nowrap">{{ x.costPerLead !== null ? (x.costPerLead | money) : '—' }}</td>
+                    <td class="num mkt-nowrap">{{ x.costPerBuyer !== null ? (x.costPerBuyer | money) : '—' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </div>
+      </div>
+
+      <div class="pf-side">
+        <div class="mkt-card">
+          <div class="mkt-card__head"><h3 class="mkt-card__title">{{ 'marketing.performance.alertsTitle' | translate }}</h3></div>
+          <div class="mkt-card__body pf-alert-counts">
+            <button type="button" data-tone="danger" (click)="alertsOnly.set(true)"><b>{{ alertCounts().critical }}</b><small>{{ 'marketing.performance.critical' | translate }}</small></button>
+            <button type="button" data-tone="warning" (click)="alertsOnly.set(true)"><b>{{ alertCounts().warning }}</b><small>{{ 'marketing.performance.warning' | translate }}</small></button>
+          </div>
+        </div>
+
+        @if (r?.firstContact; as fc) {
+          <div class="mkt-card">
+            <div class="mkt-card__head">
+              <h3 class="mkt-card__title">{{ 'marketing.campaigns.firstContact.title' | translate }}</h3>
+            </div>
+            <div class="mkt-card__body">
+              <div class="pf-fc-stats">
+                <div><small>{{ 'marketing.campaigns.firstContact.median' | translate }}</small><b>{{ fc.medianMinutes !== null ? ('marketing.campaigns.firstContact.minutes' | translate: { n: fc.medianMinutes }) : '—' }}</b></div>
+                <div><small>{{ 'marketing.campaigns.firstContact.avg' | translate }}</small><b>{{ fc.avgMinutes !== null ? ('marketing.campaigns.firstContact.minutes' | translate: { n: fc.avgMinutes }) : '—' }}</b></div>
+              </div>
+              <ul class="pf-buckets">
+                @for (b of fc.buckets; track b.key) {
+                  <li [attr.data-key]="b.key">
+                    <span>{{ 'marketing.campaigns.firstContact.buckets.' + b.key | translate }}</span>
+                    <span class="pf-buckets__bar"><span [style.width.%]="(b.count / bucketsMax()) * 100"></span></span>
+                    <b>{{ b.count }}</b>
+                  </li>
+                }
+              </ul>
+              <p class="m-0 mt-2" [class.mkt-danger-text]="fc.neverContacted > 0" [class.mkt-muted]="!fc.neverContacted">
+                {{ 'marketing.campaigns.firstContact.never' | translate }}: <b>{{ fc.neverContacted }}</b>
+              </p>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>
+
+<app-slide-panel [open]="funnelRow() !== null" size="md" icon="fa-solid fa-filter" [title]="funnelRow()?.campaignName ?? ''" (closed)="funnelRow.set(null)">
+  @if (funnelRow(); as row) {
+    <div class="pf-panel" [class.is-loading]="funnelLoading()">
+      @if (row.alerts.length) {
+        <ul class="pf-alert-list">
+          @for (a of row.alerts; track a.code) {
+            <li [attr.data-tone]="a.severity === 'Critical' ? 'danger' : 'warning'"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ alertText(a) }}</li>
+          }
+        </ul>
+      }
+      @if (funnel(); as f) {
+        <h4 class="pf-h">{{ 'marketing.campaigns.funnel.title' | translate }}</h4>
+        <ol class="pf-funnel">
+          @for (s of f.stages; track s.key) {
+            <li>
+              <div class="pf-funnel__label"><span>{{ 'marketing.campaigns.funnel.' + s.key | translate }}</span><b>{{ s.count }}</b></div>
+              <div class="pf-funnel__bar"><span [style.width.%]="(s.count / funnelMax()) * 100"></span></div>
+              <small class="mkt-muted">{{ s.percentOfFirst | pct }}@if (s.dropOffPercent > 0) { · <span class="mkt-danger-text">−{{ s.dropOffPercent | pct }}</span> }</small>
+            </li>
+          }
+        </ol>
+        @if (f.notBuyers) {
+          <h4 class="pf-h">{{ 'marketing.campaigns.notBuyingReasons' | translate }} ({{ f.notBuyers }})</h4>
+          <ul class="pf-reasons">
+            @for (x of f.notBuyingReasons; track x.code) {
+              @if (x.count) { <li><span>{{ 'marketing.enums.NotBuyingCode.' + x.code | translate }}</span><b>{{ x.count }}</b></li> }
+            }
+          </ul>
+        }
+      }
+      <a class="btn btn-outline-primary btn-sm" [routerLink]="['/marketing/campaigns', row.campaignId]">{{ 'marketing.campaigns.open' | translate }}</a>
+    </div>
+  }
+</app-slide-panel>

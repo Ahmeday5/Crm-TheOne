@@ -1,0 +1,23 @@
+:host { display: block; }
+
+.mkt-board.is-loading { opacity: 0.6; transition: opacity 0.2s ease; }
+
+.mkt-tile.is-busy { opacity: 0.55; pointer-events: none; }
+
+.mkt-tasks__assignee { min-width: 180px; }
+
+.mkt-tasks__status { margin-top: 0.15rem; }
+
+.mkt-tasks__col-empty,
+.mkt-tasks__col-more {
+  margin: 0;
+  padding: 0.5rem;
+  text-align: center;
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+
+.mkt-tasks__col-empty {
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+}

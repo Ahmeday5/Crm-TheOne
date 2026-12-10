@@ -1,0 +1,47 @@
+:host { display: block; min-width: 0; }
+
+.kpi {
+  --tone: var(--brand-500);
+  --tone-soft: var(--brand-soft);
+  display: flex; align-items: center; gap: 0.75rem; height: 100%; min-width: 0;
+  padding: 0.9rem 1rem; border: 1px solid var(--border); border-radius: var(--radius-lg);
+  background: var(--surface-0); color: var(--text-1);
+  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+
+  &[data-tone='success'] { --tone: var(--success); --tone-soft: var(--success-soft); }
+  &[data-tone='warning'] { --tone: var(--warning); --tone-soft: var(--warning-soft); }
+  &[data-tone='danger'] { --tone: var(--danger); --tone-soft: var(--danger-soft); }
+  &[data-tone='info'] { --tone: var(--info); --tone-soft: var(--info-soft); }
+  &[data-tone='muted'] { --tone: var(--text-2); --tone-soft: var(--surface-2); }
+
+  &.is-clickable { cursor: pointer; }
+  &.is-clickable:hover { transform: translateY(-2px); box-shadow: var(--shadow-sm); border-color: var(--tone); }
+  &.is-active { border-color: var(--tone); box-shadow: 0 0 0 3px var(--tone-soft); }
+  &:focus-visible { outline: 2px solid var(--tone); outline-offset: 2px; }
+
+  &__icon {
+    display: grid; place-items: center; flex-shrink: 0; width: 42px; height: 42px;
+    border-radius: var(--radius-md); background: var(--tone-soft); color: var(--tone); font-size: 1.05rem;
+  }
+  &__body { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+  &__value {
+    font-size: var(--fs-xl); font-weight: var(--fw-800); line-height: 1.15;
+    font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  &__approx { color: var(--warning); margin-inline-end: 1px; cursor: help; }
+  &__label { font-size: var(--fs-xs); color: var(--text-3); font-weight: var(--fw-600); }
+  &__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; margin-top: 0.15rem; font-size: 0.7rem; }
+  &__trend {
+    display: inline-flex; align-items: center; gap: 0.25rem; font-weight: var(--fw-700); color: var(--text-3);
+    &.is-good { color: var(--success); }
+    &.is-bad { color: var(--danger); }
+  }
+  &__sub { color: var(--text-3); font-weight: var(--fw-600); }
+  &__skel {
+    display: block; width: 70%; height: 1.4rem; border-radius: var(--radius-sm);
+    background: var(--surface-2); animation: kpi-pulse 1.2s infinite ease-in-out;
+  }
+}
+
+@keyframes kpi-pulse { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .kpi, .kpi__skel { transition: none; animation: none; } }

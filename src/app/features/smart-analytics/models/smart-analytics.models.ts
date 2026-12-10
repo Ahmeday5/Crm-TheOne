@@ -18,7 +18,8 @@ export const SECTION_ACCESS: Readonly<Record<AnalyticsSection, ReadonlyArray<Use
   sources: ['Admin', 'Marketing', 'Sales'],
   timing: ['Admin', 'Marketing', 'Sales'],
   health: ['Admin', 'Marketing', 'Sales'],
-  performance: ['Admin'],
+  // Monthly performance: view + rate the team (stars + note) — Admin and the sales manager.
+  performance: ['Admin', 'SalesManager'],
 };
 
 export const ANALYTICS_SECTIONS: ReadonlyArray<AnalyticsSection> = [

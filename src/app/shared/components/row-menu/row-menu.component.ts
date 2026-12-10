@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  effect,
   ElementRef,
   HostListener,
   inject,
@@ -34,10 +35,10 @@ export interface RowMenuItem {
   imports: [TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <button #trigger type="button" class="btn btn-sm btn-light rm-trigger"
+    <button #trigger type="button" class="rm-trigger"
             [attr.aria-label]="label() | translate" [title]="label() | translate"
             aria-haspopup="menu" [attr.aria-expanded]="open()" (click)="toggle()">
-      <i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i>
+      <i class="fa-solid fa-ellipsis" aria-hidden="true"></i>
     </button>
     @if (open()) {
       <div #panel class="rm-panel" role="menu" [style.top.px]="pos().top" [style.left.px]="pos().left"
@@ -54,7 +55,23 @@ export interface RowMenuItem {
   `,
   styles: `
     :host { display: inline-flex; }
-    .rm-trigger { min-width: 32px; }
+    .rm-trigger {
+      display: inline-grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface-0);
+      color: var(--text-2);
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .rm-trigger:hover, .rm-trigger[aria-expanded='true'] {
+      background: var(--brand-soft);
+      border-color: var(--brand-100);
+      color: var(--brand-600);
+    }
     .rm-panel {
       position: fixed;
       z-index: 1080;
@@ -101,15 +118,31 @@ export class RowMenuComponent {
   protected readonly open = signal(false);
   protected readonly pos = signal({ top: 0, left: 0 });
 
+  /** Any scroll (the app scrolls inside its layout, not the window) closes the panel. */
+  private readonly onAnyScroll = (e: Event) => {
+    if (this.open() && !this.panel()?.nativeElement.contains(e.target as Node)) this.close();
+  };
+
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.open.set(false));
+    const destroyRef = inject(DestroyRef);
+    // The panel lives under <body>: a transformed / overflow-hidden ancestor
+    // (animated cards, scrolling tables) can then neither clip nor shift it.
+    effect(() => {
+      const el = this.panel()?.nativeElement;
+      if (el && el.parentElement !== document.body) document.body.appendChild(el);
+    });
+    destroyRef.onDestroy(() => {
+      this.panel()?.nativeElement.remove();
+      document.removeEventListener('scroll', this.onAnyScroll, true);
+    });
   }
 
   protected toggle(): void {
     if (this.open()) return this.close();
     this.place();
     this.open.set(true);
-    queueMicrotask(() => this.focusItem(0));
+    document.addEventListener('scroll', this.onAnyScroll, true);
+    setTimeout(() => this.focusItem(0));
   }
 
   protected pick(item: RowMenuItem): void {
@@ -136,17 +169,18 @@ export class RowMenuComponent {
 
   @HostListener('document:click', ['$event'])
   protected onDocClick(e: MouseEvent): void {
-    if (this.open() && !this.host.nativeElement.contains(e.target as Node)) this.close();
+    const target = e.target as Node;
+    if (this.open() && !this.host.nativeElement.contains(target) && !this.panel()?.nativeElement.contains(target)) this.close();
   }
 
   @HostListener('window:resize')
-  @HostListener('window:scroll')
   protected onViewportChange(): void {
     if (this.open()) this.close();
   }
 
   private close(): void {
     this.open.set(false);
+    document.removeEventListener('scroll', this.onAnyScroll, true);
   }
 
   /** Below the button, aligned to its inline-end; flipped up / clamped to stay on screen. */

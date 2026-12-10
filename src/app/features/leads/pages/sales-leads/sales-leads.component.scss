@@ -121,3 +121,67 @@ td.fu-cell-tomorrow { animation: fu-fill-tomorrow 3s   ease-in-out infinite; }
   background-color: var(--brand-soft);
   font-weight: var(--fw-600);
 }
+
+/* ─── sales transfers ─────────────────────────────────────── */
+
+.ownership-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+
+  .seg-toggle { max-width: 100%; }
+}
+
+.ownership-owner {
+  flex-wrap: nowrap;
+  min-width: 0;
+
+  .form-select { min-width: 14rem; }
+  .form-select.is-active { border-color: var(--brand-500); color: var(--brand-600); font-weight: var(--fw-600); }
+
+  @include bp.down(sm) {
+    flex-wrap: wrap;
+    width: 100%;
+    .form-select, .ownership-return { width: 100%; min-width: 0; }
+  }
+}
+
+.ownership-return {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+  animation: ownership-pop 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Transferred-in rows: brand-tinted fill + an accent bar on the leading edge,
+   so they read apart from the rep's own customers at a glance. */
+tr.is-transferred {
+  --bs-table-bg: var(--brand-50);
+  --bs-table-hover-bg: var(--brand-100);
+  animation: transferred-row-in 0.45s ease both;
+
+  > td:first-child { box-shadow: inset calc(3px * var(--dir-sign, 1)) 0 0 var(--brand-500); }
+
+  /* card mode (phones): the whole card carries the tint + bar */
+  @include bp.down(md) {
+    background: var(--brand-50);
+    border-inline-start: 3px solid var(--brand-500);
+    > td:first-child { box-shadow: none; }
+  }
+}
+:host-context([dir='rtl']) tr.is-transferred > td:first-child { box-shadow: inset -3px 0 0 var(--brand-500); }
+
+@keyframes transferred-row-in {
+  from { opacity: 0.4; }
+  to { opacity: 1; }
+}
+@keyframes ownership-pop {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  tr.is-transferred, .ownership-return { animation: none; }
+}

@@ -1,0 +1,71 @@
+<div class="th-filters">
+  <div class="seg-toggle" role="group" [attr.aria-label]="'salesTransfers.history.kind' | translate">
+    @for (k of kinds; track k) {
+      <button type="button" [class.is-active]="kind() === k" [attr.aria-pressed]="kind() === k" (click)="setKind(k)">
+        {{ (k ? 'salesTransfers.kind.' + k : 'salesTransfers.history.allKinds') | translate }}
+      </button>
+    }
+  </div>
+  @if (canFilterUser()) {
+    <select class="form-select th-user" [ngModel]="userId()" (ngModelChange)="set('userId', $event)" [attr.aria-label]="'salesTransfers.history.rep' | translate">
+      <option value="">{{ 'salesTransfers.history.allReps' | translate }}</option>
+      @for (r of team(); track r.userId) {
+        <option [value]="r.userId">{{ r.fullName }}</option>
+      }
+    </select>
+  }
+  <div class="th-dates">
+    <label class="visually-hidden" for="th-from">{{ 'salesTransfers.history.from' | translate }}</label>
+    <input id="th-from" type="date" class="form-control" [ngModel]="from()" (ngModelChange)="set('from', $event)" [max]="to() || null" />
+    <span class="th-dates__sep">—</span>
+    <label class="visually-hidden" for="th-to">{{ 'salesTransfers.history.to' | translate }}</label>
+    <input id="th-to" type="date" class="form-control" [ngModel]="to()" (ngModelChange)="set('to', $event)" [min]="from() || null" />
+  </div>
+  @if (hasFilters()) {
+    <button type="button" class="btn btn-light text-danger th-clear" (click)="clear()">
+      <i class="fa-solid fa-filter-circle-xmark"></i>{{ 'salesTransfers.history.clear' | translate }}
+    </button>
+  }
+</div>
+
+<div class="th-list" [class.is-loading]="loading() && rows().length">
+  @for (b of rows(); track b.id; let i = $index) {
+    <button type="button" class="th-row" [class.is-active]="activeId() === b.id" [attr.data-kind]="b.kind" [style.animation-delay.ms]="i * 30" (click)="open.emit(b.id)">
+      <span class="th-row__icon" aria-hidden="true">
+        <i [class]="b.kind === 'Return' ? 'fa-solid fa-arrow-rotate-left' : 'fa-solid fa-people-arrows'"></i>
+      </span>
+      <span class="th-row__body">
+        <span class="th-row__line">
+          <span class="th-kind">{{ 'salesTransfers.kind.' + b.kind | translate }}</span>
+          <strong>{{ b.from?.fullName ?? '—' }}</strong>
+          <i class="fa-solid fa-arrow-left-long rtl-flip th-row__arrow" aria-hidden="true"></i>
+          <strong>{{ b.to?.fullName ?? '—' }}</strong>
+          <span class="th-count">{{ 'salesTransfers.history.customers' | translate: { n: b.count } }}</span>
+        </span>
+        <span class="th-row__meta">
+          <span><i class="fa-regular fa-user"></i>{{ 'salesTransfers.history.by' | translate: { name: b.by?.fullName ?? '—' } }}</span>
+          <span><i class="fa-regular fa-clock"></i>{{ b.createdAt | cairoDate }}</span>
+          @for (s of b.statuses ?? []; track s) {
+            <span class="badge" [class]="s | customerStatusClass">{{ s | customerStatus }}</span>
+          }
+        </span>
+        @if (b.note) {
+          <span class="th-row__note">{{ b.note }}</span>
+        }
+      </span>
+      <i class="fa-solid fa-chevron-left rtl-flip th-row__chev" aria-hidden="true"></i>
+    </button>
+  } @empty {
+    @if (loading()) {
+      @for (i of [1, 2, 3]; track i) {
+        <div class="th-row th-row--skeleton" aria-hidden="true"><span class="sk sk-circle"></span><span class="sk sk-line"></span></div>
+      }
+    } @else {
+      <app-empty-state icon="fa-solid fa-clock-rotate-left" [title]="'salesTransfers.history.emptyTitle' | translate" [message]="'salesTransfers.history.emptyText' | translate" />
+    }
+  }
+</div>
+
+@if (count() > pageSize) {
+  <app-pagination [pageIndex]="page()" [pageSize]="pageSize" [count]="count()" [showPageSize]="false" (pageChange)="onPage($event)" />
+}

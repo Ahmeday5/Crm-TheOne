@@ -1,0 +1,168 @@
+<div class="mkt-page">
+  @if (notFound()) {
+    <app-empty-state icon="fa-solid fa-paper-plane" tone="warning" [title]="'marketing.requests.notFound' | translate" [hasActions]="true">
+      <a routerLink="/marketing/requests" class="btn btn-primary">{{ 'marketing.requests.backToList' | translate }}</a>
+    </app-empty-state>
+  } @else if (error()) {
+    <app-load-error [message]="error()" [loading]="loading()" (retry)="load()" />
+  } @else {
+    @let r = request();
+    <app-page-header [title]="r?.title ?? ('marketing.common.loading' | translate)" [subtitle]="r?.code ?? ''" icon="fa-solid fa-paper-plane">
+      <a routerLink="/marketing/requests" class="btn btn-light"><i class="fa-solid fa-arrow-right-long rd-flip" aria-hidden="true"></i> {{ 'marketing.common.back' | translate }}</a>
+      <app-mock-ribbon area="marketingWork" />
+    </app-page-header>
+
+    @if (r) {
+      <div class="mkt-grid-main">
+        <div class="rd-col">
+          <section class="mkt-card">
+            <header class="mkt-card__head">
+              <h2 class="mkt-card__title"><i class="fa-solid fa-align-right" aria-hidden="true"></i> {{ 'marketing.requests.details' | translate }}</h2>
+              <div class="btn-row">
+                <app-mkt-status-chip enum="MarketingRequestStatus" [value]="r.status" />
+                <app-mkt-status-chip enum="Priority" [value]="r.priority" [dot]="true" />
+              </div>
+            </header>
+            <div class="mkt-card__body rd-body">
+              <p class="rd-desc">{{ r.description }}</p>
+              @if (r.rejectionReason) {
+                <div class="mkt-alert" data-tone="danger"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i>
+                  <div><b>{{ 'marketing.requests.rejectionReason' | translate }}:</b> {{ r.rejectionReason }}</div></div>
+              }
+              @if (r.cancellationReason) {
+                <div class="mkt-alert" data-tone="warning"><i class="fa-solid fa-ban" aria-hidden="true"></i>
+                  <div><b>{{ 'marketing.requests.cancellationReason' | translate }}:</b> {{ r.cancellationReason }}</div></div>
+              }
+              <div>
+                <h3 class="rd-sub">{{ 'marketing.requests.form.attachments' | translate }}</h3>
+                @if (r.attachments.length) { <app-mkt-attachments [items]="r.attachments" [readonly]="true" [compact]="true" /> }
+                @else { <p class="mkt-muted m-0">{{ 'marketing.common.noAttachments' | translate }}</p> }
+              </div>
+            </div>
+          </section>
+
+          @if (r.status === 'Delivered') {
+            <section class="mkt-card rd-delivered">
+              <header class="mkt-card__head">
+                <h2 class="mkt-card__title"><i class="fa-solid fa-gift" aria-hidden="true"></i> {{ 'marketing.requests.deliverables' | translate }}</h2>
+                <small class="mkt-muted">{{ r.deliveredAt | cairoDate }}</small>
+              </header>
+              <div class="mkt-card__body rd-body">
+                @if (r.deliveryNote) { <p class="rd-desc">{{ r.deliveryNote }}</p> }
+                @if (r.deliverables.length) { <app-mkt-attachments [items]="r.deliverables" [readonly]="true" /> }
+                @else { <p class="mkt-muted m-0">{{ 'marketing.requests.noDeliverables' | translate }}</p> }
+              </div>
+            </section>
+          }
+
+          <section class="mkt-card">
+            <header class="mkt-card__head">
+              <h2 class="mkt-card__title"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> {{ 'marketing.requests.timeline' | translate }}</h2>
+            </header>
+            <div class="mkt-card__body">
+              <form class="rd-comment" (ngSubmit)="sendComment()">
+                <textarea class="form-control" rows="2" name="comment" [ngModel]="comment()" (ngModelChange)="comment.set($event)" maxlength="2000"
+                          [placeholder]="'marketing.requests.commentPlaceholder' | translate" [attr.aria-label]="'marketing.requests.comment' | translate"></textarea>
+                <button type="submit" class="btn btn-primary" [disabled]="!comment().trim() || busy()">
+                  <i class="fa-solid fa-paper-plane" aria-hidden="true"></i> {{ 'marketing.requests.comment' | translate }}
+                </button>
+              </form>
+              <ol class="mkt-timeline">
+                @for (e of timeline(); track e.id) {
+                  <li>
+                    <span class="mkt-timeline__dot" [attr.data-action]="e.action"><i [class]="icons[e.action]" aria-hidden="true"></i></span>
+                    <div class="mkt-timeline__body">
+                      <div><b>{{ e.by?.fullName ?? '—' }}</b> {{ 'marketing.requests.actions.' + e.action | translate }}</div>
+                      @if (e.note) { <p class="rd-note">{{ e.note }}</p> }
+                      <div class="mkt-timeline__meta">{{ e.at | cairoDate }} · {{ e.at | timeAgo }}</div>
+                    </div>
+                  </li>
+                }
+              </ol>
+            </div>
+          </section>
+        </div>
+
+        <aside class="rd-col">
+          @if (hasActions()) {
+            <section class="mkt-card">
+              <header class="mkt-card__head"><h2 class="mkt-card__title"><i class="fa-solid fa-bolt" aria-hidden="true"></i> {{ 'marketing.common.actions' | translate }}</h2></header>
+              <div class="mkt-card__body rd-actions">
+                @if (can().accept) { <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="openDialog('accept')"><i class="fa-solid fa-handshake" aria-hidden="true"></i> {{ 'marketing.requests.do.accept' | translate }}</button> }
+                @if (can().start) { <button type="button" class="btn btn-outline-primary" [disabled]="busy()" (click)="start()"><i class="fa-solid fa-play" aria-hidden="true"></i> {{ 'marketing.requests.do.start' | translate }}</button> }
+                @if (can().deliver) { <button type="button" class="btn btn-success" [disabled]="busy()" (click)="openDialog('deliver')"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> {{ 'marketing.requests.do.deliver' | translate }}</button> }
+                @if (can().edit) { <button type="button" class="btn btn-outline-secondary" [disabled]="busy()" (click)="editOpen.set(true)"><i class="fa-solid fa-pen" aria-hidden="true"></i> {{ 'marketing.common.edit' | translate }}</button> }
+                @if (can().reject) { <button type="button" class="btn btn-outline-danger" [disabled]="busy()" (click)="openDialog('reject')"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> {{ 'marketing.requests.do.reject' | translate }}</button> }
+                @if (can().cancel) { <button type="button" class="btn btn-outline-warning" [disabled]="busy()" (click)="openDialog('cancel')"><i class="fa-solid fa-ban" aria-hidden="true"></i> {{ 'marketing.requests.do.cancel' | translate }}</button> }
+              </div>
+            </section>
+          }
+
+          <section class="mkt-card">
+            <header class="mkt-card__head"><h2 class="mkt-card__title"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> {{ 'marketing.requests.info' | translate }}</h2></header>
+            <div class="mkt-card__body">
+              <dl class="mkt-dl">
+                <dt>{{ 'marketing.common.type' | translate }}</dt><dd>{{ 'marketing.enums.MarketingRequestType.' + r.type | translate }}</dd>
+                <dt>{{ 'marketing.requests.cols.requester' | translate }}</dt>
+                <dd><span class="mkt-person"><app-user-avatar [name]="r.requester.fullName" [imageUrl]="r.requester.imageUrl" [userId]="r.requester.id" size="xs" /> {{ r.requester.fullName }}</span>
+                  <small class="mkt-muted"> · {{ r.requesterRole }}</small></dd>
+                <dt>{{ 'marketing.common.assignee' | translate }}</dt>
+                <dd>@if (r.assignee; as a) { <span class="mkt-person"><app-user-avatar [name]="a.fullName" [imageUrl]="a.imageUrl" [userId]="a.id" size="xs" /> {{ a.fullName }}</span> } @else { — }</dd>
+                <dt>{{ 'marketing.common.dueDate' | translate }}</dt><dd>{{ r.dueDate ? (r.dueDate | cairoDate: 'date') : '—' }}</dd>
+                <dt>{{ 'marketing.common.createdAt' | translate }}</dt><dd>{{ r.createdAt | cairoDate }}</dd>
+                @if (r.acceptedAt) { <dt>{{ 'marketing.requests.acceptedAt' | translate }}</dt><dd>{{ r.acceptedAt | cairoDate }}</dd> }
+                @if (r.taskId) {
+                  <dt>{{ 'marketing.requests.linkedTask' | translate }}</dt>
+                  <dd><a routerLink="/marketing/tasks" [queryParams]="{ view: 'list' }">#{{ r.taskId }}</a></dd>
+                }
+              </dl>
+            </div>
+          </section>
+        </aside>
+      </div>
+    }
+  }
+</div>
+
+<app-mkt-request-form-dialog [open]="editOpen()" [request]="request()" (saved)="onEdited($event)" (closed)="editOpen.set(false)" />
+
+<app-modal [open]="dialog() !== null" [size]="dialog() === 'deliver' ? 'lg' : 'md'"
+           [icon]="dialog() === 'reject' ? 'fa-solid fa-circle-xmark' : dialog() === 'cancel' ? 'fa-solid fa-ban' : dialog() === 'deliver' ? 'fa-solid fa-circle-check' : 'fa-solid fa-handshake'"
+           [iconTone]="dialog() === 'reject' ? 'danger' : dialog() === 'cancel' ? 'warning' : dialog() === 'deliver' ? 'success' : 'primary'"
+           [title]="dialog() ? ('marketing.requests.do.' + dialog() | translate) : ''" (closed)="dialog.set(null)">
+  <div class="mkt-form">
+    @if (dialog() === 'accept') {
+      <div class="span-2 mkt-alert"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> {{ 'marketing.requests.acceptHint' | translate }}</div>
+      <div>
+        <label class="form-label" for="rd-assignee">{{ 'marketing.common.assignee' | translate }} *</label>
+        <app-mkt-user-picker inputId="rd-assignee" [allowEmpty]="false" [ngModel]="assigneeId()" (ngModelChange)="assigneeId.set($event)" />
+        @if (fieldError('assigneeId'); as e) { <div class="mkt-field-error">{{ e }}</div> }
+      </div>
+      <div>
+        <label class="form-label" for="rd-due">{{ 'marketing.common.dueDate' | translate }}</label>
+        <input id="rd-due" type="date" class="form-control" [min]="today" [ngModel]="dueDate()" (ngModelChange)="dueDate.set($event)" />
+      </div>
+    }
+    @if (dialog() === 'deliver') {
+      <div class="span-2">
+        <span class="form-label d-block">{{ 'marketing.requests.deliverables' | translate }}</span>
+        <app-mkt-attachments purpose="Request" [items]="deliverables()" (itemsChange)="deliverables.set($event)" />
+      </div>
+    }
+    <div class="span-2">
+      <label class="form-label" for="rd-note">{{ (dialog() === 'reject' ? 'marketing.requests.rejectionReason' : dialog() === 'cancel' ? 'marketing.requests.cancellationReason' : 'marketing.common.note') | translate }}{{ dialog() === 'reject' ? ' *' : '' }}</label>
+      <textarea id="rd-note" class="form-control" rows="3" maxlength="1000" [ngModel]="note()" (ngModelChange)="note.set($event)"></textarea>
+      @if (fieldError('reason'); as e) { <div class="mkt-field-error">{{ e }}</div> }
+    </div>
+  </div>
+  <ng-container modal-footer>
+    <div class="btn-row">
+      <button type="button" class="btn btn-light" (click)="dialog.set(null)">{{ 'marketing.common.cancel' | translate }}</button>
+      <button type="button" class="btn" [class.btn-danger]="dialog() === 'reject'" [class.btn-warning]="dialog() === 'cancel'"
+              [class.btn-success]="dialog() === 'deliver'" [class.btn-primary]="dialog() === 'accept'" [disabled]="busy()" (click)="submitDialog()">
+        @if (busy()) { <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> }
+        {{ 'marketing.common.confirm' | translate }}
+      </button>
+    </div>
+  </ng-container>
+</app-modal>

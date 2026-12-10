@@ -1,0 +1,116 @@
+<app-modal [open]="open()" size="xl" icon="fa-solid fa-pen-nib"
+           [title]="(isEdit() ? 'marketing.content.editor.editTitle' : 'marketing.content.editor.newTitle') | translate" (closed)="closed.emit()">
+  @if (reapprovalWarning()) {
+    <div class="mkt-alert mb-3" data-tone="warning"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ 'marketing.content.editor.reapprovalWarning' | translate }}</div>
+  }
+
+  <div class="ce-layout">
+    <div class="mkt-form">
+      <div class="span-2">
+        <label class="form-label" for="ce-title">{{ 'marketing.common.title' | translate }} *</label>
+        <input id="ce-title" class="form-control" maxlength="200" [ngModel]="title()" (ngModelChange)="title.set($event)" />
+        @if (err('title'); as e) { <div class="mkt-field-error">{{ e }}</div> }
+      </div>
+      <div class="span-2">
+        <label class="form-label" for="ce-idea">{{ 'marketing.content.editor.idea' | translate }}</label>
+        <input id="ce-idea" class="form-control" [ngModel]="idea()" (ngModelChange)="idea.set($event)" [placeholder]="'marketing.content.editor.ideaPlaceholder' | translate" />
+      </div>
+      <div class="span-2">
+        <div class="ce-label-row">
+          <label class="form-label" for="ce-body">{{ 'marketing.content.editor.body' | translate }}</label>
+          @if (textLimit(); as l) {
+            <small [class.mkt-danger-text]="overLimit()" class="ce-counter">
+              {{ textLength() }} / {{ l.max }} · {{ 'marketing.enums.SocialPlatform.' + l.platform | translate }}
+            </small>
+          }
+        </div>
+        <textarea id="ce-body" class="form-control" rows="7" [class.is-invalid]="overLimit()" [ngModel]="body()" (ngModelChange)="body.set($event)"
+                  [placeholder]="'marketing.content.editor.bodyPlaceholder' | translate"></textarea>
+      </div>
+      <div class="span-2">
+        <label class="form-label" for="ce-tags">{{ 'marketing.content.editor.hashtags' | translate }}</label>
+        <input id="ce-tags" class="form-control" [ngModel]="hashtagsText()" (ngModelChange)="hashtagsText.set($event)" placeholder="#ERP #TheOne" />
+        @if (hashtags().length) {
+          <div class="ce-tags">@for (t of hashtags(); track t) { <span class="mkt-badge" data-tone="brand">{{ t }}</span> }</div>
+        }
+      </div>
+
+      <fieldset class="span-2 ce-fieldset">
+        <legend class="form-label">{{ 'marketing.common.platforms' | translate }}</legend>
+        <div class="ce-platforms">
+          @for (p of platforms; track p) {
+            <button type="button" class="ce-platform" [class.is-on]="selectedPlatforms().includes(p)" [attr.aria-pressed]="selectedPlatforms().includes(p)" (click)="togglePlatform(p)">
+              <app-mkt-platform-icon [platform]="p" [label]="true" size="sm" />
+            </button>
+          }
+        </div>
+      </fieldset>
+
+      @if (availableAccounts().length) {
+        <fieldset class="span-2 ce-fieldset">
+          <legend class="form-label">{{ 'marketing.content.editor.accounts' | translate }}</legend>
+          <div class="ce-accounts">
+            @for (a of availableAccounts(); track a.id) {
+              <label class="ce-account" [class.is-on]="accountIds().includes(a.id)">
+                <input type="checkbox" class="form-check-input" [checked]="accountIds().includes(a.id)" (change)="toggleAccount(a.id)" />
+                <app-mkt-platform-icon [platform]="a.platform" size="sm" />
+                <span>{{ a.name }}</span>
+                @if (!a.isConnected) { <small class="mkt-muted">({{ 'marketing.content.editor.manual' | translate }})</small> }
+              </label>
+            }
+          </div>
+        </fieldset>
+      }
+    </div>
+
+    <aside class="mkt-form ce-side">
+      <div class="span-2">
+        <label class="form-label" for="ce-type">{{ 'marketing.content.editor.contentType' | translate }}</label>
+        <select id="ce-type" class="form-select" [ngModel]="contentType()" (ngModelChange)="contentType.set($event)">
+          @for (t of contentTypes; track t) { <option [value]="t">{{ 'marketing.enums.ContentType.' + t | translate }}</option> }
+        </select>
+      </div>
+      <div class="span-2">
+        <label class="form-label" for="ce-cat">{{ 'marketing.common.category' | translate }}</label>
+        <select id="ce-cat" class="form-select" [ngModel]="categoryId()" (ngModelChange)="categoryId.set($event)">
+          <option [ngValue]="null">{{ 'marketing.common.none' | translate }}</option>
+          @for (c of categories(); track c.id) { <option [ngValue]="c.id">{{ c.name }}</option> }
+        </select>
+        @if (err('categoryId'); as e) { <div class="mkt-field-error">{{ e }}</div> }
+      </div>
+      <div class="span-2">
+        <label class="form-label" for="ce-owner">{{ 'marketing.content.owner' | translate }}</label>
+        <app-mkt-user-picker inputId="ce-owner" [ngModel]="ownerId()" (ngModelChange)="ownerId.set($event || null)" />
+      </div>
+      <div class="span-2">
+        <label class="form-label" for="ce-designer">{{ 'marketing.content.designer' | translate }}</label>
+        <app-mkt-user-picker inputId="ce-designer" [ngModel]="designerId()" (ngModelChange)="designerId.set($event || null)" />
+      </div>
+      <div class="span-2">
+        <label class="form-label" for="ce-when">{{ 'marketing.content.scheduledAt' | translate }}</label>
+        <input id="ce-when" type="datetime-local" class="form-control" [ngModel]="scheduleLocal()" (ngModelChange)="scheduleLocal.set($event)" />
+        <small class="mkt-muted">{{ 'marketing.content.editor.scheduleHint' | translate }}</small>
+      </div>
+      @if (!isEdit()) {
+        <label class="form-check span-2">
+          <input class="form-check-input" type="checkbox" [checked]="asIdea()" (change)="asIdea.set($any($event.target).checked)" />
+          <span class="form-check-label">{{ 'marketing.content.editor.saveAsIdea' | translate }}</span>
+        </label>
+      }
+      <div class="span-2">
+        <span class="form-label d-block">{{ 'marketing.content.editor.media' | translate }}</span>
+        <app-mkt-attachments purpose="Content" [items]="media()" (itemsChange)="media.set($event)" accept="image/*,video/mp4,video/quicktime" [max]="10" />
+      </div>
+    </aside>
+  </div>
+
+  <ng-container modal-footer>
+    <div class="btn-row">
+      <button type="button" class="btn btn-light" (click)="closed.emit()">{{ 'marketing.common.cancel' | translate }}</button>
+      <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="submit()">
+        @if (saving()) { <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> }
+        {{ (saving() ? 'marketing.common.saving' : 'marketing.common.save') | translate }}
+      </button>
+    </div>
+  </ng-container>
+</app-modal>

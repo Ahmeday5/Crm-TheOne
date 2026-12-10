@@ -177,7 +177,8 @@ export class DesignatedClientsComponent implements OnInit, OnDestroy {
     activities: true,
   };
 
-  readonly isAdmin = computed(() => this.auth.currentRole() === 'Admin');
+  /** Admin or the support manager — every support customer + the employee filter. */
+  readonly isAdmin = computed(() => this.auth.seesAllOf('Support'));
 
   readonly subtitleKey = computed(() =>
     this.isAdmin() ? 'customers.support.subtitleAdmin' : 'customers.support.subtitle',

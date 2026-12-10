@@ -26,6 +26,7 @@ import { cairoMonth, monthProgress, shiftMonth } from '../utils/month.util';
 import { compareReps, teamTotals, toPerformanceViews } from '../utils/rep-performance.util';
 import { summarizeSources } from '../utils/source-quality.util';
 import { AsyncSlice } from './async-slice';
+import { roleAllowed } from '../../../core/utils/role-access.util';
 
 /** How far back the month picker goes. */
 export const PERFORMANCE_HISTORY_MONTHS = 12;
@@ -46,12 +47,13 @@ export class SmartAnalyticsStore {
 
   readonly isDemo = this.repo.isDemo;
   readonly role = this.auth.currentRole;
-  readonly isAdmin = computed(() => this.role() === 'Admin');
+  /** Admin or the sales manager — team-wide figures. */
+  readonly isAdmin = computed(() => this.auth.seesAllOf('Sales'));
 
   /** Sections this user may open, in display order. */
   readonly sections = computed<AnalyticsSection[]>(() => {
     const role = this.role();
-    return ANALYTICS_SECTIONS.filter((s) => !!role && SECTION_ACCESS[s].includes(role));
+    return ANALYTICS_SECTIONS.filter((s) => roleAllowed(role, SECTION_ACCESS[s]));
   });
 
   // ─────────── parameters ───────────

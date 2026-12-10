@@ -7,6 +7,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { AuthService } from '../../../../core/services/auth.service';
 import { DiscountDraft, DiscountDraftsService } from '../../../discount-approvals/data/discount-drafts.service';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -89,6 +90,9 @@ export class PriceOffersComponent implements OnInit {
   readonly resumeDraft = signal<DiscountDraft<'PriceQuotation'> | null>(null);
   private readonly drafts = inject(DiscountDraftsService);
   private readonly route = inject(ActivatedRoute);
+  private readonly auth = inject(AuthService);
+  /** Deleting a quotation stays Admin-only (the server refuses everyone else). */
+  readonly canDelete = computed(() => this.auth.isAdmin());
 
   /** KPI summary derived from the current page. */
   readonly kpis = computed(() => {

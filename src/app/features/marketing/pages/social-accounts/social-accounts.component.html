@@ -1,0 +1,242 @@
+<div class="mkt-page">
+  <app-page-header [title]="'marketing.social.title' | translate" [subtitle]="'marketing.social.subtitle' | translate" icon="fa-solid fa-hashtag">
+    <app-mock-ribbon area="marketingSocialAccounts" />
+    <app-refresh-button [loading]="loading()" (refresh)="reload()" />
+    @if (isAdmin()) {
+      <a class="btn btn-light" routerLink="/marketing/connections"><i class="fa-solid fa-plug" aria-hidden="true"></i> {{ 'marketing.social.connect' | translate }}</a>
+    }
+    @if (canManage()) {
+      <button type="button" class="btn btn-primary" (click)="openForm(null)"><i class="fa-solid fa-plus" aria-hidden="true"></i> {{ 'marketing.social.addManual' | translate }}</button>
+    }
+  </app-page-header>
+
+  @let k = kpis();
+  <section class="mkt-kpis">
+    <app-mkt-kpi [label]="'marketing.social.kpi.followers' | translate" [value]="k.followers" icon="fa-solid fa-users" [loading]="loading() && !accounts().length" />
+    <app-mkt-kpi [label]="'marketing.social.kpi.change30d' | translate" [value]="k.change" icon="fa-solid fa-arrow-trend-up" [tone]="k.change < 0 ? 'danger' : 'success'"
+                 [changePercent]="k.changePercent" [loading]="loading() && !accounts().length" />
+    <app-mkt-kpi [label]="'marketing.social.kpi.engagement' | translate" [value]="k.engagement" format="percent" icon="fa-solid fa-heart" tone="info"
+                 [sub]="'marketing.social.kpi.weighted' | translate" [loading]="loading() && !accounts().length" />
+    <app-mkt-kpi [label]="'marketing.social.kpi.connected' | translate" [value]="k.connected" icon="fa-solid fa-plug-circle-check" tone="brand"
+                 [sub]="'marketing.social.kpi.ofTotal' | translate: { n: k.total }" [loading]="loading() && !accounts().length" />
+  </section>
+
+  <div class="mkt-card">
+    <div class="mkt-toolbar">
+      <div class="mkt-seg sa-platforms" role="group" [attr.aria-label]="'marketing.common.platforms' | translate">
+        <button type="button" [class.is-active]="!platform()" (click)="platform.set('')">{{ 'marketing.common.all' | translate }}</button>
+        @for (p of presentPlatforms(); track p) {
+          <button type="button" [class.is-active]="platform() === p" (click)="platform.set(p)" [attr.aria-label]="'marketing.enums.SocialPlatform.' + p | translate"><app-mkt-platform-icon [platform]="p" size="sm" /></button>
+        }
+      </div>
+    </div>
+
+    <div class="mkt-card__body">
+      @if (error(); as e) {
+        <app-load-error [message]="e" [loading]="loading()" (retry)="reload()" />
+      } @else if (!loading() && !visible().length) {
+        <app-empty-state icon="fa-solid fa-hashtag" [title]="'marketing.social.emptyTitle' | translate" [message]="'marketing.social.emptyMessage' | translate" [hasActions]="canManage()">
+          @if (canManage()) {
+            <button type="button" class="btn btn-primary" (click)="openForm(null)">{{ 'marketing.social.addManual' | translate }}</button>
+          }
+        </app-empty-state>
+      } @else {
+        <div class="sa-grid" [class.is-loading]="loading()">
+          @for (a of visible(); track a.id) {
+            <article class="sa-card" tabindex="0" (click)="openDetail(a)" (keydown.enter)="openDetail(a)">
+              <header class="sa-card__head">
+                @if (a.pictureUrl) { <img class="sa-card__pic" [src]="a.pictureUrl" alt="" loading="lazy" /> }
+                @else { <span class="sa-card__pic sa-card__pic--icon"><app-mkt-platform-icon [platform]="a.platform" size="md" /></span> }
+                <div class="sa-card__id">
+                  <strong appClampText="1">{{ a.name }}</strong>
+                  <small class="mkt-muted">@if (a.handle) { &#64;{{ a.handle }} } @else { {{ 'marketing.enums.SocialPlatform.' + a.platform | translate }} }</small>
+                </div>
+                @if (a.isConnected) {
+                  <span class="mkt-badge" data-tone="success" [attr.title]="a.provider"><i class="fa-solid fa-plug" aria-hidden="true"></i> {{ 'marketing.social.connected' | translate }}</span>
+                } @else {
+                  <span class="mkt-badge">{{ 'marketing.social.manual' | translate }}</span>
+                }
+              </header>
+
+              <div class="sa-card__stats">
+                <div><b>{{ compact(a.followers) }}</b><small>{{ 'marketing.social.followers' | translate }}</small></div>
+                <div [class.mkt-success-text]="a.followersChange30d > 0" [class.mkt-danger-text]="a.followersChange30d < 0">
+                  <b>{{ signed(a.followersChange30d) }}</b><small>{{ 'marketing.social.change30d' | translate }}</small>
+                </div>
+                <div><b>{{ a.engagementRate | pct }}</b><small>{{ 'marketing.social.engagement' | translate }}</small></div>
+                <div><b>{{ a.postsLast30d }}</b><small>{{ 'marketing.social.posts30d' | translate }}</small></div>
+              </div>
+
+              @if (spark(a); as pts) {
+                <svg class="sa-spark" [attr.viewBox]="'0 0 ' + sparkW + ' ' + sparkH" preserveAspectRatio="none" aria-hidden="true"
+                     [class.is-down]="a.followersChange30d < 0">
+                  <polyline [attr.points]="pts" fill="none" vector-effect="non-scaling-stroke" />
+                </svg>
+              }
+
+              <footer class="sa-card__foot" (click)="$event.stopPropagation()">
+                <small class="mkt-muted">
+                  @if (a.lastSyncedAt) { <i class="fa-solid fa-rotate" aria-hidden="true"></i> {{ a.lastSyncedAt | timeAgo }} }
+                  @else if (!a.isConnected) { {{ 'marketing.social.manualHint' | translate }} }
+                </small>
+                @if (canManage()) {
+                  <div class="btn-row">
+                    @if (a.isConnected) {
+                      <button type="button" class="btn btn-sm btn-light" [disabled]="syncingId() === a.id" (click)="sync(a)" [attr.aria-label]="'marketing.social.sync' | translate">
+                        <i class="fa-solid fa-rotate" [class.fa-spin]="syncingId() === a.id" aria-hidden="true"></i>
+                      </button>
+                    } @else {
+                      <button type="button" class="btn btn-sm btn-light" (click)="openMetric(a)" [attr.aria-label]="'marketing.social.addMetric' | translate">
+                        <i class="fa-solid fa-chart-line" aria-hidden="true"></i>
+                      </button>
+                    }
+                    <button type="button" class="btn btn-sm btn-light" (click)="openForm(a)" [attr.aria-label]="'marketing.common.edit' | translate">
+                      <i class="fa-regular fa-pen-to-square" aria-hidden="true"></i>
+                    </button>
+                    @if (!a.isConnected) {
+                      <button type="button" class="btn btn-sm btn-light text-danger" (click)="remove(a)" [attr.aria-label]="'marketing.common.delete' | translate">
+                        <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
+                      </button>
+                    }
+                  </div>
+                }
+              </footer>
+            </article>
+          }
+        </div>
+      }
+    </div>
+  </div>
+</div>
+
+<!-- detail -->
+<app-slide-panel [open]="detailOpen()" size="md" icon="fa-solid fa-chart-line" [title]="detail()?.name ?? ''" (closed)="detailOpen.set(false)">
+  @if (detail(); as a) {
+    <div class="sa-detail">
+      <div class="btn-row">
+        <app-mkt-platform-icon [platform]="a.platform" [label]="true" />
+        @if (a.isConnected) { <span class="mkt-badge" data-tone="success">{{ 'marketing.social.connectedVia' | translate: { provider: a.provider ?? '' } }}</span> }
+        @if (a.url) { <a class="btn btn-sm btn-link" [href]="a.url" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> {{ 'marketing.social.openProfile' | translate }}</a> }
+      </div>
+
+      <div class="sa-card__stats sa-detail__stats">
+        <div><b>{{ compact(a.followers) }}</b><small>{{ 'marketing.social.followers' | translate }}</small></div>
+        <div [class.mkt-success-text]="a.followersChange30d > 0" [class.mkt-danger-text]="a.followersChange30d < 0"><b>{{ signed(a.followersChange30d) }}</b><small>{{ 'marketing.social.change30d' | translate }}</small></div>
+        <div><b>{{ a.engagementRate | pct }}</b><small>{{ 'marketing.social.engagement' | translate }}</small></div>
+      </div>
+
+      <div class="sa-detail__chart-head">
+        <h4>{{ 'marketing.social.growth' | translate }}</h4>
+        <div class="mkt-seg" role="group">
+          @for (r of ranges; track r) {
+            <button type="button" [class.is-active]="range() === r" (click)="setRange(r)">{{ 'marketing.social.range' | translate: { n: r } }}</button>
+          }
+        </div>
+      </div>
+      <div class="sa-detail__chart" [class.is-loading]="detailLoading()">
+        @if (chart(); as o) {
+          <apx-chart [series]="$any(o.series)" [chart]="$any(o.chart)" [xaxis]="$any(o.xaxis)" [yaxis]="$any(o.yaxis)" [stroke]="$any(o.stroke)"
+                     [fill]="$any(o.fill)" [grid]="$any(o.grid)" [colors]="$any(o.colors)" [markers]="$any(o.markers)" [tooltip]="$any(o.tooltip)"
+                     [dataLabels]="$any(o.dataLabels)" />
+        } @else {
+          <p class="mkt-muted sa-detail__nochart">{{ 'marketing.social.notEnoughData' | translate }}</p>
+        }
+      </div>
+
+      @if (a.notes) {
+        <section><h4>{{ 'marketing.common.notes' | translate }}</h4><p class="sa-notes">{{ a.notes }}</p></section>
+      }
+
+      @if (canManage()) {
+        <div class="btn-row">
+          @if (a.isConnected) {
+            <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="syncingId() === a.id" (click)="sync(a)">
+              <i class="fa-solid fa-rotate" [class.fa-spin]="syncingId() === a.id" aria-hidden="true"></i> {{ 'marketing.social.sync' | translate }}
+            </button>
+          } @else {
+            <button type="button" class="btn btn-sm btn-outline-primary" (click)="openMetric(a)"><i class="fa-solid fa-chart-line" aria-hidden="true"></i> {{ 'marketing.social.addMetric' | translate }}</button>
+          }
+          <button type="button" class="btn btn-sm btn-outline-secondary" (click)="openForm(a)"><i class="fa-regular fa-pen-to-square" aria-hidden="true"></i> {{ 'marketing.common.edit' | translate }}</button>
+        </div>
+      }
+    </div>
+  }
+</app-slide-panel>
+
+<!-- account form -->
+<app-modal [open]="formOpen()" size="md" icon="fa-solid fa-hashtag" [title]="(editing() ? 'marketing.social.editTitle' : 'marketing.social.newTitle') | translate" (closed)="formOpen.set(false)">
+  @let locked = !!editing()?.isConnected;
+  @if (locked) {
+    <div class="mkt-alert mb-3" data-tone="info"><i class="fa-solid fa-plug" aria-hidden="true"></i> <div>{{ 'marketing.social.lockedHint' | translate }}</div></div>
+  }
+  <form class="mkt-form" (ngSubmit)="save()">
+    <div>
+      <label class="form-label" for="sa-platform">{{ 'marketing.social.platform' | translate }}</label>
+      <select id="sa-platform" class="form-select" name="platform" [disabled]="locked" [ngModel]="fPlatform()" (ngModelChange)="fPlatform.set($event)">
+        @for (p of platforms; track p) { <option [value]="p">{{ 'marketing.enums.SocialPlatform.' + p | translate }}</option> }
+      </select>
+    </div>
+    <div>
+      <label class="form-label" for="sa-name">{{ 'marketing.common.name' | translate }} <span class="text-danger">*</span></label>
+      <input id="sa-name" class="form-control" name="name" maxlength="120" [disabled]="locked" [class.is-invalid]="fieldError('name')" [ngModel]="fName()" (ngModelChange)="fName.set($event)" />
+      @if (fieldError('name'); as e) { <div class="mkt-field-error">{{ e }}</div> }
+    </div>
+    <div>
+      <label class="form-label" for="sa-handle">{{ 'marketing.social.handle' | translate }}</label>
+      <input id="sa-handle" class="form-control" name="handle" maxlength="100" dir="ltr" placeholder="@brand" [disabled]="locked" [ngModel]="fHandle()" (ngModelChange)="fHandle.set($event)" />
+    </div>
+    <div>
+      <label class="form-label" for="sa-url">{{ 'marketing.social.url' | translate }}</label>
+      <input id="sa-url" class="form-control" name="url" type="url" dir="ltr" placeholder="https://" [disabled]="locked" [class.is-invalid]="fieldError('url')" [ngModel]="fUrl()" (ngModelChange)="fUrl.set($event)" />
+      @if (fieldError('url'); as e) { <div class="mkt-field-error">{{ e }}</div> }
+    </div>
+    <div>
+      <label class="form-label" for="sa-followers">{{ 'marketing.social.followers' | translate }}</label>
+      <input id="sa-followers" class="form-control" name="followers" type="number" min="0" step="1" [disabled]="locked" [class.is-invalid]="fieldError('followers')" [ngModel]="fFollowers()" (ngModelChange)="fFollowers.set($event)" />
+      @if (fieldError('followers'); as e) { <div class="mkt-field-error">{{ e }}</div> }
+    </div>
+    <div>
+      <label class="form-label" for="sa-er">{{ 'marketing.social.engagement' | translate }} (%)</label>
+      <input id="sa-er" class="form-control" name="engagementRate" type="number" min="0" max="100" step="0.01" [disabled]="locked" [class.is-invalid]="fieldError('engagementRate')" [ngModel]="fEngagement()" (ngModelChange)="fEngagement.set($event)" />
+      @if (fieldError('engagementRate'); as e) { <div class="mkt-field-error">{{ e }}</div> }
+    </div>
+    <div class="span-2">
+      <label class="form-label" for="sa-notes">{{ 'marketing.common.notes' | translate }}</label>
+      <textarea id="sa-notes" class="form-control" name="notes" rows="2" maxlength="1000" [ngModel]="fNotes()" (ngModelChange)="fNotes.set($event)"></textarea>
+    </div>
+  </form>
+  <ng-container modal-footer>
+    <div class="btn-row">
+      <button type="button" class="btn btn-light" (click)="formOpen.set(false)">{{ 'marketing.common.cancel' | translate }}</button>
+      <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="save()">{{ (saving() ? 'marketing.common.saving' : 'marketing.common.save') | translate }}</button>
+    </div>
+  </ng-container>
+</app-modal>
+
+<!-- metric snapshot -->
+<app-modal [open]="metricFor() !== null" size="sm" icon="fa-solid fa-chart-line" [title]="'marketing.social.addMetric' | translate" (closed)="metricFor.set(null)">
+  <p class="mkt-muted">{{ metricFor()?.name }}</p>
+  <form class="mkt-form sa-metric" (ngSubmit)="saveMetric()">
+    <div class="span-2">
+      <label class="form-label" for="m-date">{{ 'marketing.social.date' | translate }}</label>
+      <input id="m-date" class="form-control" name="date" type="date" [max]="today" [class.is-invalid]="fieldError('date')" [ngModel]="mDate()" (ngModelChange)="mDate.set($event)" />
+      @if (fieldError('date'); as e) { <div class="mkt-field-error">{{ e }}</div> }
+    </div>
+    <div>
+      <label class="form-label" for="m-followers">{{ 'marketing.social.followers' | translate }}</label>
+      <input id="m-followers" class="form-control" name="followers" type="number" min="0" [class.is-invalid]="fieldError('followers')" [ngModel]="mFollowers()" (ngModelChange)="mFollowers.set($event)" />
+      @if (fieldError('followers'); as e) { <div class="mkt-field-error">{{ e }}</div> }
+    </div>
+    <div>
+      <label class="form-label" for="m-er">{{ 'marketing.social.engagement' | translate }} (%)</label>
+      <input id="m-er" class="form-control" name="engagementRate" type="number" min="0" max="100" step="0.01" [class.is-invalid]="fieldError('engagementRate')" [ngModel]="mEngagement()" (ngModelChange)="mEngagement.set($event)" />
+      @if (fieldError('engagementRate'); as e) { <div class="mkt-field-error">{{ e }}</div> }
+    </div>
+  </form>
+  <ng-container modal-footer>
+    <div class="btn-row">
+      <button type="button" class="btn btn-light" (click)="metricFor.set(null)">{{ 'marketing.common.cancel' | translate }}</button>
+      <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="saveMetric()">{{ 'marketing.common.save' | translate }}</button>
+    </div>
+  </ng-container>
+</app-modal>

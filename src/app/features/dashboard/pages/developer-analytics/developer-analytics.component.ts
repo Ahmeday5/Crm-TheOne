@@ -69,7 +69,8 @@ export class DeveloperAnalyticsComponent implements OnInit {
   protected readonly language = inject(LanguageService);
 
   /** Admin sees every developer's stats + a developer picker; a developer only ever sees their own. */
-  readonly isAdmin = computed(() => this.auth.currentRole() === 'Admin');
+  /** Admin or the developer manager — may pick any developer. */
+  readonly isAdmin = computed(() => this.auth.seesAllOf('Developer'));
 
   // ── raw server data (single endpoint) ──
   private readonly rawData = signal<DeveloperAnalyticsAll | null>(null);

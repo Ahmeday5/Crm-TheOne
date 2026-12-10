@@ -11,10 +11,12 @@ import {
   PAYMENT_REQUEST_ENTITY,
   WHATSAPP_CHAT_ENTITY,
   isContractNotification,
+  isCustomerTransferNotification,
   isPaymentNotification,
   isWhatsAppNotification,
   notificationTypeName,
 } from './notification.model';
+import { departmentOf } from '../../../core/utils/role-access.util';
 
 /** The fields of a notification (or its live toast) that decide where it leads. */
 export interface NotificationTarget {
@@ -75,6 +77,26 @@ export function notificationIcon(type: NotificationType): string {
     case 'ProjectReachedFullProgress': return 'fa-solid fa-trophy';
     case 'DiscountApprovalRequested': return 'fa-solid fa-percent';
     case 'DiscountApprovalDecided': return 'fa-solid fa-stamp';
+    case 'CustomersTransferredToYou': return 'fa-solid fa-people-arrows';
+    case 'CustomersReturned': return 'fa-solid fa-arrow-rotate-left';
+    case 'CustomersTransferredFromYou': return 'fa-solid fa-person-walking-arrow-right';
+    case 'MarketingRequestCreated': return 'fa-solid fa-inbox';
+    case 'MarketingRequestStatusChanged': return 'fa-solid fa-arrows-rotate';
+    case 'MarketingTaskAssigned': return 'fa-solid fa-list-check';
+    case 'MarketingTaskOverdue': return 'fa-solid fa-clock';
+    case 'ContentSubmittedForReview': return 'fa-solid fa-file-pen';
+    case 'ContentReviewed': return 'fa-solid fa-file-circle-check';
+    case 'ContentOverdue': return 'fa-solid fa-file-circle-exclamation';
+    case 'PublicationFailed': return 'fa-solid fa-triangle-exclamation';
+    case 'ExpenseSubmitted': return 'fa-solid fa-receipt';
+    case 'ExpenseReviewed': return 'fa-solid fa-file-invoice-dollar';
+    case 'BudgetThresholdReached': return 'fa-solid fa-gauge-high';
+    case 'CampaignEndingSoon': return 'fa-solid fa-hourglass-end';
+    case 'MarketingLeadCreated': return 'fa-solid fa-user-plus';
+    case 'WeeklyMarketingReport': return 'fa-solid fa-chart-line';
+    case 'IntegrationExpired': return 'fa-solid fa-plug-circle-xmark';
+    case 'SocialMessageReceived': return 'fa-solid fa-comments';
+    case 'IdeaReviewed': return 'fa-solid fa-lightbulb';
     // Unknown / future types still render — with the generic bell.
     default: return 'fa-solid fa-bell';
   }
@@ -114,6 +136,26 @@ export function notificationTone(type: NotificationType): string {
     case 'ProjectReachedFullProgress': return 'warning';
     case 'DiscountApprovalRequested': return 'warning';
     case 'DiscountApprovalDecided': return 'success';
+    case 'CustomersTransferredToYou': return 'primary';
+    case 'CustomersReturned': return 'info';
+    case 'CustomersTransferredFromYou': return 'warning';
+    case 'MarketingRequestCreated': return 'warning';
+    case 'MarketingRequestStatusChanged': return 'info';
+    case 'MarketingTaskAssigned': return 'primary';
+    case 'MarketingTaskOverdue': return 'danger';
+    case 'ContentSubmittedForReview': return 'warning';
+    case 'ContentReviewed': return 'success';
+    case 'ContentOverdue': return 'danger';
+    case 'PublicationFailed': return 'danger';
+    case 'ExpenseSubmitted': return 'warning';
+    case 'ExpenseReviewed': return 'success';
+    case 'BudgetThresholdReached': return 'orange';
+    case 'CampaignEndingSoon': return 'warning';
+    case 'MarketingLeadCreated': return 'success';
+    case 'WeeklyMarketingReport': return 'info';
+    case 'IntegrationExpired': return 'danger';
+    case 'SocialMessageReceived': return 'primary';
+    case 'IdeaReviewed': return 'purple';
     default: return 'primary';
   }
 }
@@ -144,7 +186,29 @@ export function notificationQuery(n: NotificationTarget): Record<string, string>
   return undefined;
 }
 
-export function notificationRoute(n: NotificationTarget, role: UserRole | null): string[] | null {
+/** Marketing Hub notifications → the hub page (with the record id when it has its own page). */
+const MARKETING_NOTIFICATION_PAGES: Readonly<Record<string, string>> = {
+  MarketingRequestCreated: 'requests',
+  MarketingRequestStatusChanged: 'requests',
+  MarketingTaskAssigned: 'tasks',
+  MarketingTaskOverdue: 'tasks',
+  ContentSubmittedForReview: 'content',
+  ContentReviewed: 'content',
+  ContentOverdue: 'content',
+  PublicationFailed: 'social',
+  ExpenseSubmitted: 'budget',
+  ExpenseReviewed: 'budget',
+  BudgetThresholdReached: 'budget',
+  CampaignEndingSoon: 'campaigns',
+  MarketingLeadCreated: 'leads',
+  WeeklyMarketingReport: 'reports',
+  IntegrationExpired: 'connections',
+  IdeaReviewed: 'ideas',
+};
+
+export function notificationRoute(n: NotificationTarget, userRole: UserRole | null): string[] | null {
+  // A department manager follows their department's links.
+  const role = departmentOf(userRole);
   const entityType = n.relatedEntityType;
   const notifType = notificationTypeName(n.type);
 
@@ -159,6 +223,12 @@ export function notificationRoute(n: NotificationTarget, role: UserRole | null):
     return role && WHATSAPP_ROLES.includes(role) ? ['/payments'] : null;
   }
 
+  // Sales transfers: open the batch (the rep sees the operations they received).
+  if (isCustomerTransferNotification(n)) {
+    if (role !== 'Admin' && role !== 'Sales') return null;
+    return n.relatedEntityId ? ['/sales-transfers', 'history', String(n.relatedEntityId)] : ['/sales-transfers'];
+  }
+
   // Discount approvals: the Admin opens the request card (approve / reject /
   // resend the code); the requester opens their request and sees the code.
   // An open quotation / payment-link form also fills the code by itself.
@@ -166,6 +236,15 @@ export function notificationRoute(n: NotificationTarget, role: UserRole | null):
     if (role !== 'Admin' && role !== 'Sales' && role !== 'Marketing' && role !== 'Support') return null;
     const id = n.relatedEntityType === DISCOUNT_APPROVAL_ENTITY || !n.relatedEntityType ? n.relatedEntityId : null;
     return id ? ['/discount-approvals', String(id)] : ['/discount-approvals'];
+  }
+
+  // Social messages are answered in the unified chat inbox.
+  if (notifType === 'SocialMessageReceived') return role && WHATSAPP_ROLES.includes(role) ? ['/whatsapp'] : null;
+
+  const hubPage = MARKETING_NOTIFICATION_PAGES[String(notifType)];
+  if (hubPage) {
+    const withId = (hubPage === 'requests' || hubPage === 'campaigns') && n.relatedEntityId;
+    return withId ? ['/marketing', hubPage, String(n.relatedEntityId)] : ['/marketing', hubPage];
   }
 
   const staff = role === 'Admin' || role === 'Developer';
@@ -271,7 +350,7 @@ export function notificationRoute(n: NotificationTarget, role: UserRole | null):
 
 function customerRoute(role: UserRole | null): string[] | null {
   switch (role) {
-    case 'Marketing': return ['/leads/marketing-leadsCustomer'];
+    case 'Marketing': return ['/marketing/leads'];
     case 'Sales':     return ['/leads/sales-leadsCustomer'];
     case 'Support':   return ['/Designated-clients'];
     case 'Admin':     return ['/leads/sales-leadsCustomer'];

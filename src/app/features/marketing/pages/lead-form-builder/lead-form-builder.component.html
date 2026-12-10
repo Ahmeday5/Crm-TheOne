@@ -1,0 +1,263 @@
+<div class="mkt-page">
+  <app-page-header [title]="title()" [subtitle]="'marketing.leadForms.builder.subtitle' | translate" icon="fa-solid fa-file-pen">
+    <app-mock-ribbon area="marketingLeadForms" />
+    <div class="btn-row">
+      <button type="button" class="btn btn-light" (click)="back()"><i class="fa-solid fa-arrow-right lb-back" aria-hidden="true"></i> {{ 'marketing.leadForms.title' | translate }}</button>
+      <button type="button" class="btn btn-primary" [disabled]="saving() || loading() || !!loadError()" (click)="save()">
+        <i class="fa-solid" [class.fa-floppy-disk]="!saving()" [class.fa-spinner]="saving()" [class.fa-spin]="saving()" aria-hidden="true"></i>
+        {{ 'marketing.common.save' | translate }}
+        @if (dirty()) { <span class="lb-dirty" [attr.title]="'marketing.leadForms.builder.unsaved' | translate"></span> }
+      </button>
+    </div>
+  </app-page-header>
+
+  @if (loadError(); as e) {
+    <app-load-error [message]="e" [loading]="loading()" (retry)="load(id()!)" />
+  } @else {
+    <div class="lb-layout" [class.is-loading]="loading()">
+      <section class="mkt-card lb-editor">
+        <nav class="mkt-tabs lb-steps" role="tablist">
+          @for (s of steps; track s; let i = $index) {
+            <button type="button" role="tab" class="mkt-tab" [class.is-active]="step() === s" [attr.aria-selected]="step() === s" (click)="step.set(s)">
+              <span class="lb-step-n">{{ i + 1 }}</span> {{ 'marketing.leadForms.builder.steps.' + s | translate }}
+              @if (stepHasError()[s]) { <i class="fa-solid fa-circle-exclamation text-danger" aria-hidden="true"></i> }
+            </button>
+          }
+        </nav>
+
+        <div class="mkt-card__body">
+          @switch (step()) {
+            <!-- ── 1. settings ── -->
+            @case ('settings') {
+              <div class="mkt-form">
+                <div class="span-2">
+                  <label class="form-label" for="lb-name">{{ 'marketing.leadForms.builder.name' | translate }} <span class="text-danger">*</span></label>
+                  <input id="lb-name" class="form-control" maxlength="150" [class.is-invalid]="errors()['name']" [ngModel]="name()" (ngModelChange)="name.set($event); touch()" />
+                  @if (errors()['name']; as e) { <div class="mkt-field-error">{{ e[0] }}</div> }
+                </div>
+                <div class="span-2">
+                  <label class="form-label" for="lb-desc">{{ 'marketing.leadForms.builder.description' | translate }}</label>
+                  <textarea id="lb-desc" class="form-control" rows="2" maxlength="500" [ngModel]="description()" (ngModelChange)="description.set($event); touch()"></textarea>
+                </div>
+                <div>
+                  <label class="form-label" for="lb-camp">{{ 'marketing.leadForms.builder.campaign' | translate }}</label>
+                  <select id="lb-camp" class="form-select" [ngModel]="campaignId()" (ngModelChange)="campaignId.set($event); touch()">
+                    <option [ngValue]="null">{{ 'marketing.leadForms.builder.noCampaign' | translate }}</option>
+                    @for (c of campaigns(); track c.id) { <option [ngValue]="c.id">{{ c.name }}</option> }
+                  </select>
+                </div>
+                <div>
+                  <label class="form-label" for="lb-src">{{ 'marketing.leadForms.builder.source' | translate }}</label>
+                  <select id="lb-src" class="form-select" [ngModel]="channelSourceId()" (ngModelChange)="channelSourceId.set($event); touch()">
+                    <option [ngValue]="null">{{ 'marketing.leadForms.builder.noSource' | translate }}</option>
+                    @for (s of sources(); track s.id) { <option [ngValue]="s.id">{{ s.name }}</option> }
+                  </select>
+                </div>
+                @if (services().length) {
+                  <div class="span-2">
+                    <span class="form-label d-block">{{ 'marketing.leadForms.builder.services' | translate }}</span>
+                    <div class="lb-checks">
+                      @for (sv of services(); track sv.id) {
+                        <label class="form-check m-0">
+                          <input class="form-check-input" type="checkbox" [checked]="serviceIds().includes(sv.id)" (change)="toggleService(sv.id, $any($event.target).checked)" />
+                          <span class="form-check-label">{{ sv.nameAr || sv.nameEn }}</span>
+                        </label>
+                      }
+                    </div>
+                    <small class="mkt-muted">{{ 'marketing.leadForms.builder.servicesHint' | translate }}</small>
+                  </div>
+                }
+                <div class="span-2 lb-switches">
+                  <label class="form-check form-switch m-0">
+                    <input class="form-check-input" type="checkbox" role="switch" [checked]="assignToSalesTeam()" (change)="assignToSalesTeam.set($any($event.target).checked); touch()" />
+                    <span class="form-check-label">{{ 'marketing.leadForms.builder.assign' | translate }}</span>
+                  </label>
+                  <label class="form-check form-switch m-0">
+                    <input class="form-check-input" type="checkbox" role="switch" [checked]="isActive()" (change)="isActive.set($any($event.target).checked); touch()" />
+                    <span class="form-check-label">{{ 'marketing.leadForms.builder.active' | translate }}</span>
+                  </label>
+                </div>
+                <div class="span-2">
+                  <label class="form-label" for="lb-dom">{{ 'marketing.leadForms.builder.domains' | translate }}</label>
+                  <div class="lb-domain-input">
+                    <input id="lb-dom" class="form-control" dir="ltr" placeholder="example.com" [class.is-invalid]="errors()['allowedDomains']"
+                           [ngModel]="domainInput()" (ngModelChange)="domainInput.set($event)" (keydown.enter)="$event.preventDefault(); addDomain()" (blur)="addDomain()" />
+                    <button type="button" class="btn btn-light" (click)="addDomain()">{{ 'marketing.leadForms.builder.add' | translate }}</button>
+                  </div>
+                  @if (domains().length) {
+                    <div class="lb-chips">
+                      @for (d of domains(); track d) {
+                        <span class="lb-chip" dir="ltr">{{ d }}<button type="button" (click)="removeDomain(d)" [attr.aria-label]="'marketing.common.delete' | translate"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></span>
+                      }
+                    </div>
+                  }
+                  @if (errors()['allowedDomains']; as e) { <div class="mkt-field-error">{{ e[0] }}</div> }
+                  <small class="mkt-muted">{{ 'marketing.leadForms.builder.domainsHint' | translate }}</small>
+                </div>
+              </div>
+            }
+
+            <!-- ── 2. fields ── -->
+            @case ('fields') {
+              @if (errors()['fields']; as e) { <div class="mkt-alert" data-tone="danger"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ e[0] }}</div> }
+              <ol class="lb-fields">
+                @for (f of fields(); track f.uid; let i = $index, first = $first, last = $last) {
+                  <li class="lb-field" [class.is-open]="openUid() === f.uid" [class.has-error]="fieldHasError(i)">
+                    <div class="lb-field__head">
+                      <button type="button" class="lb-field__toggle" (click)="openUid.set(openUid() === f.uid ? null : f.uid)" [attr.aria-expanded]="openUid() === f.uid">
+                        <i [class]="typeIcons[f.type]" class="lb-field__icon" aria-hidden="true"></i>
+                        <span class="lb-field__label">{{ f.label || '—' }}@if (f.required) { <span class="text-danger"> *</span> }</span>
+                        <small class="mkt-muted">{{ 'marketing.enums.LeadFormFieldMap.' + f.mapTo | translate }}</small>
+                      </button>
+                      <div class="lb-field__tools">
+                        <button type="button" class="btn btn-sm btn-icon" [disabled]="first" (click)="moveField(i, -1)" [attr.aria-label]="'marketing.leadForms.builder.moveUp' | translate"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
+                        <button type="button" class="btn btn-sm btn-icon" [disabled]="last" (click)="moveField(i, 1)" [attr.aria-label]="'marketing.leadForms.builder.moveDown' | translate"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
+                        <button type="button" class="btn btn-sm btn-icon text-danger" [disabled]="!canRemove(f)" (click)="removeField(f.uid)" [attr.aria-label]="'marketing.common.delete' | translate"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+                      </div>
+                    </div>
+                    @if (openUid() === f.uid) {
+                      <div class="lb-field__body mkt-form">
+                        <div>
+                          <label class="form-label" [attr.for]="'lb-l' + f.uid">{{ 'marketing.leadForms.builder.label' | translate }}</label>
+                          <input class="form-control" [id]="'lb-l' + f.uid" maxlength="100" [class.is-invalid]="fieldError(i, 'label')" [ngModel]="f.label" (ngModelChange)="patchField(f.uid, { label: $event })" />
+                          @if (fieldError(i, 'label'); as e) { <div class="mkt-field-error">{{ e }}</div> }
+                        </div>
+                        <div>
+                          <label class="form-label" [attr.for]="'lb-k' + f.uid">{{ 'marketing.leadForms.builder.key' | translate }}</label>
+                          <input class="form-control" dir="ltr" [id]="'lb-k' + f.uid" maxlength="40" [class.is-invalid]="fieldError(i, 'key')" [ngModel]="f.key" (ngModelChange)="patchField(f.uid, { key: $event })" />
+                          @if (fieldError(i, 'key'); as e) { <div class="mkt-field-error">{{ e }}</div> }
+                        </div>
+                        <div>
+                          <label class="form-label" [attr.for]="'lb-t' + f.uid">{{ 'marketing.leadForms.builder.type' | translate }}</label>
+                          <select class="form-select" [id]="'lb-t' + f.uid" [ngModel]="f.type" (ngModelChange)="patchField(f.uid, { type: $event })">
+                            @for (t of fieldTypes; track t) { <option [value]="t">{{ 'marketing.enums.LeadFormFieldType.' + t | translate }}</option> }
+                          </select>
+                        </div>
+                        <div>
+                          <label class="form-label" [attr.for]="'lb-m' + f.uid">{{ 'marketing.leadForms.builder.mapTo' | translate }}</label>
+                          <select class="form-select" [id]="'lb-m' + f.uid" [class.is-invalid]="fieldError(i, 'mapTo')" [ngModel]="f.mapTo" (ngModelChange)="patchField(f.uid, { mapTo: $event })">
+                            @for (m of fieldMaps; track m) { <option [value]="m">{{ 'marketing.enums.LeadFormFieldMap.' + m | translate }}</option> }
+                          </select>
+                          @if (fieldError(i, 'mapTo'); as e) { <div class="mkt-field-error">{{ e }}</div> }
+                        </div>
+                        @if (isChoiceType(f.type)) {
+                          <div class="span-2">
+                            <label class="form-label" [attr.for]="'lb-o' + f.uid">{{ 'marketing.leadForms.builder.options' | translate }}</label>
+                            <textarea class="form-control" rows="3" [id]="'lb-o' + f.uid" [class.is-invalid]="fieldError(i, 'options')" [placeholder]="'marketing.leadForms.builder.optionsHint' | translate"
+                                      [ngModel]="f.optionsText" (ngModelChange)="patchField(f.uid, { optionsText: $event })"></textarea>
+                            @if (fieldError(i, 'options'); as e) { <div class="mkt-field-error">{{ e }}</div> }
+                          </div>
+                        } @else if (f.type !== 'Hidden') {
+                          <div class="span-2">
+                            <label class="form-label" [attr.for]="'lb-p' + f.uid">{{ 'marketing.leadForms.builder.placeholder' | translate }}</label>
+                            <input class="form-control" [id]="'lb-p' + f.uid" maxlength="150" [ngModel]="f.placeholder ?? ''" (ngModelChange)="patchField(f.uid, { placeholder: $event })" />
+                          </div>
+                        }
+                        <label class="form-check form-switch m-0 span-2">
+                          <input class="form-check-input" type="checkbox" role="switch" [checked]="f.required" [disabled]="f.mapTo === 'Phone'" (change)="patchField(f.uid, { required: $any($event.target).checked })" />
+                          <span class="form-check-label">{{ 'marketing.leadForms.builder.required' | translate }}</span>
+                        </label>
+                      </div>
+                    }
+                  </li>
+                }
+              </ol>
+
+              <div class="lb-add">
+                <span class="mkt-muted small">{{ 'marketing.leadForms.builder.addField' | translate }} ({{ fields().length }}/{{ maxFields }})</span>
+                <div class="lb-add__types">
+                  @for (t of fieldTypes; track t) {
+                    <button type="button" class="btn btn-sm btn-light" [disabled]="fields().length >= maxFields" (click)="addField(t)">
+                      <i [class]="typeIcons[t]" aria-hidden="true"></i> {{ 'marketing.enums.LeadFormFieldType.' + t | translate }}
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+
+            <!-- ── 3. appearance ── -->
+            @case ('appearance') {
+              @let a = appearance();
+              <div class="mkt-form">
+                <div class="span-2">
+                  <label class="form-label" for="lb-title">{{ 'marketing.leadForms.builder.formTitle' | translate }} <span class="text-danger">*</span></label>
+                  <input id="lb-title" class="form-control" maxlength="150" [class.is-invalid]="errors()['appearance.title']" [ngModel]="a.title" (ngModelChange)="setAppearance('title', $event)" />
+                  @if (errors()['appearance.title']; as e) { <div class="mkt-field-error">{{ e[0] }}</div> }
+                </div>
+                <div class="span-2">
+                  <label class="form-label" for="lb-sub">{{ 'marketing.leadForms.builder.formSubtitle' | translate }}</label>
+                  <input id="lb-sub" class="form-control" maxlength="300" [ngModel]="a.subtitle ?? ''" (ngModelChange)="setAppearance('subtitle', $event)" />
+                </div>
+                <div>
+                  <label class="form-label" for="lb-btn">{{ 'marketing.leadForms.builder.buttonText' | translate }} <span class="text-danger">*</span></label>
+                  <input id="lb-btn" class="form-control" maxlength="40" [class.is-invalid]="errors()['appearance.buttonText']" [ngModel]="a.buttonText" (ngModelChange)="setAppearance('buttonText', $event)" />
+                  @if (errors()['appearance.buttonText']; as e) { <div class="mkt-field-error">{{ e[0] }}</div> }
+                </div>
+                <div>
+                  <label class="form-label" for="lb-color">{{ 'marketing.leadForms.builder.color' | translate }}</label>
+                  <div class="lb-color">
+                    <input type="color" class="form-control form-control-color" [ngModel]="a.primaryColor" (ngModelChange)="setAppearance('primaryColor', $event)" [attr.aria-label]="'marketing.leadForms.builder.color' | translate" />
+                    <input id="lb-color" class="form-control" dir="ltr" maxlength="7" [class.is-invalid]="errors()['appearance.primaryColor']" [ngModel]="a.primaryColor" (ngModelChange)="setAppearance('primaryColor', $event)" />
+                  </div>
+                  @if (errors()['appearance.primaryColor']; as e) { <div class="mkt-field-error">{{ e[0] }}</div> }
+                </div>
+                <div class="span-2">
+                  <label class="form-label" for="lb-ok">{{ 'marketing.leadForms.builder.successMessage' | translate }} <span class="text-danger">*</span></label>
+                  <input id="lb-ok" class="form-control" maxlength="300" [class.is-invalid]="errors()['appearance.successMessage']" [ngModel]="a.successMessage" (ngModelChange)="setAppearance('successMessage', $event)" />
+                  @if (errors()['appearance.successMessage']; as e) { <div class="mkt-field-error">{{ e[0] }}</div> }
+                </div>
+                <div class="span-2">
+                  <label class="form-label" for="lb-redir">{{ 'marketing.leadForms.builder.redirect' | translate }}</label>
+                  <input id="lb-redir" class="form-control" dir="ltr" type="url" placeholder="https://" [class.is-invalid]="errors()['appearance.redirectUrl']" [ngModel]="a.redirectUrl ?? ''" (ngModelChange)="setAppearance('redirectUrl', $event)" />
+                  @if (errors()['appearance.redirectUrl']; as e) { <div class="mkt-field-error">{{ e[0] }}</div> }
+                  <small class="mkt-muted">{{ 'marketing.leadForms.builder.redirectHint' | translate }}</small>
+                </div>
+                <div>
+                  <span class="form-label d-block">{{ 'marketing.leadForms.builder.theme' | translate }}</span>
+                  <div class="mkt-seg">
+                    <button type="button" [class.is-active]="a.theme === 'Light'" (click)="setAppearance('theme', 'Light')"><i class="fa-solid fa-sun" aria-hidden="true"></i> {{ 'marketing.leadForms.builder.light' | translate }}</button>
+                    <button type="button" [class.is-active]="a.theme === 'Dark'" (click)="setAppearance('theme', 'Dark')"><i class="fa-solid fa-moon" aria-hidden="true"></i> {{ 'marketing.leadForms.builder.dark' | translate }}</button>
+                  </div>
+                </div>
+                <div>
+                  <span class="form-label d-block">{{ 'marketing.leadForms.builder.language' | translate }}</span>
+                  <div class="mkt-seg">
+                    <button type="button" [class.is-active]="a.language === 'ar'" (click)="setAppearance('language', 'ar')">العربية</button>
+                    <button type="button" [class.is-active]="a.language === 'en'" (click)="setAppearance('language', 'en')">English</button>
+                  </div>
+                </div>
+                <label class="form-check form-switch m-0 span-2">
+                  <input class="form-check-input" type="checkbox" role="switch" [checked]="a.showLogo" (change)="setAppearance('showLogo', $any($event.target).checked)" />
+                  <span class="form-check-label">{{ 'marketing.leadForms.builder.showLogo' | translate }}</span>
+                </label>
+              </div>
+            }
+          }
+        </div>
+
+        <footer class="mkt-card__foot lb-nav">
+          <button type="button" class="btn btn-light" [disabled]="step() === 'settings'" (click)="prev()">{{ 'marketing.leadForms.builder.prev' | translate }}</button>
+          @if (step() !== 'appearance') {
+            <button type="button" class="btn btn-outline-primary" (click)="next()">{{ 'marketing.leadForms.builder.next' | translate }}</button>
+          } @else {
+            <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="save()">{{ 'marketing.common.save' | translate }}</button>
+          }
+        </footer>
+      </section>
+
+      <aside class="lb-preview">
+        <div class="lb-preview__head">
+          <span><i class="fa-solid fa-eye" aria-hidden="true"></i> {{ 'marketing.leadForms.builder.preview' | translate }}</span>
+          @if (saved(); as s) {
+            @if (s.isActive) {
+              <a class="btn btn-sm btn-link" [href]="'/f/' + s.publicKey" target="_blank" rel="noopener">{{ 'marketing.leadForms.openPublic' | translate }} <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
+            }
+          }
+        </div>
+        <div class="lb-preview__frame" [class.is-dark]="appearance().theme === 'Dark'">
+          <app-mkt-lead-form-view [fields]="previewFields()" [appearance]="appearance()" [companyName]="companyName() || null" [logoUrl]="logoUrl() || null" [preview]="true" />
+        </div>
+      </aside>
+    </div>
+  }
+</div>

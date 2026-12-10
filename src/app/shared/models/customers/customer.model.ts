@@ -34,6 +34,14 @@ export interface CustomerListItem extends CustomerLocation {
   status: string;
   salesPersonId?: string | null;
   salesPersonName: string | null;
+  /** Moved to the current rep by a manager (sales transfer) — not one of their own customers. */
+  isTransferred?: boolean;
+  /** The rep the customer originally belongs to (set while transferred). */
+  originalSalesPersonId?: string | null;
+  originalSalesPersonName?: string | null;
+  /** When the current rep received it (UTC `…Z`). NOT `transferredAt` — that's marketing → sales. */
+  salesTransferredAt?: string | null;
+
   supportPersonId?: string | null;
   supportPersonName?: string | null;
   /** When the customer was added — UTC, serialized without a trailing `Z`. */
@@ -149,6 +157,11 @@ export interface CustomerDetails extends CustomerLocation {
   statusName: string;
   salesPersonId: string | null;
   salesPersonName: string | null;
+  /** Sales transfer — see `CustomerListItem.isTransferred`. */
+  isTransferred?: boolean;
+  originalSalesPersonId?: string | null;
+  originalSalesPersonName?: string | null;
+  salesTransferredAt?: string | null;
   supportPersonId: string | null;
   supportPersonName: string | null;
   assignedAt: string | null;
@@ -389,7 +402,13 @@ export interface CustomerListQuery {
    * Never send together with `SalesPersonId` — the server returns 400.
    */
   Unassigned?: boolean;
+  /** Sales transfers: `Own` = the rep's own customers, `Transferred` = moved to them by a manager. */
+  Ownership?: CustomerOwnership;
+  /** (Admin / sales manager) this rep's own customers currently held by other reps. */
+  OriginalSalesPersonId?: string;
 }
+
+export type CustomerOwnership = 'Own' | 'Transferred';
 
 /** The server caps `pageSize` of every customer list at 50. */
 export const CUSTOMER_LIST_MAX_PAGE_SIZE = 50;

@@ -1,0 +1,41 @@
+.aw-steps {
+  display: flex; gap: 0.5rem; list-style: none; margin: 0 0 1rem; padding: 0; flex-wrap: wrap;
+  li {
+    display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; color: var(--text-3);
+    span { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--surface-2); font-weight: 700; transition: background-color 0.2s ease, color 0.2s ease; }
+    &.is-active { color: var(--text-1); font-weight: 700; span { background: var(--brand-600); color: #fff; } }
+    &.is-done span { background: var(--success); color: #fff; }
+  }
+  li + li::before { content: ''; width: 1.5rem; height: 2px; background: var(--border); margin-inline-end: 0.25rem; }
+}
+
+.aw-objectives { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1.25rem; }
+.aw-objective {
+  border: 1px solid var(--border); background: var(--surface-1); border-radius: var(--radius-pill); padding: 0.35rem 0.85rem; font-size: 0.85rem; cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+  &:hover { border-color: var(--brand-600); }
+  &.is-on { border-color: var(--brand-600); background: var(--brand-soft); color: var(--brand-600); font-weight: 600; }
+}
+
+.aw-alloc-head, .aw-alloc-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
+.aw-alloc-head { margin-bottom: 0.5rem; }
+.aw-alloc-foot { margin-top: 0.5rem; font-size: 0.85rem; }
+.aw-accounts {
+  list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem;
+  li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: var(--radius-md); }
+  input { max-width: 9rem; }
+  &__id { display: flex; flex-direction: column; min-width: 0; }
+}
+
+.aw-review { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 18rem); gap: 1.25rem; align-items: start; }
+.aw-preview {
+  border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; background: var(--surface-1);
+  &__text { padding: 0.75rem; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.85rem; }
+  img, video { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; background: var(--surface-2); }
+  footer { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.6rem 0.75rem; background: var(--surface-2);
+    div { display: flex; flex-direction: column; min-width: 0; } strong { overflow-wrap: anywhere; } }
+}
+
+@media (max-width: 767.98px) {
+  .aw-review { grid-template-columns: 1fr; }
+}

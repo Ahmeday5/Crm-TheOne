@@ -1,0 +1,132 @@
+<app-modal [open]="open()" size="lg" icon="fa-solid fa-rocket" iconTone="purple" [title]="'marketing.ads.wizard.title' | translate" (closed)="closed.emit()">
+  <ol class="aw-steps" aria-label="steps">
+    @for (n of [1, 2, 3]; track n) {
+      <li [class.is-active]="step() === n" [class.is-done]="step() > n">
+        <span>{{ n }}</span> {{ 'marketing.ads.wizard.step' + n | translate }}
+      </li>
+    }
+  </ol>
+
+  <div class="mkt-alert mb-3" data-tone="info">
+    <i class="fa-solid fa-circle-pause" aria-hidden="true"></i>
+    <div>{{ 'marketing.ads.wizard.pausedNote' | translate }}</div>
+  </div>
+
+  @switch (step()) {
+    @case (1) {
+      <label class="form-label">{{ 'marketing.ads.objective' | translate }}</label>
+      <div class="aw-objectives" role="radiogroup">
+        @for (o of objectives; track o) {
+          <button type="button" role="radio" class="aw-objective" [class.is-on]="objective() === o" [attr.aria-checked]="objective() === o" (click)="objective.set(o)">
+            {{ 'marketing.enums.AdObjective.' + o | translate }}
+          </button>
+        }
+      </div>
+
+      <div class="aw-alloc-head">
+        <label class="form-label m-0">{{ 'marketing.ads.wizard.allocations' | translate }}</label>
+        <small class="mkt-muted">{{ 'marketing.ads.wizard.remaining' | translate: { amount: (remaining() | money) } }}</small>
+      </div>
+      @if (accountsLoading()) {
+        <p class="mkt-muted"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> {{ 'marketing.common.loading' | translate }}</p>
+      } @else if (!accounts().length) {
+        <div class="mkt-alert" data-tone="warning">
+          <i class="fa-solid fa-plug-circle-xmark" aria-hidden="true"></i>
+          <div>{{ 'marketing.ads.wizard.noAccounts' | translate }} <a routerLink="/marketing/connections" (click)="closed.emit()">{{ 'marketing.publishing.goConnect' | translate }}</a></div>
+        </div>
+      } @else {
+        <ul class="aw-accounts">
+          @for (a of accounts(); track a.id) {
+            <li>
+              <div class="aw-accounts__id"><strong>{{ a.name }}</strong><small class="mkt-muted">{{ 'marketing.enums.IntegrationProvider.' + a.provider | translate }} · {{ a.currency }}</small></div>
+              <input type="number" class="form-control form-control-sm" min="0" step="100" placeholder="0" [attr.aria-label]="a.name"
+                     [ngModel]="budgets()[a.id]" (ngModelChange)="setBudget(a.id, $event)" />
+            </li>
+          }
+        </ul>
+        <div class="aw-alloc-foot">
+          <button type="button" class="btn btn-sm btn-link px-0" (click)="splitEvenly()">{{ 'marketing.ads.wizard.splitEvenly' | translate }}</button>
+          <span [class.mkt-danger-text]="allocated() > remaining()">{{ 'marketing.ads.wizard.allocated' | translate: { amount: (allocated() | money) } }}</span>
+        </div>
+      }
+    }
+    @case (2) {
+      <div class="mkt-form">
+        <div class="span-2">
+          <label class="form-label" for="aw-text">{{ 'marketing.ads.primaryText' | translate }} <span class="text-danger">*</span></label>
+          <textarea id="aw-text" class="form-control" rows="4" maxlength="2000" [ngModel]="primaryText()" (ngModelChange)="primaryText.set($event)"></textarea>
+        </div>
+        <div>
+          <label class="form-label" for="aw-headline">{{ 'marketing.ads.headline' | translate }}</label>
+          <input id="aw-headline" class="form-control" maxlength="80" [ngModel]="headline()" (ngModelChange)="headline.set($event)" />
+        </div>
+        <div>
+          <label class="form-label" for="aw-cta">{{ 'marketing.ads.cta' | translate }}</label>
+          <select id="aw-cta" class="form-select" [ngModel]="cta()" (ngModelChange)="cta.set($event)">
+            @for (c of ctas; track c) { <option [value]="c">{{ 'marketing.enums.AdCallToAction.' + c | translate }}</option> }
+          </select>
+        </div>
+        <div class="span-2">
+          <label class="form-label" for="aw-desc">{{ 'marketing.ads.description' | translate }}</label>
+          <input id="aw-desc" class="form-control" maxlength="200" [ngModel]="description()" (ngModelChange)="description.set($event)" />
+        </div>
+        <div class="span-2">
+          <label class="form-label" for="aw-url">{{ 'marketing.ads.destinationUrl' | translate }} <span class="text-danger">*</span></label>
+          <input id="aw-url" class="form-control" type="url" dir="ltr" [ngModel]="destinationUrl()" (ngModelChange)="destinationUrl.set($event)" />
+        </div>
+        <div class="span-2">
+          <span class="form-label d-block">{{ 'marketing.ads.media' | translate }} <span class="text-danger">*</span></span>
+          <app-mkt-attachments [items]="media()" (itemsChange)="media.set($event)" purpose="Ad" accept="image/*,video/mp4,video/quicktime" [max]="5" />
+        </div>
+      </div>
+    }
+    @case (3) {
+      <div class="aw-review">
+        <dl class="mkt-dl">
+          <dt>{{ 'marketing.ads.objective' | translate }}</dt>
+          <dd>{{ 'marketing.enums.AdObjective.' + objective() | translate }}</dd>
+          <dt>{{ 'marketing.ads.wizard.allocations' | translate }}</dt>
+          <dd>
+            @for (a of allocations(); track a.adAccountId) { <div>{{ accountName(a.adAccountId) }} — <b>{{ a.budget | money }}</b></div> }
+          </dd>
+          <dt>{{ 'marketing.ads.targeting' | translate }}</dt>
+          <dd>
+            {{ campaign().minAge }}–{{ campaign().maxAge }} · {{ 'marketing.campaigns.genders.' + campaign().gender | translate }}
+            @if (campaign().countries.length) { · @for (c of campaign().countries; track c.countryId; let last = $last) { {{ c.countryName }}@if (!last) {، } } }
+          </dd>
+          <dt>{{ 'marketing.campaigns.period' | translate }}</dt>
+          <dd>{{ campaign().startDate.slice(0, 10) }} → {{ campaign().endDate.slice(0, 10) }}</dd>
+        </dl>
+        <article class="aw-preview">
+          <p class="aw-preview__text">{{ primaryText() }}</p>
+          @if (media()[0]; as m) {
+            @if (m.kind === 'Video') { <video [src]="m.url" muted playsinline controls></video> } @else { <img [src]="m.thumbnailUrl ?? m.url" alt="" /> }
+          }
+          <footer>
+            <div><small class="mkt-muted" dir="ltr">{{ destinationUrl() }}</small><strong>{{ headline() }}</strong></div>
+            <span class="btn btn-sm btn-light">{{ 'marketing.enums.AdCallToAction.' + cta() | translate }}</span>
+          </footer>
+        </article>
+      </div>
+    }
+  }
+
+  @if (stepProblem() || serverReason(); as reason) {
+    <div class="mkt-field-error mt-3"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> {{ 'marketing.ads.reasons.' + reason | translate }}</div>
+  }
+
+  <ng-container modal-footer>
+    <div class="btn-row">
+      @if (step() > 1) { <button type="button" class="btn btn-light" (click)="back()">{{ 'marketing.ads.wizard.back' | translate }}</button> }
+      <button type="button" class="btn btn-light" (click)="closed.emit()">{{ 'marketing.common.cancel' | translate }}</button>
+      @if (step() < 3) {
+        <button type="button" class="btn btn-primary" [disabled]="!!stepProblem()" (click)="next()">{{ 'marketing.ads.wizard.next' | translate }}</button>
+      } @else {
+        <button type="button" class="btn btn-success" [disabled]="!!problem() || launching()" (click)="launch()">
+          @if (launching()) { <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> } @else { <i class="fa-solid fa-rocket" aria-hidden="true"></i> }
+          {{ 'marketing.ads.wizard.launch' | translate }}
+        </button>
+      }
+    </div>
+  </ng-container>
+</app-modal>

@@ -12,6 +12,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, fromEvent, map, startWith } from 'rxjs';
 import { ROLE_CHAT, ROLE_HOME, ROLE_WORKSPACE } from '../../../core/constants/role-home.const';
+import { departmentOf } from '../../../core/utils/role-access.util';
 import { AuthService } from '../../../core/services/auth.service';
 import { NavBadgesService } from '../../../core/services/nav-badges.service';
 import { NotificationsPanelService } from '../../../core/services/notifications-panel.service';
@@ -80,9 +81,10 @@ export class BottomNavComponent implements OnInit {
     const isOn = (path: string, prefix = false) =>
       path === '/' ? url === '/' : url === path || (prefix && url.startsWith(`${path}/`));
 
-    const home = ROLE_HOME[role];
-    const work = ROLE_WORKSPACE[role];
-    const chat = ROLE_CHAT[role];
+    const dept = departmentOf(role);
+    const home = ROLE_HOME[dept];
+    const work = ROLE_WORKSPACE[dept];
+    const chat = ROLE_CHAT[dept];
     const panelOpen = this.panel.open();
     const menuOpen = this.sidebarOpen();
 

@@ -1,0 +1,180 @@
+<div class="mkt-page">
+  <app-page-header [title]="'marketing.tasks.title' | translate" [subtitle]="'marketing.tasks.subtitle' | translate" icon="fa-solid fa-list-check">
+    <app-mock-ribbon area="marketingWork" />
+    <app-refresh-button [loading]="loading()" (refresh)="reload()" />
+    <button type="button" class="btn btn-primary" (click)="openCreate()">
+      <i class="fa-solid fa-plus" aria-hidden="true"></i> {{ 'marketing.tasks.new' | translate }}
+    </button>
+  </app-page-header>
+
+  @let s = summary();
+  <section class="mkt-kpis">
+    <app-mkt-kpi [label]="'marketing.tasks.kpi.open' | translate" [value]="s.open" icon="fa-solid fa-folder-open" tone="brand" [loading]="loading() && !s.open" />
+    <app-mkt-kpi [label]="'marketing.tasks.kpi.inProgress' | translate" [value]="s.inProgress" icon="fa-solid fa-spinner" tone="info" />
+    <app-mkt-kpi [label]="'marketing.tasks.kpi.overdue' | translate" [value]="s.overdue" icon="fa-solid fa-triangle-exclamation" tone="danger"
+                 [clickable]="true" [active]="overdueOnly()" (pick)="toggleOverdue()" />
+    <app-mkt-kpi [label]="'marketing.tasks.kpi.dueToday' | translate" [value]="s.dueToday" icon="fa-regular fa-calendar-check" tone="warning" />
+    <app-mkt-kpi [label]="'marketing.tasks.kpi.completedThisMonth' | translate" [value]="s.completedThisMonth" icon="fa-solid fa-circle-check" tone="success" />
+  </section>
+
+  <div class="mkt-card">
+    <div class="mkt-toolbar">
+      <label class="mkt-search">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <input type="search" class="form-control form-control-sm" [placeholder]="'marketing.tasks.searchPlaceholder' | translate"
+               [ngModel]="search()" (ngModelChange)="search.set($event); refilter()" />
+      </label>
+      <select class="form-select form-select-sm" [ngModel]="type()" (ngModelChange)="type.set($event); refilter()" [attr.aria-label]="'marketing.common.type' | translate">
+        <option value="">{{ 'marketing.tasks.filters.allTypes' | translate }}</option>
+        @for (t of types; track t) { <option [value]="t">{{ 'marketing.enums.MarketingTaskType.' + t | translate }}</option> }
+      </select>
+      <select class="form-select form-select-sm" [ngModel]="priority()" (ngModelChange)="priority.set($event); refilter()" [attr.aria-label]="'marketing.common.priority' | translate">
+        <option value="">{{ 'marketing.tasks.filters.allPriorities' | translate }}</option>
+        @for (p of priorities; track p) { <option [value]="p">{{ 'marketing.enums.Priority.' + p | translate }}</option> }
+      </select>
+      @if (canViewAll()) {
+        <app-mkt-user-picker class="mkt-tasks__assignee" [small]="true" placeholder="marketing.tasks.filters.allAssignees"
+                             [ngModel]="assigneeId()" (ngModelChange)="assigneeId.set($event || null); refilter()" />
+      }
+      <select class="form-select form-select-sm" [ngModel]="projectId()" (ngModelChange)="projectId.set($event); refilter()" [attr.aria-label]="'marketing.common.project' | translate">
+        <option [ngValue]="null">{{ 'marketing.tasks.filters.allProjects' | translate }}</option>
+        @for (p of projects(); track p.id) { <option [ngValue]="p.id">{{ p.name }}</option> }
+      </select>
+      @if (view() === 'list') {
+        <select class="form-select form-select-sm" [ngModel]="listStatus()" (ngModelChange)="listStatus.set($event); refilter()" [attr.aria-label]="'marketing.common.status' | translate">
+          <option value="">{{ 'marketing.tasks.filters.allStatuses' | translate }}</option>
+          @for (st of statuses; track st) { <option [value]="st">{{ 'marketing.enums.MarketingTaskStatus.' + st | translate }}</option> }
+        </select>
+      }
+      <select class="form-select form-select-sm" [ngModel]="sort()" (ngModelChange)="sort.set($event); refilter()" [attr.aria-label]="'marketing.common.sort' | translate">
+        @for (o of sorts; track o) { <option [value]="o">{{ 'marketing.tasks.sort.' + o | translate }}</option> }
+      </select>
+      @if (hasFilters()) {
+        <button type="button" class="btn btn-sm btn-link" (click)="clearFilters()">{{ 'marketing.common.clearFilters' | translate }}</button>
+      }
+      <span class="mkt-spacer"></span>
+      <div class="mkt-seg" role="group" [attr.aria-label]="'marketing.tasks.view.label' | translate">
+        <button type="button" [class.is-active]="view() === 'board'" (click)="setView('board')">
+          <i class="fa-solid fa-table-columns" aria-hidden="true"></i> {{ 'marketing.tasks.view.board' | translate }}
+        </button>
+        <button type="button" [class.is-active]="view() === 'list'" (click)="setView('list')">
+          <i class="fa-solid fa-list" aria-hidden="true"></i> {{ 'marketing.tasks.view.list' | translate }}
+        </button>
+      </div>
+    </div>
+
+    @if (error(); as e) {
+      <div class="mkt-card__body"><app-load-error [message]="e" [loading]="loading()" (retry)="reload()" /></div>
+    } @else if (view() === 'board') {
+      <div class="mkt-board" [class.is-loading]="loading()">
+        @for (col of board().columns; track col.status) {
+          <section class="mkt-col" [class.is-drop-target]="dropTarget() === col.status"
+                   (dragover)="onDragOver($event, col.status)" (dragleave)="dropTarget.set(null)" (drop)="onDrop($event, col.status)">
+            <header class="mkt-col__head">
+              <span><i [class]="statusIcon(col.status)" aria-hidden="true"></i> {{ 'marketing.enums.MarketingTaskStatus.' + col.status | translate }}</span>
+              <span class="mkt-badge">{{ col.count }}</span>
+            </header>
+            @for (t of col.items; track t.id) {
+              <article class="mkt-tile" [class.is-overdue]="t.isOverdue" [class.is-busy]="busyId() === t.id"
+                       [attr.draggable]="t.permissions.canChangeStatus" (dragstart)="onDragStart($event, t)" (dragend)="onDragEnd()"
+                       (click)="openTask(t)" (keydown.enter)="openTask(t)" tabindex="0">
+                <div class="mkt-tile__title" appClampText="2">{{ t.title }}</div>
+                <div class="mkt-tile__meta">
+                  <app-mkt-status-chip enum="Priority" [value]="t.priority" [dot]="true" />
+                  <span>{{ 'marketing.enums.MarketingTaskType.' + t.type | translate }}</span>
+                  @if (t.projectName) { <span class="mkt-nowrap"><i class="fa-solid fa-diagram-project" aria-hidden="true"></i> {{ t.projectName }}</span> }
+                </div>
+                <div class="mkt-tile__meta">
+                  @if (t.assignee; as a) {
+                    <span class="mkt-person"><app-user-avatar [name]="a.fullName" [imageUrl]="a.imageUrl" [userId]="a.id" size="xs" /> {{ a.fullName }}</span>
+                  } @else {
+                    <span>{{ 'marketing.common.unassigned' | translate }}</span>
+                  }
+                  @if (t.dueDate) {
+                    <span class="mkt-nowrap" [class.mkt-danger-text]="t.isOverdue"><i class="fa-regular fa-calendar" aria-hidden="true"></i> {{ t.dueDate | cairoDate: 'date' }}</span>
+                  }
+                  @if (t.attachments.length) { <span><i class="fa-solid fa-paperclip" aria-hidden="true"></i> {{ t.attachments.length }}</span> }
+                </div>
+                @if (t.permissions.canChangeStatus) {
+                  <select class="form-select form-select-sm mkt-tasks__status" [value]="t.status" (click)="$event.stopPropagation()"
+                          (keydown.enter)="$event.stopPropagation()" (change)="changeStatus(t, $any($event.target).value)"
+                          [attr.aria-label]="'marketing.tasks.changeStatus' | translate">
+                    @for (st of statuses; track st) { <option [value]="st">{{ 'marketing.enums.MarketingTaskStatus.' + st | translate }}</option> }
+                  </select>
+                }
+              </article>
+            } @empty {
+              <p class="mkt-tasks__col-empty">{{ (loading() ? 'marketing.common.loading' : 'marketing.tasks.emptyColumn') | translate }}</p>
+            }
+            @if (col.count > col.items.length) {
+              <p class="mkt-tasks__col-more">{{ 'marketing.tasks.moreInList' | translate: { n: col.count - col.items.length } }}</p>
+            }
+          </section>
+        }
+      </div>
+    } @else {
+      @if (!loading() && !rows().length) {
+        <app-empty-state icon="fa-solid fa-list-check" [title]="'marketing.tasks.emptyTitle' | translate"
+                         [message]="(hasFilters() ? 'marketing.common.noResults' : 'marketing.tasks.emptyMessage') | translate" />
+      } @else {
+        <table class="table mkt-table" appResponsiveTable>
+          <thead>
+            <tr>
+              <th>{{ 'marketing.common.title' | translate }}</th>
+              <th>{{ 'marketing.common.status' | translate }}</th>
+              <th>{{ 'marketing.common.priority' | translate }}</th>
+              <th>{{ 'marketing.common.assignee' | translate }}</th>
+              <th>{{ 'marketing.common.dueDate' | translate }}</th>
+              <th>{{ 'marketing.common.project' | translate }}</th>
+              <th class="rt-actions">{{ 'marketing.common.actions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (t of rows(); track t.id) {
+              <tr class="is-clickable" (click)="openTask(t)">
+                <td>
+                  <div class="mkt-cell-main">
+                    <strong appClampText="1">{{ t.title }}</strong>
+                    <small>{{ 'marketing.enums.MarketingTaskType.' + t.type | translate }}@if (t.requestCode) { · {{ t.requestCode }} }</small>
+                  </div>
+                </td>
+                <td><app-mkt-status-chip enum="MarketingTaskStatus" [value]="t.status" /></td>
+                <td><app-mkt-status-chip enum="Priority" [value]="t.priority" [dot]="true" /></td>
+                <td>
+                  @if (t.assignee; as a) {
+                    <span class="mkt-person"><app-user-avatar [name]="a.fullName" [imageUrl]="a.imageUrl" [userId]="a.id" size="xs" /> {{ a.fullName }}</span>
+                  } @else { <span class="mkt-muted">{{ 'marketing.common.unassigned' | translate }}</span> }
+                </td>
+                <td class="mkt-nowrap" [class.mkt-danger-text]="t.isOverdue">
+                  {{ t.dueDate | cairoDate: 'date' }}
+                  @if (t.isOverdue) { <span class="mkt-badge" data-tone="danger">{{ 'marketing.common.overdue' | translate }}</span> }
+                </td>
+                <td>{{ t.projectName ?? '—' }}</td>
+                <td class="rt-actions" (click)="$event.stopPropagation()">
+                  <div class="btn-row">
+                    @if (t.permissions.canChangeStatus && t.status !== 'Completed') {
+                      <button type="button" class="btn btn-sm btn-outline-success" [disabled]="busyId() === t.id" (click)="changeStatus(t, 'Completed')"
+                              [attr.aria-label]="'marketing.tasks.markDone' | translate">
+                        <i class="fa-solid fa-check" aria-hidden="true"></i>
+                      </button>
+                    }
+                    @if (t.permissions.canDelete) {
+                      <button type="button" class="btn btn-sm btn-outline-danger" (click)="remove(t)" [attr.aria-label]="'marketing.common.delete' | translate">
+                        <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <div class="mkt-card__foot">
+          <app-pagination [pageIndex]="pageIndex()" [pageSize]="pageSize()" [count]="count()" (pageChange)="onPage($event)" (pageSizeChange)="onPageSize($event)" />
+        </div>
+      }
+    }
+  </div>
+</div>
+
+<app-mkt-task-form-dialog [open]="formOpen()" [task]="editing()" (saved)="onSaved()" (closed)="formOpen.set(false)" />

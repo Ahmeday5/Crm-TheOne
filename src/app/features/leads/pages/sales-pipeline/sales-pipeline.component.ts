@@ -144,7 +144,8 @@ export class SalesPipelineComponent implements OnInit, OnDestroy {
   readonly changeStatusDialog = signal<{ card: SalesPipelineCard; preset: string } | null>(null);
 
   /** Only admins see the whole team — a sales rep's board is already theirs. */
-  readonly isAdmin = computed(() => this.auth.currentRole() === 'Admin');
+  /** Admin or the sales manager — whole-team pipeline + the sales-rep filter. */
+  readonly isAdmin = computed(() => this.auth.seesAllOf('Sales'));
 
   readonly stats = computed(() => this.board()?.stats ?? null);
   readonly columns = computed(() => this.board()?.columns ?? []);

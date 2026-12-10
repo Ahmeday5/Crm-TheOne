@@ -86,6 +86,15 @@ const dashboard: TranslationFile<'dashboard'> = {
       endCol: 'Due date',
       teamCol: 'Team',
       members: 'members',
+      viewAll: 'View all',
+      hero: {
+        morning: 'Good morning, {{name}}',
+        afternoon: 'Good afternoon, {{name}}',
+        evening: 'Good evening, {{name}}',
+        morningPlain: 'Good morning',
+        afternoonPlain: 'Good afternoon',
+        eveningPlain: 'Good evening',
+      },
     },
 
     leadStatuses: {

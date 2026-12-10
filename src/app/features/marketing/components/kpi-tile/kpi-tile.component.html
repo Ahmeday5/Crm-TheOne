@@ -1,0 +1,41 @@
+<div class="kpi" [attr.data-tone]="tone()" [class.is-clickable]="clickable()" [class.is-active]="active()"
+     [attr.role]="clickable() ? 'button' : null" [attr.tabindex]="clickable() ? 0 : null"
+     [attr.aria-pressed]="clickable() ? active() : null"
+     (click)="onClick()" (keydown.enter)="onClick()" (keydown.space)="$event.preventDefault(); onClick()">
+  <span class="kpi__icon"><i [class]="icon()" aria-hidden="true"></i></span>
+  <span class="kpi__body">
+    @if (loading()) {
+      <span class="kpi__skel" aria-hidden="true"></span>
+    } @else {
+      <span class="kpi__value">
+        @if (estimated()) { <span class="kpi__approx" [title]="'marketing.common.estimatedHint' | translate">~</span> }
+        @switch (format()) {
+          @case ('money') { {{ value() === null || value() === undefined ? '—' : (value() | money) }} }
+          @case ('percent') { {{ value() === null || value() === undefined ? '—' : (value() | pct) }} }
+          @case ('minutes') {
+            @if (value() === null || value() === undefined) { — } @else {
+              {{ 'marketing.common.minutes' | translate: { n: value() } }}
+            }
+          }
+          @default {
+            @if (value() === null || value() === undefined) { — } @else { <span [appAnimatedNumber]="value()!"></span> }
+          }
+        }
+      </span>
+    }
+    <span class="kpi__label">{{ label() }}</span>
+    @if (sub() || trend()) {
+      <span class="kpi__foot">
+        @if (trend(); as t) {
+          <span class="kpi__trend" [class.is-good]="trendGood() === true" [class.is-bad]="trendGood() === false"
+                [title]="'marketing.common.vsPrevious' | translate">
+            <i class="fa-solid" [class.fa-arrow-trend-up]="t === 'up'" [class.fa-arrow-trend-down]="t === 'down'"
+               [class.fa-minus]="t === 'flat'" aria-hidden="true"></i>
+            {{ changePercent()! | pct: 1 : true }}
+          </span>
+        }
+        @if (sub()) { <span class="kpi__sub">{{ sub() }}</span> }
+      </span>
+    }
+  </span>
+</div>

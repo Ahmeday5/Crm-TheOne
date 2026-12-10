@@ -1,0 +1,4 @@
+:host { display: block; }
+
+.st-sections { display: flex; flex-direction: column; gap: 1rem; max-width: 900px; &.is-loading { opacity: 0.6; pointer-events: none; } }
+.st-actions { justify-content: flex-end; }

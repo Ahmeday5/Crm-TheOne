@@ -32,6 +32,40 @@
     }
   </div>
 
+  <!-- A rep hears when their customers were moved to colleagues -->
+  @if (showOwnership) { <app-transfers-out-banner /> }
+
+  <!-- Ownership: all / own / transferred -->
+  @if (showOwnership) {
+  <div class="ownership-bar mb-3">
+    <div class="seg-toggle" role="tablist" [attr.aria-label]="'salesTransfers.title' | translate">
+      @for (tab of ownershipTabs; track tab.key) {
+      <button type="button" role="tab" [class.is-active]="ownership() === tab.value"
+        [attr.aria-selected]="ownership() === tab.value" (click)="setOwnership(tab.value)">
+        <i [class]="tab.icon" aria-hidden="true"></i>{{ (tab.value === 'Transferred' && isAdmin() ? 'salesTransfers.leads.transferredAll' : tab.key) | translate }}
+      </button>
+      }
+    </div>
+    @if (isAdmin()) {
+    <div class="ownership-owner btn-row">
+      <select class="form-select" [attr.aria-label]="'salesTransfers.leads.originalRep' | translate"
+        [class.is-active]="originalSalesPersonId() !== null"
+        [ngModel]="originalSalesPersonId() ?? ''" (ngModelChange)="onOriginalSalesPersonChange($event)">
+        <option value="">{{ 'salesTransfers.leads.originalRep' | translate }}: {{ 'salesTransfers.leads.anyOriginal' | translate }}</option>
+        @for (sp of salesTeam(); track sp.userId) {
+        <option [value]="sp.userId">{{ 'salesTransfers.leads.originalRep' | translate }}: {{ sp.fullName || sp.email }}</option>
+        }
+      </select>
+      @if (originalSalesPersonId()) {
+      <button type="button" class="btn btn-outline-primary ownership-return" (click)="returnToOriginal()">
+        <i class="fa-solid fa-rotate-left"></i>{{ 'salesTransfers.leads.returnThem' | translate }}
+      </button>
+      }
+    </div>
+    }
+  </div>
+  }
+
   <!-- Filters -->
   <div class="card mb-4">
     <div class="card-body">
@@ -153,7 +187,7 @@
           </thead>
           <tbody>
             @for (row of rows(); track trackById($index, row)) {
-            <tr>
+            <tr [class.is-transferred]="row.isTransferred">
               <!-- Identity -->
               <td>
                 <div class="crm-identity">
@@ -165,6 +199,10 @@
                     <div class="crm-phone">{{ row.phone || '—' }}</div>
                   </div>
                 </div>
+                @if (row.isTransferred) {
+                <app-transferred-badge class="mt-1" [from]="row.originalSalesPersonName" [at]="row.salesTransferredAt"
+                  [canReturn]="isAdmin()" (returnClicked)="returnOne(row)" />
+                }
               </td>
 
               <!-- Company -->
@@ -414,3 +452,5 @@
   [noteSupport]="row.noteSupport ?? null" (saved)="onNoteSaved($event)" (cancel)="closeNote()">
 </app-customer-note-dialog>
 }
+
+<app-transfer-result-dialog [result]="transferResult()" (closed)="transferResult.set(null)" (openBatch)="openTransferBatch($event)" />

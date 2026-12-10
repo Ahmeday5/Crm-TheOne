@@ -1,0 +1,60 @@
+import { TranslationFile } from '../i18n.types';
+
+const salesOpsRoom: TranslationFile<'salesOpsRoom'> = {
+  salesOpsRoom: {
+    title: 'غرفة عمليات المبيعات',
+    subtitle: 'مين شغال ومين بيكلم عميل دلوقتي، وأرقام النهارده لحظة بلحظة.',
+    live: 'مباشر',
+    updated: 'آخر تحديث',
+    loadFailed: 'معرفناش نحمّل غرفة العمليات.',
+    since: 'من',
+    talkingWith: 'بيكلم',
+    unknownCustomer: 'عميل',
+    kpi: {
+      working: 'شغالين دلوقتي',
+      talking: 'بيكلموا عملاء',
+      calls: 'مكالمة النهارده · {{answered}} اتردّ عليها ({{rate}}%)',
+      belowCalls: 'تحت الحد ({{n}} مكالمات)',
+      overdue: 'متابعة متأخرة عند {{n}} موظف',
+      conversion: 'معدل التحويل',
+    },
+    daily: {
+      title: 'مبيعات النهارده',
+      contracts: 'قيمة العقود',
+      count: '{{n}} عقد',
+      collected: 'المحصّل',
+      payments: '{{n}} دفعة',
+      closed: 'صفقات اتقفلت',
+      newCustomers: 'عملاء جداد',
+      quotes: 'عروض أسعار',
+    },
+    pipeline: {
+      title: 'خط الصفقات',
+      open: 'صفقات مفتوحة',
+      expected: 'متوقع تتقفل خلال {{n}} أيام',
+      negotiating: 'في التفاوض',
+      targets: 'الأهداف (محققة / متأخرة)',
+    },
+    best: { title: 'نجم النهارده', none: 'لسه محدش اتميّز النهارده.' },
+    attention: { title: 'محتاج انتباهك', none: 'كله تمام — مفيش حاجة محتاجة تدخل.' },
+    team: { title: 'الفريق', empty: 'مفيش موظفين بالفلتر ده.' },
+    filter: { all: 'الكل', working: 'شغالين', talking: 'بيكلموا', belowCalls: 'تحت الحد', overdue: 'متأخرين' },
+    presence: { talking: 'في مكالمة', working: 'شغال', away: 'مش مسجّل حضور', off: 'خلّص يومه' },
+    target: { NoTarget: 'بدون هدف', Achieved: 'حقق الهدف', OnTrack: 'ماشي صح', Behind: 'متأخر', other: 'هدف' },
+    member: {
+      calls: 'المكالمات',
+      answered: '{{n}} رد',
+      target: 'الهدف',
+      expected: 'المفروض يكون وصل {{n}}%',
+      sales: 'مبيعات',
+      closed: 'اتقفل',
+      quotes: 'عروض',
+      open: 'مفتوح',
+      conversion: 'تحويل',
+      overdue: 'متأخر',
+    },
+    rules: 'الحد الأدنى {{calls}} مكالمات في اليوم · "بيكلم دلوقتي" = نشاط آخر {{live}} دقيقة · الصفقة بتعتبر واقفة بعد {{stalled}} أيام. التحديث كل 30 ثانية.',
+  },
+};
+
+export default salesOpsRoom;

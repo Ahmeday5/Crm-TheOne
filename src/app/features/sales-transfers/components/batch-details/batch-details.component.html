@@ -1,0 +1,104 @@
+<app-slide-panel [open]="batchId() !== null" size="lg" icon="fa-solid fa-people-arrows"
+                 [title]="'salesTransfers.details.title' | translate" (closed)="closed.emit()">
+  @if (error()) {
+    <app-load-error [message]="error()" [loading]="loading()" (retry)="load()" />
+  }
+
+  @if (loading() && !batch()) {
+    <div class="bd-loading"><span class="spinner-border text-primary"></span></div>
+  }
+
+  @let b = batch();
+  @if (b) {
+    <section class="bd-hero" [attr.data-kind]="b.kind">
+      <span class="bd-kind">
+        <i [class]="b.kind === 'Return' ? 'fa-solid fa-arrow-rotate-left' : 'fa-solid fa-people-arrows'"></i>
+        {{ 'salesTransfers.kind.' + b.kind | translate }}
+      </span>
+      <div class="bd-route">
+        <div class="bd-route__side">
+          <small>{{ 'salesTransfers.details.from' | translate }}</small>
+          <strong>{{ b.from?.fullName ?? '—' }}</strong>
+        </div>
+        <span class="bd-route__arrow"><i class="fa-solid fa-arrow-left-long rtl-flip"></i></span>
+        <div class="bd-route__side">
+          <small>{{ 'salesTransfers.details.to' | translate }}</small>
+          <strong>{{ b.to?.fullName ?? '—' }}</strong>
+        </div>
+      </div>
+      <dl class="bd-facts">
+        <div><dt>{{ 'salesTransfers.details.count' | translate }}</dt><dd>{{ b.count }}</dd></div>
+        <div><dt>{{ 'salesTransfers.details.still' | translate }}</dt><dd>{{ stillCount() }}</dd></div>
+        <div><dt>{{ 'salesTransfers.details.by' | translate }}</dt><dd>{{ b.by?.fullName ?? '—' }}</dd></div>
+        <div><dt>{{ 'salesTransfers.details.at' | translate }}</dt><dd>{{ b.createdAt | cairoDate }}</dd></div>
+      </dl>
+      @if (b.mode || b.statuses?.length) {
+        <div class="bd-tags">
+          @if (b.mode) { <span class="bd-tag"><i class="fa-solid fa-sliders"></i>{{ 'salesTransfers.mode.' + b.mode | translate }}</span> }
+          @for (s of b.statuses ?? []; track s) { <span class="badge" [class]="s | customerStatusClass">{{ s | customerStatus }}</span> }
+        </div>
+      }
+      @if (b.note) {
+        <blockquote class="bd-note"><i class="fa-solid fa-quote-right"></i>{{ b.note }}</blockquote>
+      }
+    </section>
+
+    @if (canReturn() && returnable().length) {
+      <div class="bd-actions">
+        <span class="bd-actions__hint">{{ 'salesTransfers.details.returnHint' | translate: { n: returnable().length } }}</span>
+        <div class="btn-row">
+          @if (picked().size) {
+            <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="returning()" (click)="returnPicked()">
+              <i class="fa-solid fa-arrow-rotate-left"></i>{{ 'salesTransfers.details.returnPicked' | translate: { n: picked().size } }}
+            </button>
+          }
+          <button type="button" class="btn btn-sm btn-primary" [disabled]="returning()" (click)="returnAll()">
+            @if (returning()) { <span class="spinner-border spinner-border-sm"></span> } @else { <i class="fa-solid fa-arrow-rotate-left"></i> }
+            {{ 'salesTransfers.details.returnAll' | translate }}
+          </button>
+        </div>
+      </div>
+    }
+
+    <div class="bd-table-wrap">
+      <table class="table bd-table" appResponsiveTable [rtPrimaryCol]="1">
+        <thead>
+          <tr>
+            <th class="bd-check">
+              @if (canReturn() && returnable().length) {
+                <input type="checkbox" class="form-check-input" [checked]="allPicked()" (change)="toggleAll()" [attr.aria-label]="'salesTransfers.details.pickAll' | translate" />
+              }
+            </th>
+            <th>{{ 'salesTransfers.table.customer' | translate }}</th>
+            <th>{{ 'salesTransfers.details.statusThen' | translate }}</th>
+            <th>{{ 'salesTransfers.details.statusNow' | translate }}</th>
+            <th>{{ 'salesTransfers.details.holder' | translate }}</th>
+            <th>{{ 'salesTransfers.details.owner' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of b.customers; track c.customerId) {
+            <tr [class.is-gone]="!c.stillWithRecipient" [class.is-picked]="isPicked(c.customerId)" (click)="toggle(c)">
+              <td class="bd-check" (click)="$event.stopPropagation()">
+                @if (isReturnable(c)) {
+                  <input type="checkbox" class="form-check-input" [checked]="isPicked(c.customerId)" (change)="toggle(c)" [attr.aria-label]="c.customerName ?? ''" />
+                } @else if (!c.stillWithRecipient) {
+                  <span class="bd-gone" [appTip]="'salesTransfers.details.goneTip' | translate"><i class="fa-solid fa-right-from-bracket"></i></span>
+                }
+              </td>
+              <td>
+                <div class="bd-cust"><strong>{{ c.customerName ?? ('#' + c.customerId) }}</strong><small dir="ltr">{{ c.phone }}</small></div>
+              </td>
+              <td><span class="badge" [class]="c.statusAtTransfer | customerStatusClass">{{ c.statusAtTransfer | customerStatus }}</span></td>
+              <td><span class="badge" [class]="c.currentStatus | customerStatusClass">{{ c.currentStatus | customerStatus }}</span></td>
+              <td>{{ c.currentHolder?.fullName ?? '—' }}</td>
+              <td>{{ c.owner?.fullName ?? '—' }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6" class="bd-empty">{{ 'salesTransfers.details.noCustomers' | translate }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</app-slide-panel>

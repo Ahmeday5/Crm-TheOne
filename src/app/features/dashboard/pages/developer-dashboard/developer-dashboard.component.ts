@@ -39,8 +39,8 @@ export class DeveloperDashboardComponent implements OnInit {
   private readonly auth = inject(AuthService);
   protected readonly language = inject(LanguageService);
 
-  /** Admins read the org-wide control panel; everyone else reads their own. */
-  readonly isAdmin = computed(() => this.auth.currentRole() === 'Admin');
+  /** Admin / developer manager read the team-wide control panel; developers read their own. */
+  readonly isAdmin = computed(() => this.auth.seesAllOf('Developer'));
 
   /** "Latest tasks" for admins vs. "My latest tasks" for developers. */
   readonly recentTasksTitleKey = computed(() =>

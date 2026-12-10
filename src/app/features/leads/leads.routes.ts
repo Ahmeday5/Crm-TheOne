@@ -7,16 +7,6 @@ export const LEADS_ROUTES: Routes = [
     canActivate: [roleGuard],
     children: [
       {
-        path: 'marketing-leadsCustomer',
-        title: 'إدارة العملاء المحتملين',
-        canActivate: [roleGuard],
-        data: { roles: ['Admin', 'Marketing'] },
-        loadComponent: () =>
-          import('./pages/marketing-leads/marketing-leads.component').then(
-            (m) => m.MarketingLeadsComponent,
-          ),
-      },
-      {
         // Sales view of customers — visible to Admin too (the backend
         // returns every customer for admins and only the caller's assigned
         // customers for Sales reps).

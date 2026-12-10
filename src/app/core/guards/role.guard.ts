@@ -5,12 +5,14 @@ import { ToastService } from '../services/toast.service';
 import { UserRole } from '../models/auth.model';
 import { ROUTE_ROLE_MAP } from '../constants/nav-sections.const';
 import { ROLE_HOME } from '../constants/role-home.const';
+import { departmentOf, roleAllowed } from '../utils/role-access.util';
 
 /**
  * Generic role guard:
  *
  *   1. If the user is not logged in, redirect to /auth/login.
- *   2. If `route.data['roles']` is provided, accept only those roles.
+ *   2. If `route.data['roles']` is provided, accept only those roles
+ *      (a department manager passes wherever their department does).
  *   3. Otherwise look up the URL's first segment in `ROUTE_ROLE_MAP`.
  *   4. If neither restricts the route, allow it.
  *
@@ -44,10 +46,10 @@ export const roleGuard: CanActivateFn = (route, state) => {
   const allowed = (route.data?.['roles'] as UserRole[] | undefined) ?? rolesFromUrl(state.url);
   if (!allowed?.length) return true;
 
-  if (allowed.includes(role)) return true;
+  if (roleAllowed(role, allowed)) return true;
 
   toast.warning('ليس لديك صلاحية للوصول إلى هذه الصفحة');
-  router.navigateByUrl(ROLE_HOME[role]);
+  router.navigateByUrl(ROLE_HOME[departmentOf(role)]);
   return false;
 };
 
@@ -57,7 +59,7 @@ function firstSegment(url: string): string {
 
 /**
  * Pulls the first non-empty path segment and looks it up in the static map.
- * `/leads/marketing-leadsCustomer` → first segment is `leads` (not in map),
+ * `/leads/sales-leadsCustomer` → first segment is `leads` (not in map),
  * so deep routes fall through to "any authenticated user". This is fine —
  * `leads/*` routes already attach their own `data.roles` if needed.
  */

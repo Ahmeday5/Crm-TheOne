@@ -216,6 +216,7 @@
                         (click)="openEdit(row)">
                   <i class="fa-solid fa-pen-to-square"></i>
                 </button>
+                @if (canDelete()) {
                 <button type="button"
                         class="btn btn-sm btn-danger-soft"
                         [disabled]="busyId() === row.id"
@@ -228,6 +229,7 @@
                     <i class="fa-solid fa-trash"></i>
                   }
                 </button>
+                }
               </div>
             </td>
           </tr>

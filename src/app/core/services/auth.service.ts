@@ -12,6 +12,7 @@ import {
   AuthTokens,
   LoginRequest,
   RefreshTokenRequest,
+  Department,
   User,
   UserRole,
 } from '../models/auth.model';
@@ -23,6 +24,7 @@ import {
   withSkipAuth,
 } from '../http/http-context.tokens';
 import { getJwtExpiry } from '../utils/jwt.util';
+import { departmentOf, isAdminOrManager, isManagerRole, normalizeRole, roleAllowed, seesAllOf } from '../utils/role-access.util';
 
 /** Refresh this many ms BEFORE the access token actually expires. */
 const REFRESH_BUFFER_MS = 60 * 1000;
@@ -66,7 +68,24 @@ export class AuthService {
   private readonly currentUserSignal = signal<User | null>(this.loadStoredUser());
   readonly currentUser = this.currentUserSignal.asReadonly();
   readonly isAuthenticated = computed(() => !!this.currentUserSignal());
+  /** The real backend role (`SalesManager`, `Sales`, …). */
   readonly currentRole = computed<UserRole | null>(() => this.currentUserSignal()?.role ?? null);
+  /** The role the user acts as in guards and menus — a manager acts as their department. */
+  readonly department = computed(() => departmentOf(this.currentRole()));
+  readonly isAdmin = computed(() => this.currentRole() === 'Admin');
+  readonly isManager = computed(() => isManagerRole(this.currentRole()));
+  /** Admin or any department manager. */
+  readonly isAdminOrManager = computed(() => isAdminOrManager(this.currentRole()));
+
+  /** See `roleAllowed()` — a manager passes wherever their department does. */
+  hasRole(...roles: UserRole[]): boolean {
+    return roleAllowed(this.currentRole(), roles);
+  }
+
+  /** Admin, or the manager of `dept` — gets the employee filters / whole-department data. */
+  seesAllOf(dept: Department): boolean {
+    return seesAllOf(this.currentRole(), dept);
+  }
 
   private readonly accessTokenChangedSubject = new Subject<void>();
   /**
@@ -267,11 +286,11 @@ export class AuthService {
   private loadStoredUser(): User | null {
     const user = this.storage.getJson<User>(environment.userKey);
     if (!user || !this.storage.get(environment.refreshTokenKey)) return null;
-    return user;
+    return { ...user, role: normalizeRole(user.role) ?? user.role };
   }
 
   private toUser(data: AuthResponseData): User {
-    return { userId: data.userId, email: data.email, role: data.role };
+    return { userId: data.userId, email: data.email, role: normalizeRole(data.role) ?? data.role };
   }
 
   private extractTokens(data: AuthResponseData): AuthTokens {

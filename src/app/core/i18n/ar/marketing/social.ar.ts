@@ -1,0 +1,47 @@
+import { TranslationDict } from '../../i18n.types';
+
+/** `marketing.social.*` */
+const social: TranslationDict = {
+  title: 'حسابات السوشيال',
+  subtitle: 'المتابعين والتفاعل لكل حساب — الحسابات المربوطة بتتحدث لوحدها، واليدوي بتسجّل أرقامه',
+  connect: 'ربط الحسابات',
+  addManual: 'إضافة حساب يدوي',
+  newTitle: 'حساب جديد',
+  editTitle: 'تعديل الحساب',
+  connected: 'مربوط',
+  connectedVia: 'مربوط عن طريق {provider}',
+  manual: 'يدوي',
+  manualHint: 'سجّل الأرقام بنفسك',
+  followers: 'المتابعين',
+  change30d: 'آخر 30 يوم',
+  engagement: 'التفاعل',
+  posts30d: 'بوستات / 30 يوم',
+  growth: 'نمو المتابعين',
+  range: '{n} يوم',
+  notEnoughData: 'محتاجين أكتر من قراءة عشان نرسم النمو',
+  openProfile: 'افتح الصفحة',
+  sync: 'تحديث الأرقام',
+  synced: 'الأرقام اتحدثت',
+  addMetric: 'تسجيل أرقام',
+  metricSaved: 'الأرقام اتسجلت',
+  platform: 'المنصة',
+  handle: 'اسم المستخدم',
+  url: 'الرابط',
+  date: 'التاريخ',
+  lockedHint: 'الحساب ده مربوط بالـ API — بياناته بتتحدث تلقائي، وتقدر تعدّل الملاحظات بس.',
+  engagementRange: 'لازم يكون من 0 لـ 100',
+  invalidUrl: 'الرابط لازم يبدأ بـ http أو https',
+  noFuture: 'مينفعش تاريخ في المستقبل',
+  emptyTitle: 'مفيش حسابات',
+  emptyMessage: 'اربط حساباتك أو ضيفها يدوي عشان تتابع نموها',
+  kpi: {
+    followers: 'إجمالي المتابعين',
+    change30d: 'التغيير آخر 30 يوم',
+    engagement: 'متوسط التفاعل',
+    weighted: 'مرجّح بعدد المتابعين',
+    connected: 'حسابات مربوطة',
+    ofTotal: 'من {n} حساب',
+  },
+};
+
+export default social;

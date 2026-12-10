@@ -1,0 +1,65 @@
+<app-page-header
+  [title]="(manages() ? 'salesTransfers.title' : 'salesTransfers.titleMine') | translate"
+  [subtitle]="(manages() ? 'salesTransfers.subtitle' : 'salesTransfers.subtitleMine') | translate"
+  icon="fa-solid fa-people-arrows">
+  @if (manages()) {
+    <app-refresh-button [loading]="teamLoading()" (refresh)="loadTeam()" />
+  }
+</app-page-header>
+
+@if (manages()) {
+  <div class="st-tabs" role="tablist">
+    <button type="button" role="tab" class="st-tab" [class.is-active]="tab() === 'transfer'" [attr.aria-selected]="tab() === 'transfer'" (click)="setTab('transfer')">
+      <i class="fa-solid fa-people-arrows"></i>{{ 'salesTransfers.tabs.transfer' | translate }}
+    </button>
+    <button type="button" role="tab" class="st-tab" [class.is-active]="tab() === 'history'" [attr.aria-selected]="tab() === 'history'" (click)="setTab('history')">
+      <i class="fa-solid fa-clock-rotate-left"></i>{{ 'salesTransfers.tabs.history' | translate }}
+    </button>
+  </div>
+}
+
+@if (tab() === 'transfer' && manages()) {
+  <section class="st-section">
+    <div class="st-rules">
+      <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+      <ul>
+        <li>{{ 'salesTransfers.rules.buyers' | translate }}</li>
+        <li>{{ 'salesTransfers.rules.own' | translate }}</li>
+        <li>{{ 'salesTransfers.rules.once' | translate }}</li>
+        <li>{{ 'salesTransfers.rules.return' | translate }}</li>
+      </ul>
+    </div>
+
+    <app-team-summary
+      [rows]="team()"
+      [loading]="teamLoading()"
+      [fromId]="fromId()"
+      [toId]="toId()"
+      (pickFrom)="pickFrom($event)"
+      (pickTo)="pickTo($event)"
+      (returnOwn)="returnOwn($event)"
+      (returnHeld)="returnHeld($event)" />
+  </section>
+
+  <section class="st-card" id="transfer-wizard">
+    <header class="st-card__head">
+      <span class="st-card__icon"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+      <div>
+        <h5>{{ 'salesTransfers.wizard.title' | translate }}</h5>
+        <p>{{ 'salesTransfers.wizard.subtitle' | translate }}</p>
+      </div>
+    </header>
+    <div class="st-card__body">
+      <app-transfer-wizard [team]="team()" [(fromId)]="fromId" [(toId)]="toId" (completed)="onCompleted($event)" />
+    </div>
+  </section>
+} @else {
+  <section class="st-card">
+    <div class="st-card__body">
+      <app-transfer-history [canFilterUser]="manages()" [team]="team()" [activeId]="batchId()" (open)="openBatch($event)" />
+    </div>
+  </section>
+}
+
+<app-batch-details [batchId]="batchId()" [canReturn]="manages()" (closed)="closeBatch()" (returned)="onReturned($event)" />
+<app-transfer-result-dialog [result]="result()" (closed)="result.set(null)" (openBatch)="openBatch($event)" />

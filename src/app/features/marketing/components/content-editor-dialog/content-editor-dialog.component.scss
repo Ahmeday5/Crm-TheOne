@@ -1,0 +1,42 @@
+@use 'breakpoints' as bp;
+
+.ce-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(260px, 1fr);
+  gap: 1.25rem;
+
+  @include bp.down(lg) { grid-template-columns: minmax(0, 1fr); }
+}
+
+.ce-side {
+  align-content: start;
+  padding-inline-start: 1.25rem;
+  border-inline-start: 1px solid var(--border);
+
+  @include bp.down(lg) { padding-inline-start: 0; border-inline-start: 0; }
+}
+
+.ce-label-row { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+.ce-counter { font-variant-numeric: tabular-nums; color: var(--text-3); }
+.ce-tags { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.4rem; }
+.ce-fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+
+.ce-platforms, .ce-accounts { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+.ce-platform, .ce-account {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-0);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+
+  &.is-on { border-color: var(--brand-500); background: var(--brand-soft); }
+  &:hover { border-color: var(--brand-300); }
+}
+
+.ce-account .form-check-input { margin: 0; }

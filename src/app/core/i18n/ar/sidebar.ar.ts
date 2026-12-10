@@ -42,6 +42,8 @@ const sidebar: TranslationFile<'sidebar'> = {
       // Dashboards
       adminDashboard: 'لوحة تحكم المدير',
       attendance: 'الحضور والإجازات',
+      marketingHub: 'قسم التسويق',
+      marketingRequests: 'طلبات التسويق',
       marketingDashboard: 'لوحة التسويق',
       salesDashboard: 'لوحة المبيعات',
       supportDashboard: 'لوحة الدعم الفني',
@@ -63,6 +65,8 @@ const sidebar: TranslationFile<'sidebar'> = {
       customerMap: 'خريطة العملاء',
       priceOffers: 'عروض الأسعار',
       discountApprovals: 'موافقات الخصم',
+      salesTransfers: 'تحويل العملاء',
+      salesOpsRoom: 'غرفة العمليات',
       salesPlaybook: 'دليل المبيعات',
       salesLine: 'عروض الأسعار',
       // Contracts & schedule

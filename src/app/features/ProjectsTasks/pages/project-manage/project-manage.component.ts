@@ -88,8 +88,13 @@ export class ProjectManageComponent implements OnInit, OnDestroy {
   private readonly dialog = inject(DialogService);
   private readonly language = inject(LanguageService);
 
-  /** Admins get full CRUD over every project; everyone else is read-only "my projects". */
-  readonly isAdmin = computed(() => this.auth.currentRole() === 'Admin');
+  /** Admin or the developer manager — may run the management (all-projects) view. */
+  readonly canManage = computed(() => this.auth.seesAllOf('Developer'));
+  /** The developer manager also has personal work: "team" (management) or "mine". */
+  readonly showScopeToggle = computed(() => this.auth.currentRole() === 'DeveloperManager');
+  readonly scope = signal<'team' | 'mine'>('team');
+  /** The management view is on: full CRUD over every project / task. */
+  readonly isAdmin = computed(() => this.canManage() && this.scope() === 'team');
 
   /** The row's ⋯ menu — "open" is the visible button; everything else lives here. */
   readonly rowMenu = computed<RowMenuItem[]>(() => [
@@ -321,6 +326,12 @@ export class ProjectManageComponent implements OnInit, OnDestroy {
     return this.activeTab() === 'active'
       ? this.service.myActiveList(query, force)
       : this.service.myList(query, force);
+  }
+
+  setScope(scope: 'team' | 'mine'): void {
+    if (this.scope() === scope) return;
+    this.scope.set(scope);
+    this.reload(true);
   }
 
   reload(force = false): void {

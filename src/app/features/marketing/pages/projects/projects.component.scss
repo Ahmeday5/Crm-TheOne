@@ -1,0 +1,46 @@
+@use 'breakpoints' as bp;
+
+:host { display: block; }
+
+.mkt-projects__manager { min-width: 180px; }
+
+.mkt-projects__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 0.85rem;
+
+  &.is-loading { opacity: 0.6; }
+  @include bp.down(sm) { grid-template-columns: minmax(0, 1fr); }
+}
+
+.mkt-projects__card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-0);
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+
+  &:hover, &:focus-visible { border-color: var(--brand-300); box-shadow: var(--shadow-md); transform: translateY(-2px); }
+}
+
+.mkt-projects__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; }
+.mkt-projects__name { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-700); color: var(--text-1); min-width: 0; }
+.mkt-projects__desc { margin: 0; font-size: var(--fs-sm); color: var(--text-2); }
+.mkt-projects__progress { display: flex; flex-direction: column; gap: 0.3rem; }
+.mkt-projects__row { display: flex; justify-content: space-between; font-size: var(--fs-sm); color: var(--text-2); b { color: var(--text-1); } }
+
+.mkt-projects__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.85rem;
+  margin-top: auto;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--border);
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}

@@ -1,6 +1,8 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
+import { ROLE_HOME } from '../constants/role-home.const';
 import { UserRole } from '../models/auth.model';
+import { departmentOf } from '../utils/role-access.util';
 import { AuthService } from '../services/auth.service';
 
 /**
@@ -19,12 +21,6 @@ export const loggedInRedirectGuard: CanActivateFn = () => {
 };
 
 function homeForRole(role: UserRole | null): string {
-  switch (role) {
-    case 'Admin':     return '/';
-    case 'Marketing': return '/marketing-dashboard';
-    case 'Sales':     return '/sales-dashboard';
-    case 'Support':   return '/appsupport-dashboard';
-    case 'Developer': return '/developer-dashboard';
-    default:          return '/';
-  }
+  const dept = departmentOf(role);
+  return dept ? ROLE_HOME[dept] : '/';
 }

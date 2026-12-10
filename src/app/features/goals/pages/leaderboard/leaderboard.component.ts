@@ -57,7 +57,8 @@ export class LeaderboardComponent implements OnInit, OnDestroy {
   protected readonly language = inject(LanguageService);
   private readonly destroy$ = new Subject<void>();
 
-  readonly isAdmin = computed(() => this.auth.currentRole() === 'Admin');
+  /** Admin or the sales manager — the employee filter. */
+  readonly isAdmin = computed(() => this.auth.seesAllOf('Sales'));
   readonly currentUserId = computed(() => this.auth.currentUser()?.userId ?? null);
 
   readonly entries = signal<GoalLeaderboardEntry[]>([]);

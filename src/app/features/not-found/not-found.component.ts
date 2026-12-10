@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { UserRole } from '../../core/models/auth.model';
 import { AuthService } from '../../core/services/auth.service';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
+import { departmentOf } from '../../core/utils/role-access.util';
 
 /**
  * Polished 404 page. Shown when:
@@ -39,9 +40,9 @@ export class NotFoundComponent {
 }
 
 function homeForRole(role: UserRole | null): string {
-  switch (role) {
+  switch (departmentOf(role)) {
     case 'Admin':     return '/';
-    case 'Marketing': return '/marketing-dashboard';
+    case 'Marketing': return '/marketing';
     case 'Sales':     return '/sales-dashboard';
     case 'Support':   return '/appsupport-dashboard';
     case 'Developer': return '/developer-dashboard';

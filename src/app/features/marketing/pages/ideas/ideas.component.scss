@@ -1,0 +1,65 @@
+@use 'breakpoints' as bp;
+
+:host { display: block; }
+
+.id-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 0.85rem;
+
+  &.is-loading { opacity: 0.6; }
+  @include bp.down(sm) { grid-template-columns: minmax(0, 1fr); }
+}
+
+.id-card {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-0);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+  &:hover { border-color: var(--brand-200); box-shadow: var(--shadow-sm); }
+  &[data-status='Converted'] { border-inline-start: 3px solid var(--brand-500); }
+  &[data-status='Rejected'] { opacity: 0.75; }
+}
+
+.id-vote {
+  flex: 0 0 3rem;
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.35rem 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  color: var(--text-2);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+
+  i { font-size: 1.1rem; line-height: 1; }
+  b { font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
+  &:hover:not(:disabled) { border-color: var(--brand-400); color: var(--brand-600); }
+  &.is-on { background: var(--brand-500); border-color: var(--brand-500); color: #fff; }
+  &:disabled { cursor: default; opacity: 0.7; }
+}
+
+.id-body { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; flex: 1 1 auto; }
+.id-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.id-title { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-700); color: var(--text-1); }
+.id-desc { margin: 0; font-size: var(--fs-sm); color: var(--text-2); }
+
+.id-note {
+  margin: 0;
+  padding: 0.45rem 0.6rem;
+  border-radius: var(--radius-md);
+  background: var(--info-soft);
+  font-size: var(--fs-xs);
+  &[data-tone='danger'] { background: var(--danger-soft); }
+}
+
+.id-converted { align-self: flex-start; font-size: var(--fs-sm); }
+.id-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; font-size: var(--fs-xs); color: var(--text-3); margin-top: auto; }
+.id-actions { padding-top: 0.5rem; border-top: 1px solid var(--border); }

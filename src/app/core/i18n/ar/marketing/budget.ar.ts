@@ -1,0 +1,61 @@
+import { TranslationDict } from '../../i18n.types';
+
+/** `marketing.budget.*` */
+const budget: TranslationDict = {
+  title: 'الميزانية والمصروفات',
+  subtitle: 'ميزانية الشهر مقابل المصروف المعتمد — لكل فئة ولكل حملة — ودفتر المصروفات بالموافقات',
+  notSet: 'لسه مفيش ميزانية لشهر {month} — الأرقام محسوبة على صفر.',
+  ofBudget: 'من الميزانية',
+  byCategory: 'حسب الفئة',
+  byCampaign: 'المصروف حسب الحملة',
+  noCampaignSpend: 'مفيش مصروفات معتمدة مربوطة بحملات الشهر ده',
+  year: 'سنة {year}',
+  searchPlaceholder: 'ابحث في العنوان أو المورد…',
+  allCategories: 'كل الفئات',
+  export: 'تصدير Excel',
+  emptyTitle: 'مفيش مصروفات',
+  emptyMessage: 'سجّل أول مصروف للشهر ده',
+  amount: 'المبلغ',
+  amountPositive: 'المبلغ لازم يكون أكبر من صفر',
+  date: 'التاريخ',
+  vendor: 'المورد',
+  campaign: 'الحملة',
+  receipt: 'الإيصال',
+  createdBy: 'سجّله',
+  kpi: {
+    total: 'ميزانية الشهر',
+    spent: 'المصروف المعتمد',
+    overBy: 'عدّى الميزانية بـ',
+    pending: 'مستني موافقة',
+    pendingCount: '{n} مصروف',
+  },
+  alert: {
+    month: 'ميزانية الشهر وصلت {percent}',
+    category: 'فئة {category} وصلت {percent}',
+  },
+  setup: {
+    button: 'ظبط الميزانية',
+    title: 'ميزانية {month}',
+    total: 'الإجمالي',
+    split: 'التقسيم على الفئات (اختياري)',
+    unallocated: 'مش متوزع',
+    exceeds: 'مجموع الفئات أكبر من الإجمالي',
+    copyPrevious: 'انسخ الشهر اللي فات',
+    saved: 'الميزانية اتحفظت',
+    copied: 'اتنسخت ميزانية الشهر اللي فات',
+  },
+  expense: {
+    new: 'مصروف جديد',
+    newTitle: 'مصروف جديد',
+    editTitle: 'تعديل المصروف',
+    created: 'المصروف اتسجل ومستني الموافقة',
+    approve: 'اعتماد',
+    approved: 'المصروف اتعتمد',
+    reject: 'رفض المصروف',
+    rejectReason: 'سبب الرفض',
+    rejected: 'المصروف اترفض',
+    adsHint: 'لما يتعتمد هيتحسب ضمن مصروف الحملة.',
+  },
+};
+
+export default budget;

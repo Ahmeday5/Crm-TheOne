@@ -41,8 +41,8 @@ export class ClientRequestsInboxStore {
 
   readonly isAdmin = computed(() => this.auth.currentRole() === 'Admin');
   readonly isStaff = computed(() => {
-    const role = this.auth.currentRole();
-    return role === 'Admin' || role === 'Developer';
+    const dept = this.auth.department();
+    return dept === 'Admin' || dept === 'Developer';
   });
   readonly summary = computed(() => (this.isAdmin() ? this.state() : EMPTY_INBOX_SUMMARY));
   /** What waits for the Admin's decision (the badge). */

@@ -7,7 +7,6 @@ const reportAnalysis: TranslationFile<'reportAnalysis'> = {
     tabs: {
       panel: 'Reports panel',
       empReport: 'Employee reports',
-      marketingReport: 'Marketing reports',
       salesReport: 'Sales reports',
       appReport: 'Support reports',
       projectReport: 'Project reports',

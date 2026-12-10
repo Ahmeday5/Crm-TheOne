@@ -79,7 +79,7 @@
 
   .dropdown-item { padding-block: 0.65rem; }
 
-  .form-check-input {
+  .form-check:not(.form-switch) .form-check-input {
     width: 1.3em;
     height: 1.3em;
   }

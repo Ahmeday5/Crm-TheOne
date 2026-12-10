@@ -1,0 +1,55 @@
+<div class="mh" [class.is-drawer-open]="drawerOpen()">
+  <!-- Phone top bar -->
+  <div class="mh-bar">
+    <button type="button" class="mh-bar__toggle" (click)="toggleDrawer()"
+            [attr.aria-expanded]="drawerOpen()" aria-controls="mh-nav"
+            [attr.aria-label]="(drawerOpen() ? 'marketing.nav.close' : 'marketing.nav.open') | translate">
+      <i class="fa-solid" [class.fa-bars]="!drawerOpen()" [class.fa-xmark]="drawerOpen()" aria-hidden="true"></i>
+    </button>
+    <span class="mh-bar__title">
+      <i class="fa-solid fa-bullhorn" aria-hidden="true"></i>
+      <span>{{ 'marketing.nav.title' | translate }}</span>
+      <i class="fa-solid fa-angle-left mh-bar__sep" aria-hidden="true"></i>
+      <b>{{ currentLabel() | translate }}</b>
+    </span>
+  </div>
+
+  <!-- Hub sidebar -->
+  <nav id="mh-nav" class="mh-nav" [attr.aria-label]="'marketing.nav.menu' | translate">
+    <div class="mh-nav__head">
+      <span class="mh-nav__logo"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i></span>
+      <span class="mh-nav__brand">
+        <b>{{ 'marketing.nav.title' | translate }}</b>
+        <small>{{ 'marketing.nav.subtitle' | translate }}</small>
+      </span>
+    </div>
+
+    <div class="mh-nav__scroll">
+      @for (g of groups(); track g.key) {
+        <section class="mh-group">
+          <h6 class="mh-group__title">{{ 'marketing.nav.groups.' + g.key | translate }}</h6>
+          <ul class="mh-group__list">
+            @for (item of g.items; track item.path) {
+              <li>
+                <a class="mh-link" [routerLink]="['/marketing', item.path]" routerLinkActive="is-active"
+                   [routerLinkActiveOptions]="{ exact: false }">
+                  <i [class]="item.icon + ' mh-link__icon'" aria-hidden="true"></i>
+                  <span class="mh-link__label">{{ 'marketing.nav.items.' + item.key | translate }}</span>
+                  @if (item.badge && badges()[item.badge]; as n) {
+                    <b class="mh-link__badge" [attr.data-badge]="item.badge">{{ n > 99 ? '99+' : n }}</b>
+                  }
+                </a>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    </div>
+  </nav>
+
+  <button type="button" class="mh-scrim" tabindex="-1" aria-hidden="true" (click)="toggleDrawer()"></button>
+
+  <main class="mh-page">
+    <router-outlet />
+  </main>
+</div>

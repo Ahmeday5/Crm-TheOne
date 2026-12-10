@@ -1,0 +1,210 @@
+<div class="mkt-page">
+  <app-page-header [title]="'marketing.ideas.title' | translate" [subtitle]="'marketing.ideas.subtitle' | translate" icon="fa-solid fa-lightbulb">
+    <app-mock-ribbon area="marketingWork" />
+    <app-refresh-button [loading]="loading()" (refresh)="reload()" />
+    <button type="button" class="btn btn-primary" (click)="openForm(null)">
+      <i class="fa-solid fa-plus" aria-hidden="true"></i> {{ 'marketing.ideas.new' | translate }}
+    </button>
+  </app-page-header>
+
+  @let s = summary();
+  <section class="mkt-kpis">
+    <app-mkt-kpi [label]="'marketing.ideas.kpi.total' | translate" [value]="s?.total" icon="fa-solid fa-lightbulb" [loading]="!s" />
+    <app-mkt-kpi [label]="'marketing.ideas.kpi.pending' | translate" [value]="pending()" icon="fa-solid fa-hourglass-half" tone="warning" [loading]="!s" />
+    <app-mkt-kpi [label]="'marketing.ideas.kpi.approved' | translate" [value]="s?.approved" icon="fa-solid fa-thumbs-up" tone="success" [loading]="!s"
+                 [clickable]="true" [active]="tab() === 'Approved'" (pick)="setTab('Approved')" />
+    <app-mkt-kpi [label]="'marketing.ideas.kpi.converted' | translate" [value]="s?.converted" icon="fa-solid fa-wand-magic-sparkles" tone="brand" [loading]="!s"
+                 [clickable]="true" [active]="tab() === 'Converted'" (pick)="setTab('Converted')" />
+  </section>
+
+  <div class="mkt-card">
+    <div class="mkt-tabs" role="tablist">
+      @for (t of statusTabs; track t) {
+        <button type="button" role="tab" class="mkt-tab" [class.is-active]="tab() === t" [attr.aria-selected]="tab() === t" (click)="setTab(t)">
+          <span>{{ (t === 'all' ? 'marketing.common.all' : 'marketing.enums.IdeaStatus.' + t) | translate }}</span>
+          <b class="mkt-tab__count">{{ tabCount()[t] }}</b>
+        </button>
+      }
+    </div>
+    <div class="mkt-toolbar">
+      <label class="mkt-search">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <input type="search" class="form-control form-control-sm" [placeholder]="'marketing.ideas.searchPlaceholder' | translate"
+               [ngModel]="search()" (ngModelChange)="search.set($event); refilter()" />
+      </label>
+      <select class="form-select form-select-sm" [ngModel]="category()" (ngModelChange)="category.set($event); refilter()" [attr.aria-label]="'marketing.common.category' | translate">
+        <option value="">{{ 'marketing.ideas.allCategories' | translate }}</option>
+        @for (c of categories; track c) { <option [value]="c">{{ 'marketing.enums.IdeaCategory.' + c | translate }}</option> }
+      </select>
+      <label class="form-check form-switch m-0">
+        <input class="form-check-input" type="checkbox" [checked]="mine()" (change)="mine.set($any($event.target).checked); refilter()" />
+        <span class="form-check-label">{{ 'marketing.ideas.mine' | translate }}</span>
+      </label>
+      @if (hasFilters()) {
+        <button type="button" class="btn btn-sm btn-link" (click)="clearFilters()">{{ 'marketing.common.clearFilters' | translate }}</button>
+      }
+      <span class="mkt-spacer"></span>
+      <div class="mkt-seg" role="group" [attr.aria-label]="'marketing.common.sort' | translate">
+        <button type="button" [class.is-active]="sort() === 'Votes'" (click)="setSort('Votes')">{{ 'marketing.ideas.sortVotes' | translate }}</button>
+        <button type="button" [class.is-active]="sort() === 'Newest'" (click)="setSort('Newest')">{{ 'marketing.ideas.sortNewest' | translate }}</button>
+      </div>
+    </div>
+
+    <div class="mkt-card__body">
+      @if (error(); as e) {
+        <app-load-error [message]="e" [loading]="loading()" (retry)="reload()" />
+      } @else if (!loading() && !rows().length) {
+        <app-empty-state icon="fa-solid fa-lightbulb" [title]="'marketing.ideas.emptyTitle' | translate"
+                         [message]="(hasFilters() ? 'marketing.common.noResults' : 'marketing.ideas.emptyMessage') | translate" />
+      } @else {
+        <div class="id-grid" [class.is-loading]="loading()">
+          @for (i of rows(); track i.id) {
+            <article class="id-card" [attr.data-status]="i.status">
+              <button type="button" class="id-vote" [class.is-on]="i.hasVoted" [disabled]="votingId() === i.id || isClosed(i)"
+                      (click)="toggleVote(i)" [attr.aria-pressed]="i.hasVoted" [attr.aria-label]="(i.hasVoted ? 'marketing.ideas.unvote' : 'marketing.ideas.vote') | translate">
+                <i class="fa-solid fa-caret-up" aria-hidden="true"></i>
+                <b>{{ i.votesCount }}</b>
+              </button>
+              <div class="id-body">
+                <header class="id-head">
+                  <span class="mkt-badge" data-tone="brand"><i [class]="categoryIcons[i.category]" aria-hidden="true"></i> {{ 'marketing.enums.IdeaCategory.' + i.category | translate }}</span>
+                  <app-mkt-status-chip enum="IdeaStatus" [value]="i.status" />
+                </header>
+                <h3 class="id-title" appClampText="2">{{ i.title }}</h3>
+                @if (i.description) { <p class="id-desc" appClampText="3">{{ i.description }}</p> }
+                @if (i.reviewNote) {
+                  <p class="id-note" [attr.data-tone]="i.status === 'Rejected' ? 'danger' : 'info'"><i class="fa-regular fa-comment-dots" aria-hidden="true"></i> {{ i.reviewNote }}</p>
+                }
+                @if (i.convertedTo; as c) {
+                  <button type="button" class="btn btn-sm btn-link px-0 id-converted" (click)="openConverted(i)">
+                    <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                    {{ 'marketing.ideas.convertedTo.' + c.type | translate }}: {{ c.title }}
+                  </button>
+                }
+                <footer class="id-foot">
+                  <span class="mkt-person"><app-user-avatar [name]="i.author.fullName" [imageUrl]="i.author.imageUrl" [userId]="i.author.id" size="xs" /> {{ i.author.fullName }}</span>
+                  <span>{{ i.createdAt | timeAgo }}</span>
+                  @if (i.attachments.length) { <span><i class="fa-solid fa-paperclip" aria-hidden="true"></i> {{ i.attachments.length }}</span> }
+                </footer>
+                @if (i.permissions.canReview || i.permissions.canConvert || i.permissions.canEdit || i.permissions.canDelete) {
+                  <div class="btn-row id-actions">
+                    @if (i.permissions.canConvert) {
+                      <button type="button" class="btn btn-sm btn-primary" (click)="openConvert(i)"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> {{ 'marketing.ideas.convert' | translate }}</button>
+                    }
+                    @if (i.permissions.canReview && i.status !== 'Approved') {
+                      <button type="button" class="btn btn-sm btn-outline-success" (click)="openReview(i, 'Approved')">{{ 'marketing.ideas.approve' | translate }}</button>
+                    }
+                    @if (i.permissions.canReview && i.status === 'New') {
+                      <button type="button" class="btn btn-sm btn-outline-secondary" (click)="openReview(i, 'UnderReview')">{{ 'marketing.ideas.markReview' | translate }}</button>
+                    }
+                    @if (i.permissions.canReview && i.status !== 'Rejected') {
+                      <button type="button" class="btn btn-sm btn-outline-danger" (click)="openReview(i, 'Rejected')">{{ 'marketing.ideas.reject' | translate }}</button>
+                    }
+                    @if (i.permissions.canEdit) {
+                      <button type="button" class="btn btn-sm btn-light" (click)="openForm(i)" [attr.aria-label]="'marketing.common.edit' | translate"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
+                    }
+                    @if (i.permissions.canDelete) {
+                      <button type="button" class="btn btn-sm btn-light" (click)="remove(i)" [attr.aria-label]="'marketing.common.delete' | translate"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button>
+                    }
+                  </div>
+                }
+              </div>
+            </article>
+          }
+        </div>
+      }
+    </div>
+    @if (count() > pageSize()) {
+      <div class="mkt-card__foot">
+        <app-pagination [pageIndex]="pageIndex()" [pageSize]="pageSize()" [count]="count()" [showPageSize]="false" (pageChange)="onPage($event)" />
+      </div>
+    }
+  </div>
+</div>
+
+<!-- create / edit -->
+<app-modal [open]="formOpen()" size="md" icon="fa-solid fa-lightbulb" [title]="(editing() ? 'marketing.ideas.editTitle' : 'marketing.ideas.newTitle') | translate" (closed)="formOpen.set(false)">
+  <div class="mkt-form">
+    <div class="span-2">
+      <label class="form-label" for="id-title">{{ 'marketing.common.title' | translate }} *</label>
+      <input id="id-title" class="form-control" maxlength="200" [ngModel]="fTitle()" (ngModelChange)="fTitle.set($event)" />
+      @if (fieldError('title'); as e) { <div class="mkt-field-error">{{ e }}</div> }
+    </div>
+    <div class="span-2">
+      <label class="form-label" for="id-cat">{{ 'marketing.common.category' | translate }}</label>
+      <select id="id-cat" class="form-select" [ngModel]="fCategory()" (ngModelChange)="fCategory.set($event)">
+        @for (c of categories; track c) { <option [value]="c">{{ 'marketing.enums.IdeaCategory.' + c | translate }}</option> }
+      </select>
+    </div>
+    <div class="span-2">
+      <label class="form-label" for="id-desc">{{ 'marketing.common.description' | translate }}</label>
+      <textarea id="id-desc" class="form-control" rows="4" [ngModel]="fDescription()" (ngModelChange)="fDescription.set($event)" [placeholder]="'marketing.ideas.descriptionPlaceholder' | translate"></textarea>
+    </div>
+    <div class="span-2">
+      <span class="form-label d-block">{{ 'marketing.common.attachments' | translate }}</span>
+      <app-mkt-attachments purpose="Idea" [items]="fAttachments()" (itemsChange)="fAttachments.set($event)" [compact]="true" [max]="5" />
+    </div>
+  </div>
+  <ng-container modal-footer>
+    <div class="btn-row">
+      <button type="button" class="btn btn-light" (click)="formOpen.set(false)">{{ 'marketing.common.cancel' | translate }}</button>
+      <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="saveIdea()">{{ 'marketing.common.save' | translate }}</button>
+    </div>
+  </ng-container>
+</app-modal>
+
+<!-- review -->
+<app-modal [open]="!!reviewing()" size="sm" [icon]="rDecision() === 'Rejected' ? 'fa-solid fa-thumbs-down' : 'fa-solid fa-thumbs-up'"
+           [iconTone]="rDecision() === 'Rejected' ? 'danger' : rDecision() === 'Approved' ? 'success' : 'info'"
+           [title]="'marketing.ideas.review.' + rDecision() | translate" (closed)="reviewing.set(null)">
+  <p class="mkt-muted">«{{ reviewing()?.title }}»</p>
+  <label class="form-label" for="id-note">{{ 'marketing.common.note' | translate }}{{ rDecision() === 'Rejected' ? ' *' : '' }}</label>
+  <textarea id="id-note" class="form-control" rows="3" maxlength="1000" [ngModel]="rNote()" (ngModelChange)="rNote.set($event)"></textarea>
+  @if (fieldError('note'); as e) { <div class="mkt-field-error">{{ e }}</div> }
+  <ng-container modal-footer>
+    <div class="btn-row">
+      <button type="button" class="btn btn-light" (click)="reviewing.set(null)">{{ 'marketing.common.cancel' | translate }}</button>
+      <button type="button" class="btn" [class.btn-danger]="rDecision() === 'Rejected'" [class.btn-success]="rDecision() !== 'Rejected'" [disabled]="saving()" (click)="submitReview()">
+        {{ 'marketing.common.confirm' | translate }}
+      </button>
+    </div>
+  </ng-container>
+</app-modal>
+
+<!-- convert -->
+<app-modal [open]="!!converting()" size="md" icon="fa-solid fa-wand-magic-sparkles" [title]="'marketing.ideas.convertTitle' | translate" (closed)="converting.set(null)">
+  <div class="mkt-alert mb-3"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> {{ 'marketing.ideas.convertHint' | translate }}</div>
+  <div class="mkt-form">
+    <div class="span-2">
+      <label class="form-label" for="cv-title">{{ 'marketing.common.title' | translate }} *</label>
+      <input id="cv-title" class="form-control" maxlength="200" [ngModel]="cTitle()" (ngModelChange)="cTitle.set($event)" />
+      @if (fieldError('title'); as e) { <div class="mkt-field-error">{{ e }}</div> }
+    </div>
+    <div>
+      <label class="form-label" for="cv-type">{{ 'marketing.common.type' | translate }}</label>
+      <select id="cv-type" class="form-select" [ngModel]="cType()" (ngModelChange)="cType.set($event)">
+        @for (t of taskTypes; track t) { <option [value]="t">{{ 'marketing.enums.MarketingTaskType.' + t | translate }}</option> }
+      </select>
+    </div>
+    <div>
+      <label class="form-label" for="cv-pr">{{ 'marketing.common.priority' | translate }}</label>
+      <select id="cv-pr" class="form-select" [ngModel]="cPriority()" (ngModelChange)="cPriority.set($event)">
+        @for (p of priorities; track p) { <option [value]="p">{{ 'marketing.enums.Priority.' + p | translate }}</option> }
+      </select>
+    </div>
+    <div>
+      <label class="form-label" for="cv-as">{{ 'marketing.common.assignee' | translate }}</label>
+      <app-mkt-user-picker inputId="cv-as" [ngModel]="cAssignee()" (ngModelChange)="cAssignee.set($event || null)" />
+    </div>
+    <div>
+      <label class="form-label" for="cv-due">{{ 'marketing.common.dueDate' | translate }}</label>
+      <input id="cv-due" type="date" class="form-control" [ngModel]="cDue()" (ngModelChange)="cDue.set($event)" />
+    </div>
+  </div>
+  <ng-container modal-footer>
+    <div class="btn-row">
+      <button type="button" class="btn btn-light" (click)="converting.set(null)">{{ 'marketing.common.cancel' | translate }}</button>
+      <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="submitConvert()">{{ 'marketing.ideas.convert' | translate }}</button>
+    </div>
+  </ng-container>
+</app-modal>

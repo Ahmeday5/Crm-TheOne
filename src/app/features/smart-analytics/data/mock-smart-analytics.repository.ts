@@ -192,7 +192,7 @@ export class MockSmartAnalyticsRepository extends SmartAnalyticsRepository {
   }
 
   private assertAdmin(): void {
-    if (this.auth.currentRole() !== 'Admin') {
+    if (!this.auth.seesAllOf('Sales')) {
       throw { message: 'Only admins can view or rate monthly performance.', statusCode: 403 };
     }
   }

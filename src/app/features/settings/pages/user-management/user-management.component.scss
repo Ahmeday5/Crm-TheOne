@@ -77,3 +77,9 @@
   from { opacity: 0; transform: translateY(-2px); }
   to   { opacity: 1; transform: translateY(0); }
 }
+
+/* Department managers stand out from staff in the role column. */
+.role-badge--manager {
+  background: var(--brand-500) !important;
+  color: #fff !important;
+}

@@ -1,3 +1,4 @@
+import { ContractExpiryBannerComponent } from '../../../features/salesPhases/components/contract-expiry-banner/contract-expiry-banner.component';
 import { Component, OnInit, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { CompanySettingsService } from '../../services/company-settings.service';
@@ -22,6 +23,7 @@ import { CommandCenterHostComponent } from '../../../features/command-center';
     NotificationToastsComponent,
     AnnouncementBannerComponent,
     TopPerformerBannerComponent,
+    ContractExpiryBannerComponent,
     CommandCenterHostComponent,
     BottomNavComponent,
   ],

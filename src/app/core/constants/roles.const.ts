@@ -8,6 +8,10 @@ export const ALL_ROLES: ReadonlyArray<UserRole> = [
   'Marketing',
   'Support',
   'Client',
+  'SalesManager',
+  'SupportManager',
+  'DeveloperManager',
+  'MarketingManager',
 ];
 
 /** Display labels — used in topbar profile + role guards. */
@@ -18,6 +22,10 @@ export const ROLE_LABELS_AR: Record<UserRole, string> = {
   Marketing: 'تسويق',
   Support: 'الدعم الفني',
   Client: 'عميل',
+  SalesManager: 'مدير المبيعات',
+  SupportManager: 'مدير الدعم',
+  DeveloperManager: 'مدير المطورين',
+  MarketingManager: 'مدير التسويق',
 };
 
 export const ROLE_LABELS_EN: Record<UserRole, string> = {
@@ -27,6 +35,10 @@ export const ROLE_LABELS_EN: Record<UserRole, string> = {
   Marketing: 'Marketing',
   Support: 'Support',
   Client: 'Client',
+  SalesManager: 'Sales manager',
+  SupportManager: 'Support manager',
+  DeveloperManager: 'Developer manager',
+  MarketingManager: 'Marketing manager',
 };
 
 export function roleLabel(role: UserRole | null | undefined, lang: 'ar' | 'en' = 'ar'): string {

@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../../../core/services/auth.service';
 import { TOUR_STEPS, TourStep } from '../config/tour-steps.const';
+import { roleAllowed } from '../../../core/utils/role-access.util';
 
 const DONE_KEY = 'crm.tour.done';
 
@@ -17,7 +18,7 @@ export class TourService {
 
   readonly steps = computed<TourStep[]>(() => {
     const role = this.auth.currentRole();
-    return TOUR_STEPS.filter((s) => !s.roles || (!!role && s.roles.includes(role)));
+    return TOUR_STEPS.filter((s) => !s.roles || roleAllowed(role, s.roles));
   });
 
   readonly step = computed(() => this.steps()[this.index()] ?? null);

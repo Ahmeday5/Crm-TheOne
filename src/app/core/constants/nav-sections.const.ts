@@ -1,3 +1,4 @@
+import { roleAllowed } from '../utils/role-access.util';
 import { UserRole } from '../models/auth.model';
 
 /**
@@ -54,7 +55,7 @@ export function isNavGroup(entry: NavEntry): entry is NavGroup {
 export function canSeeNavItem(item: NavItem, role: UserRole | null): boolean {
   if (!role) return false;
   if (role === 'Client') return !!item.roles?.includes('Client');
-  return !item.roles || item.roles.includes(role);
+  return !item.roles || roleAllowed(role, item.roles);
 }
 
 /** Every link in the tree, groups flattened (permissions matrix, search…). */
@@ -92,12 +93,6 @@ export const NAV_SECTIONS: NavSection[] = [
             roles: ['Admin'],
           },
           {
-            labelKey: 'sidebar.items.marketingDashboard',
-            path: '/marketing-dashboard',
-            icon: 'fa-solid fa-bullhorn',
-            roles: ['Admin', 'Marketing'],
-          },
-          {
             labelKey: 'sidebar.items.salesDashboard',
             path: '/sales-dashboard',
             icon: 'fa-solid fa-chart-line',
@@ -130,17 +125,21 @@ export const NAV_SECTIONS: NavSection[] = [
         labelKey: 'sidebar.groups.marketing',
         icon: 'fa-solid fa-bullhorn',
         children: [
+          // The whole Marketing Hub — it has its own sidebar inside.
           {
-            labelKey: 'sidebar.items.leads',
-            path: '/leads/marketing-leadsCustomer',
-            icon: 'fa-solid fa-address-card',
+            labelKey: 'sidebar.items.marketingHub',
+            path: '/marketing',
+            icon: 'fa-solid fa-bullhorn',
             roles: ['Admin', 'Marketing'],
+            matchSubroutes: true,
           },
+          // Every other team files design / campaign / content requests here.
           {
-            labelKey: 'sidebar.items.campaigns',
-            path: '/marketing-campaigns',
-            icon: 'fa-solid fa-rectangle-ad',
-            roles: ['Admin', 'Marketing'],
+            labelKey: 'sidebar.items.marketingRequests',
+            path: '/marketing/requests',
+            icon: 'fa-solid fa-inbox',
+            roles: ['Sales', 'Support', 'Developer'],
+            matchSubroutes: true,
           },
           // Read-only for Marketing; Admin already sees it under Sales.
           {
@@ -197,6 +196,21 @@ export const NAV_SECTIONS: NavSection[] = [
             roles: ['Admin', 'Sales', 'Support'],
             matchSubroutes: true,
           },
+          // Live sales floor (Admin + sales manager).
+          {
+            labelKey: 'sidebar.items.salesOpsRoom',
+            path: '/sales-ops-room',
+            icon: 'fa-solid fa-tower-broadcast',
+            roles: ['Admin', 'SalesManager'],
+          },
+          // Admin + sales manager run transfers here; a rep opens the same page on their own log.
+          {
+            labelKey: 'sidebar.items.salesTransfers',
+            path: '/sales-transfers',
+            icon: 'fa-solid fa-people-arrows',
+            roles: ['Admin', 'Sales'],
+            matchSubroutes: true,
+          },
           {
             labelKey: 'sidebar.items.contractsManage',
             path: '/contracts-management',
@@ -222,12 +236,6 @@ export const NAV_SECTIONS: NavSection[] = [
             path: '/goals/leaderboard',
             icon: 'fa-solid fa-ranking-star',
             roles: ['Admin', 'Sales'],
-          },
-          {
-            labelKey: 'sidebar.items.salesAnalysis',
-            path: '/sales-analysis',
-            icon: 'fa-solid fa-chart-column',
-            roles: ['Admin', 'Marketing'],
           },
         ],
       },
@@ -446,14 +454,12 @@ export const NAV_SECTIONS: NavSection[] = [
 export const ROUTE_ROLE_MAP: Readonly<Record<string, UserRole[]>> = {
   // Dashboards — root '' (homepage) is Admin-only.
   '': ['Admin'],
-  'marketing-dashboard': ['Admin', 'Marketing'],
   'sales-dashboard': ['Admin', 'Sales'],
   'appsupport-dashboard': ['Admin', 'Support'],
   'developer-dashboard': ['Admin', 'Developer'],
 
-  // Marketing-only
-  'marketing-campaigns': ['Admin', 'Marketing'],
-  'sales-analysis': ['Admin', 'Marketing'],
+  // Marketing Hub — every staff role may file a request; each page checks its own permission.
+  marketing: ['Admin', 'Marketing', 'Sales', 'Support', 'Developer'],
   'smart-analytics': ['Admin', 'Marketing', 'Sales'],
   'sales-playbook': ['Admin', 'Sales', 'Support', 'Marketing'],
 
@@ -465,6 +471,8 @@ export const ROUTE_ROLE_MAP: Readonly<Record<string, UserRole[]>> = {
   'view-details-deal': ['Admin', 'Sales'],
   'price-offer-contract': ['Admin', 'Sales'],
   'contracts-management': ['Admin', 'Sales'],
+  'sales-transfers': ['Admin', 'Sales'],
+  'sales-ops-room': ['Admin', 'SalesManager'],
   'sale-contract': ['Admin', 'Sales'],
 
   // Support modules

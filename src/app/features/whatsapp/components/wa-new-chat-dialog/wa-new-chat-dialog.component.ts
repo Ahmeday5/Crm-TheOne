@@ -98,8 +98,11 @@ export class WaNewChatDialogComponent implements OnInit {
   protected readonly customerMissing = computed(
     () => this.mode() === 'customer' && this.attempted() && !this.value().customerId,
   );
-  /** Admins pick the number first; its templates load once it's chosen. */
-  protected readonly templatesInstanceId = computed(() => (this.session.isAdmin() ? this.value().instanceId : null));
+  /**
+   * Admin / managers pick the number first; its templates load once it's chosen.
+   * A manager's own number needs no `instanceId` (the server sends from it).
+   */
+  protected readonly templatesInstanceId = computed(() => (this.session.seesTeam() ? this.value().instanceId : null));
   protected readonly needsChannel = computed(() => this.session.isAdmin() && !this.value().instanceId);
 
   protected readonly target = computed<WaSendTarget | null>(() => {
@@ -123,9 +126,10 @@ export class WaNewChatDialogComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    if (!this.session.isAdmin()) return;
+    if (!this.session.seesTeam()) return;
     const options = this.channelOptions();
-    const preferred = this.defaultInstanceId();
+    // A manager starts from their own number; the Admin from the configured default.
+    const preferred = this.session.isTeamManager() ? this.session.ownInstanceId() : this.defaultInstanceId();
     const fallback =
       options.find((o) => o.id === preferred) ??
       options.find((o) => this.session.channel(o.id)?.isDefault) ??
@@ -149,7 +153,9 @@ export class WaNewChatDialogComponent implements OnInit {
     const choice = this.choice();
     if (!target || !choice || this.needsChannel() || this.sending()) return;
 
-    const instanceId = this.session.isAdmin() ? this.value().instanceId ?? undefined : undefined;
+    const picked = this.session.seesTeam() ? this.value().instanceId ?? undefined : undefined;
+    // From the manager's own number → omit it (the server's default for them).
+    const instanceId = picked && picked === this.session.ownInstanceId() && this.session.isTeamManager() ? undefined : picked;
     this.sending.set(true);
     this.error.set(null);
     this.form.disable({ emitEvent: false });
