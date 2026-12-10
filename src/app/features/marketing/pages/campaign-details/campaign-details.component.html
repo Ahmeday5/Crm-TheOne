@@ -1,0 +1,328 @@
+<div class="mkt-page">
+  @let c = campaign();
+  <app-page-header [title]="c?.name ?? ('marketing.common.loading' | translate)" [subtitle]="c?.channelSource ?? ''" icon="fa-solid fa-bullhorn">
+    <a class="btn btn-light" routerLink="/marketing/campaigns"><i class="fa-solid fa-arrow-right cd-back" aria-hidden="true"></i> {{ 'marketing.common.back' | translate }}</a>
+    <app-mock-ribbon area="marketingAnalytics" />
+    <app-refresh-button [loading]="loading()" (refresh)="reload()" />
+    @if (c) {
+      @if (canAddExpense()) {
+        <button type="button" class="btn btn-light" (click)="expenseOpen.set(true)"><i class="fa-solid fa-receipt" aria-hidden="true"></i> {{ 'marketing.budget.expense.new' | translate }}</button>
+      }
+      @if (canManage()) {
+        <button type="button" class="btn btn-light" (click)="editOpen.set(true)"><i class="fa-regular fa-pen-to-square" aria-hidden="true"></i> {{ 'marketing.common.edit' | translate }}</button>
+      }
+      @if (canDelete()) {
+        <button type="button" class="btn btn-light text-danger" (click)="remove()" [attr.aria-label]="'marketing.common.delete' | translate"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button>
+      }
+      @if (canLaunch()) {
+        <button type="button" class="btn btn-primary" (click)="wizardOpen.set(true)"><i class="fa-solid fa-rocket" aria-hidden="true"></i> {{ 'marketing.ads.launch' | translate }}</button>
+      }
+    }
+  </app-page-header>
+
+  @if (error(); as e) {
+    <app-load-error [message]="e" [loading]="loading()" (retry)="reload()" />
+  } @else {
+    <section class="mkt-kpis">
+      <app-mkt-kpi [label]="'marketing.common.budget' | translate" [value]="c?.budget" format="money" icon="fa-solid fa-wallet" [loading]="!c" />
+      <app-mkt-kpi [label]="'marketing.campaigns.kpi.spent' | translate" [value]="c?.spent" format="money" icon="fa-solid fa-money-bill-wave"
+                   [tone]="level() === 'Exceeded' ? 'danger' : level() === 'Warning' ? 'warning' : 'info'" [estimated]="!!c?.spentIsEstimated" [loading]="!c" />
+      <app-mkt-kpi [label]="'marketing.campaigns.leads' | translate" [value]="c?.customersCount" icon="fa-solid fa-user-plus" tone="brand" [loading]="!c"
+                   [clickable]="true" (pick)="setTab('customers')" />
+      <app-mkt-kpi [label]="'marketing.campaigns.buyers' | translate" [value]="c?.buyersCount" icon="fa-solid fa-handshake" tone="success"
+                   [sub]="(conversion() | pct) + ' ' + ('marketing.campaigns.conversion' | translate)" [loading]="!c" />
+      <app-mkt-kpi [label]="'marketing.campaigns.costPerBuyer' | translate" [value]="costPerBuyer()" format="money" icon="fa-solid fa-scale-balanced" [loading]="!c"
+                   [sub]="costPerLead() !== null ? (('marketing.campaigns.costPerLead' | translate) + ': ' + (costPerLead() | money)) : null" />
+    </section>
+
+    @if (c) {
+      <div class="mkt-card cd-progress">
+        <div class="cd-progress__row">
+          <app-mkt-status-chip enum="CampaignStatus" [value]="c.status" />
+          <span class="mkt-muted">{{ c.startDate | cairoDate: 'date' }} → {{ c.endDate | cairoDate: 'date' }}</span>
+          <span class="mkt-spacer"></span>
+          <span>
+            @if (c.status === 'Active' && c.daysRemaining > 0) { {{ 'marketing.campaigns.daysLeft' | translate: { n: c.daysRemaining } }} }
+            @else { {{ 'marketing.campaigns.daysRun' | translate: { n: c.daysElapsed } }} }
+          </span>
+        </div>
+        <app-mkt-budget-meter [spent]="c.spent" [budget]="c.budget" [level]="level()" [usagePercent]="c.spentPercentage" />
+      </div>
+    }
+
+    <div class="mkt-card">
+      <div class="mkt-tabs" role="tablist">
+        @for (t of tabs; track t) {
+          <button type="button" role="tab" class="mkt-tab" [class.is-active]="tab() === t" [attr.aria-selected]="tab() === t" (click)="setTab(t)">
+            {{ 'marketing.campaigns.tabs.' + t | translate }}
+            @if (t === 'customers' && c) { <b class="mkt-tab__count">{{ c.customersCount }}</b> }
+            @if (t === 'ads' && ads().length) { <b class="mkt-tab__count">{{ ads().length }}</b> }
+          </button>
+        }
+      </div>
+
+      @switch (tab()) {
+        @case ('overview') {
+          <div class="mkt-card__body cd-overview">
+            <section>
+              <h4 class="cd-h">{{ 'marketing.campaigns.funnel.title' | translate }}</h4>
+              @if (funnel(); as f) {
+                <ol class="cd-funnel">
+                  @for (s of f.stages; track s.key) {
+                    <li>
+                      <div class="cd-funnel__label"><span>{{ 'marketing.campaigns.funnel.' + s.key | translate }}</span><b>{{ s.count }}</b></div>
+                      <div class="cd-funnel__bar"><span [style.width.%]="(s.count / funnelMax()) * 100"></span></div>
+                      <small class="mkt-muted">{{ s.percentOfFirst | pct }}@if (s.dropOffPercent > 0) { · <span class="mkt-danger-text">−{{ s.dropOffPercent | pct }}</span> }</small>
+                    </li>
+                  }
+                </ol>
+              } @else {
+                <p class="mkt-muted">{{ 'marketing.common.loading' | translate }}</p>
+              }
+            </section>
+            <section>
+              <h4 class="cd-h">{{ 'marketing.campaigns.notBuyingReasons' | translate }}</h4>
+              @if (funnel(); as f) {
+                @if (f.notBuyers) {
+                  <ul class="cd-reasons">
+                    @for (r of f.notBuyingReasons; track r.code) {
+                      <li>
+                        <span>{{ 'marketing.enums.NotBuyingCode.' + r.code | translate }}</span>
+                        <span class="cd-reasons__bar"><span [style.width.%]="(r.count / reasonsMax()) * 100"></span></span>
+                        <b>{{ r.count }}</b>
+                      </li>
+                    }
+                  </ul>
+                } @else {
+                  <p class="mkt-muted">{{ 'marketing.campaigns.noNotBuyers' | translate }}</p>
+                }
+                <h4 class="cd-h mt-4">{{ 'marketing.campaigns.firstContact.title' | translate }}</h4>
+                <dl class="mkt-dl">
+                  <dt>{{ 'marketing.campaigns.firstContact.median' | translate }}</dt>
+                  <dd>{{ f.firstContact.medianMinutes !== null ? ('marketing.campaigns.firstContact.minutes' | translate: { n: f.firstContact.medianMinutes }) : '—' }}</dd>
+                  <dt>{{ 'marketing.campaigns.firstContact.never' | translate }}</dt>
+                  <dd [class.mkt-danger-text]="f.firstContact.neverContacted > 0">{{ f.firstContact.neverContacted }}</dd>
+                </dl>
+              }
+            </section>
+            @if (c) {
+              <section>
+                <h4 class="cd-h">{{ 'marketing.ads.targeting' | translate }}</h4>
+                <dl class="mkt-dl">
+                  <dt>{{ 'marketing.campaigns.age' | translate }}</dt>
+                  <dd>{{ c.minAge }} – {{ c.maxAge }}</dd>
+                  <dt>{{ 'marketing.campaigns.gender' | translate }}</dt>
+                  <dd>{{ 'marketing.campaigns.genders.' + c.gender | translate }}</dd>
+                  <dt>{{ 'marketing.campaigns.countries' | translate }}</dt>
+                  <dd>@for (k of c.countries; track k.countryId; let last = $last) { {{ k.countryName }}@if (!last) {، } } @empty { — }</dd>
+                  <dt>{{ 'marketing.campaigns.dailyBudget' | translate }}</dt>
+                  <dd>{{ c.dailyBudget | money }}</dd>
+                  @if (c.appUserName) {
+                    <dt>{{ 'marketing.campaigns.owner' | translate }}</dt>
+                    <dd>{{ c.appUserName }}</dd>
+                  }
+                </dl>
+                @if (c.description) { <p class="cd-desc">{{ c.description }}</p> }
+              </section>
+            }
+          </div>
+        }
+
+        @case ('customers') {
+          <div class="mkt-toolbar">
+            <label class="mkt-search">
+              <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+              <input type="search" class="form-control form-control-sm" [placeholder]="'marketing.campaigns.customersSearch' | translate" [ngModel]="cSearch()" (ngModelChange)="cSearch.set($event); refilterCustomers()" />
+            </label>
+            <div class="mkt-seg" role="group">
+              <button type="button" [class.is-active]="!cStatus()" (click)="cStatus.set(''); refilterCustomers()">{{ 'marketing.common.all' | translate }}</button>
+              @for (st of customerStatuses; track st) {
+                <button type="button" [class.is-active]="cStatus() === st" (click)="cStatus.set(st); refilterCustomers()">{{ 'marketing.enums.CustomerStatus.' + st | translate }}</button>
+              }
+            </div>
+          </div>
+          <div class="mkt-card__body mkt-card__body--flush">
+            @if (!cLoading() && !customers().length) {
+              <app-empty-state icon="fa-solid fa-users" [compact]="true" [title]="'marketing.campaigns.noCustomers' | translate" />
+            } @else {
+              <table class="table mkt-table" appResponsiveTable [class.is-loading]="cLoading()">
+                <thead>
+                  <tr>
+                    <th>{{ 'marketing.common.name' | translate }}</th>
+                    <th>{{ 'marketing.common.status' | translate }}</th>
+                    <th>{{ 'marketing.campaigns.salesPerson' | translate }}</th>
+                    <th>{{ 'marketing.common.createdAt' | translate }}</th>
+                    <th>{{ 'marketing.campaigns.firstContact.title' | translate }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (k of customers(); track k.id) {
+                    <tr>
+                      <td><div class="mkt-cell-main"><strong appClampText="1">{{ k.fullName }}</strong><small dir="ltr">{{ k.phone }}</small></div></td>
+                      <td>
+                        <app-mkt-status-chip enum="CustomerStatus" [value]="k.status" />
+                        @if (k.notBuyingReasonCode) { <small class="mkt-muted d-block">{{ 'marketing.enums.NotBuyingCode.' + k.notBuyingReasonCode | translate }}</small> }
+                      </td>
+                      <td>{{ k.salesPersonName ?? ('marketing.common.unassigned' | translate) }}</td>
+                      <td class="mkt-nowrap">{{ k.createdAt | cairoDate: 'datetime' }}</td>
+                      <td class="mkt-nowrap">
+                        @if (k.firstContactAt) { {{ k.firstContactAt | timeAgo }} }
+                        @else if (k.transferredAt) { <span class="mkt-badge" data-tone="warning">{{ 'marketing.campaigns.firstContact.notYet' | translate }}</span> }
+                        @else { — }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+              <div class="mkt-card__foot">
+                <app-pagination [pageIndex]="cPage()" [pageSize]="20" [count]="customersCount()" [showPageSize]="false" (pageChange)="onCustomersPage($event)" />
+              </div>
+            }
+          </div>
+        }
+
+        @case ('spend') {
+          <div class="mkt-card__body">
+            @if (c?.spentIsEstimated) {
+              <div class="mkt-alert mb-3" data-tone="info"><i class="fa-solid fa-calculator" aria-hidden="true"></i> <div>{{ 'marketing.campaigns.estimatedHint' | translate }}</div></div>
+            }
+            @if (canManage()) {
+              <form class="cd-spend-form" (ngSubmit)="saveSpend()">
+                <div>
+                  <label class="form-label" for="sp-date">{{ 'marketing.budget.date' | translate }}</label>
+                  <input id="sp-date" type="date" class="form-control form-control-sm" name="date" [max]="today" [class.is-invalid]="spendErr('date')" [ngModel]="sDate()" (ngModelChange)="sDate.set($event)" />
+                </div>
+                <div>
+                  <label class="form-label" for="sp-amount">{{ 'marketing.budget.amount' | translate }}</label>
+                  <input id="sp-amount" type="number" min="0" step="0.01" class="form-control form-control-sm" name="amount" [class.is-invalid]="spendErr('amount')" [ngModel]="sAmount()" (ngModelChange)="sAmount.set($event)" />
+                </div>
+                <div class="cd-spend-form__note">
+                  <label class="form-label" for="sp-note">{{ 'marketing.common.note' | translate }}</label>
+                  <input id="sp-note" class="form-control form-control-sm" name="note" maxlength="300" [ngModel]="sNote()" (ngModelChange)="sNote.set($event)" />
+                </div>
+                <button type="submit" class="btn btn-sm btn-primary" [disabled]="saving()">{{ 'marketing.campaigns.spend.record' | translate }}</button>
+              </form>
+              @if (spendErr('date') || spendErr('amount'); as e) { <div class="mkt-field-error mb-2">{{ e }}</div> }
+              <small class="mkt-muted d-block mb-3">{{ 'marketing.campaigns.spend.upsertHint' | translate }}</small>
+            }
+            @if (spend().length) {
+              <table class="table mkt-table" appResponsiveTable>
+                <thead>
+                  <tr>
+                    <th>{{ 'marketing.budget.date' | translate }}</th>
+                    <th class="num">{{ 'marketing.budget.amount' | translate }}</th>
+                    <th>{{ 'marketing.campaigns.spend.source' | translate }}</th>
+                    <th>{{ 'marketing.common.note' | translate }}</th>
+                    <th class="rt-actions">{{ 'marketing.common.actions' | translate }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (e of spend(); track e.id) {
+                    <tr>
+                      <td class="mkt-nowrap">{{ e.date | cairoDate: 'date' }}</td>
+                      <td class="num"><b>{{ e.amount | money }}</b></td>
+                      <td><span class="mkt-badge" [attr.data-tone]="e.source === 'Manual' ? null : 'info'">{{ 'marketing.enums.SpendSource.' + e.source | translate }}</span></td>
+                      <td><span appClampText="1">{{ e.note ?? '—' }}</span></td>
+                      <td class="rt-actions">
+                        @if (canManage() && e.source === 'Manual') {
+                          <button type="button" class="btn btn-sm btn-light text-danger" (click)="deleteSpend(e)" [attr.aria-label]="'marketing.common.delete' | translate"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+                <tfoot><tr><th>{{ 'marketing.campaigns.spend.total' | translate }}</th><th class="num">{{ spendTotal() | money }}</th><th colspan="3"></th></tr></tfoot>
+              </table>
+            } @else {
+              <app-empty-state icon="fa-solid fa-money-bill-wave" [compact]="true" [title]="'marketing.campaigns.spend.empty' | translate" [message]="'marketing.campaigns.spend.emptyMessage' | translate" />
+            }
+          </div>
+        }
+
+        @case ('ads') {
+          <div class="mkt-card__body">
+            @if (ads().length) {
+              @let t = adsTotals();
+              <div class="cd-ads-totals">
+                <div><small>{{ 'marketing.ads.results.spend' | translate }}</small><b>{{ t.spend | money }}</b></div>
+                <div><small>{{ 'marketing.ads.results.impressions' | translate }}</small><b>{{ t.impressions }}</b></div>
+                <div><small>{{ 'marketing.ads.results.clicks' | translate }}</small><b>{{ t.clicks }}</b></div>
+                <div><small>{{ 'marketing.ads.results.leads' | translate }}</small><b>{{ t.leads }}</b></div>
+              </div>
+              <table class="table mkt-table" appResponsiveTable>
+                <thead>
+                  <tr>
+                    <th>{{ 'marketing.ads.account' | translate }}</th>
+                    <th>{{ 'marketing.common.status' | translate }}</th>
+                    <th class="num">{{ 'marketing.common.budget' | translate }}</th>
+                    <th class="num">{{ 'marketing.ads.results.spend' | translate }}</th>
+                    <th class="num">{{ 'marketing.ads.results.clicks' | translate }}</th>
+                    <th class="num">{{ 'marketing.ads.results.leads' | translate }}</th>
+                    <th class="rt-actions">{{ 'marketing.common.actions' | translate }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (ad of ads(); track ad.id) {
+                    <tr [class.is-busy]="adBusy() === ad.id">
+                      <td>
+                        <div class="mkt-cell-main">
+                          <strong>{{ ad.adAccountName }}</strong>
+                          <small>{{ 'marketing.enums.IntegrationProvider.' + ad.provider | translate }} · {{ 'marketing.enums.AdObjective.' + ad.objective | translate }}</small>
+                          @if (ad.errorMessage) { <small class="mkt-danger-text">{{ ad.errorMessage }}</small> }
+                        </div>
+                      </td>
+                      <td>
+                        <app-mkt-status-chip enum="AdStatus" [value]="ad.status" />
+                        @if (ad.results.lastSyncedAt) { <small class="mkt-muted d-block">{{ ad.results.lastSyncedAt | timeAgo }}</small> }
+                      </td>
+                      <td class="num">{{ ad.budget | money }}</td>
+                      <td class="num">{{ ad.results.spend | money }}</td>
+                      <td class="num">{{ ad.results.clicks }} <small class="mkt-muted d-block">CTR {{ ad.results.ctr | pct }}</small></td>
+                      <td class="num">{{ ad.results.leads }}@if (ad.results.costPerLead !== null) { <small class="mkt-muted d-block">{{ ad.results.costPerLead | money }}</small> }</td>
+                      <td class="rt-actions">
+                        <div class="btn-row">
+                          @if (canLaunch() && ad.status === 'Paused') {
+                            <button type="button" class="btn btn-sm btn-success" (click)="adAction(ad, 'resume')"><i class="fa-solid fa-play" aria-hidden="true"></i> {{ 'marketing.ads.resume' | translate }}</button>
+                          }
+                          @if (canLaunch() && ad.status === 'Active') {
+                            <button type="button" class="btn btn-sm btn-outline-warning" (click)="adAction(ad, 'pause')"><i class="fa-solid fa-pause" aria-hidden="true"></i> {{ 'marketing.ads.pause' | translate }}</button>
+                          }
+                          <button type="button" class="btn btn-sm btn-light" (click)="adAction(ad, 'sync')" [attr.aria-label]="'marketing.ads.sync' | translate"><i class="fa-solid fa-rotate" aria-hidden="true"></i></button>
+                          @if (ad.managerUrl) {
+                            <a class="btn btn-sm btn-light" [href]="ad.managerUrl" target="_blank" rel="noopener" [attr.aria-label]="'marketing.ads.openManager' | translate"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
+                          }
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+              <h4 class="cd-h mt-4">{{ 'marketing.ads.launches' | translate }}</h4>
+              <ul class="cd-launches">
+                @for (l of launches(); track l.id) {
+                  <li>
+                    <strong>{{ l.creative.headline || ('marketing.enums.AdObjective.' + l.objective | translate) }}</strong>
+                    <span class="mkt-muted">{{ l.createdBy?.fullName }} · {{ l.createdAt | timeAgo }} · {{ 'marketing.ads.adsCount' | translate: { n: l.ads.length } }}</span>
+                    <p class="m-0" appClampText="2">{{ l.creative.primaryText }}</p>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <app-empty-state icon="fa-solid fa-rocket" [title]="'marketing.ads.emptyTitle' | translate" [message]="'marketing.ads.emptyMessage' | translate" [hasActions]="canLaunch()">
+                @if (canLaunch()) { <button type="button" class="btn btn-primary" (click)="wizardOpen.set(true)">{{ 'marketing.ads.launch' | translate }}</button> }
+              </app-empty-state>
+            }
+          </div>
+        }
+      }
+    </div>
+  }
+</div>
+
+@if (campaign(); as c) {
+  <app-mkt-ad-launch-wizard [open]="wizardOpen()" [campaign]="c" (launched)="onLaunched()" (closed)="wizardOpen.set(false)" />
+  <app-mkt-expense-form-dialog [open]="expenseOpen()" [campaign]="c.id" (saved)="onExpenseSaved()" (closed)="expenseOpen.set(false)" />
+  @if (editOpen()) {
+    <app-campaign-form-dialog [campaign]="asCampaign(c)" (updated)="onEdited()" (created)="onEdited()" (cancel)="editOpen.set(false)" />
+  }
+}

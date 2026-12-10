@@ -17,7 +17,15 @@ import {
   distinctUntilChanged,
   takeUntil,
 } from 'rxjs';
-import { TRANSLATIONS, resolveKey } from '../../../../core/i18n';
+import { TRANSLATIONS, TranslationParams, interpolate, resolveKey } from '../../../../core/i18n';
+import { DialogService } from '../../../../core/services/dialog.service';
+import { ToastService } from '../../../../core/services/toast.service';
+import { SalesTransfersService } from '../../../sales-transfers/data/sales-transfers.service';
+import { TransfersOutBannerComponent } from '../../../sales-transfers/components/transfers-out-banner/transfers-out-banner.component';
+import { TransferredBadgeComponent } from '../../../sales-transfers/components/transferred-badge/transferred-badge.component';
+import { TransferResultDialogComponent } from '../../../sales-transfers/components/transfer-result-dialog/transfer-result-dialog.component';
+import { ReturnInput, TransferResult } from '../../../sales-transfers/models/sales-transfers.models';
+import { transferFailureOf } from '../../../sales-transfers/utils/transfer.util';
 import { AuthService } from '../../../../core/services/auth.service';
 import { LanguageService } from '../../../../core/services/language.service';
 import { ExportColumn } from '../../../../core/services/table-export.service';
@@ -43,6 +51,7 @@ import {
   CustomerDateFilter,
   CustomerListItem,
   CustomerListQuery,
+  CustomerOwnership,
   CustomerNoteResponse,
   CustomerStatus,
   EGYPT_COUNTRY_ID,
@@ -181,6 +190,9 @@ interface JourneyStep {
     DateRangeChipComponent,
     CreatedAtComponent,
     TableSkeletonComponent,
+    TransferredBadgeComponent,
+    TransfersOutBannerComponent,
+    TransferResultDialogComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sales-leads.component.html',
@@ -201,6 +213,9 @@ export class SalesLeadsComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly locations = inject(LocationLookupsService);
+  private readonly transfers = inject(SalesTransfersService);
+  private readonly dialog = inject(DialogService);
+  private readonly toast = inject(ToastService);
 
   // ─────────── search / filter ───────────
   searchTerm = '';
@@ -229,6 +244,19 @@ export class SalesLeadsComponent implements OnInit, OnDestroy {
   /** Sales-rep filter, sent to the server: `SalesPersonId`, or `Unassigned=true` for `UNASSIGNED_SALES`. */
   readonly selectedSalesPersonId = signal<string | null>(null);
   readonly salesTeam = signal<SalesPerson[]>([]);
+
+  // ─────────── sales transfers ───────────
+  /** "الكل / الأساسيين / المحوَّلين" — `Ownership` on the sales list (buyers are never transferred). */
+  readonly showOwnership = !this.isBuyers;
+  readonly ownership = signal<CustomerOwnership | null>(null);
+  readonly ownershipTabs: ReadonlyArray<{ value: CustomerOwnership | null; key: string; icon: string }> = [
+    { value: null, key: 'salesTransfers.leads.all', icon: 'fa-solid fa-layer-group' },
+    { value: 'Own', key: 'salesTransfers.leads.own', icon: 'fa-solid fa-user-check' },
+    { value: 'Transferred', key: 'salesTransfers.leads.transferred', icon: 'fa-solid fa-people-arrows' },
+  ];
+  /** Manager filter — customers whose original rep is X, wherever they sit now. */
+  readonly originalSalesPersonId = signal<string | null>(null);
+  readonly transferResult = signal<TransferResult | null>(null);
   readonly unassignedSales = UNASSIGNED_SALES;
   /** Every row matching the server filters + the rep, while a rep is selected. */
   /** Drops answers of superseded loads (fast filter switching). */
@@ -248,6 +276,8 @@ export class SalesLeadsComponent implements OnInit, OnDestroy {
       this.selectedCountryId() !== null ||
       this.selectedGovernorateId() !== null ||
       this.selectedSalesPersonId() !== null ||
+      this.ownership() !== null ||
+      this.originalSalesPersonId() !== null ||
       isDateRangeActive(this.dateFilter()),
   );
 
@@ -274,12 +304,12 @@ export class SalesLeadsComponent implements OnInit, OnDestroy {
   readonly activitiesDialog = signal<CustomerListItem | null>(null);
   readonly noteDialog = signal<CustomerListItem | null>(null);
 
-  /** True when the current user is an Admin — drives subtitle/empty copy. */
-  readonly isAdmin = computed(() => this.auth.currentRole() === 'Admin');
+  /** Admin or the sales manager — whole-team copy + the sales-rep filter. */
+  readonly isAdmin = computed(() => this.auth.seesAllOf('Sales'));
   /** Admin + Sales work the deal (status, follow-ups, contracts); Support reads + notes. */
   readonly isSalesSide = computed(() => {
-    const role = this.auth.currentRole();
-    return role === 'Admin' || role === 'Sales';
+    const dept = this.auth.department();
+    return dept === 'Admin' || dept === 'Sales';
   });
 
   private readonly audience = computed<Audience>(() => (this.isAdmin() ? 'admin' : 'own'));
@@ -358,6 +388,9 @@ export class SalesLeadsComponent implements OnInit, OnDestroy {
     this.applyLinkFilters();
     this.loadFilters();
     this.reload();
+
+    // A transfer / return anywhere in the app changes who holds what.
+    this.transfers.changed$.pipe(takeUntil(this.destroy$)).subscribe(() => this.reload(true));
   }
 
   /** Deep links (e.g. from the customer map): `?countryId=20&governorateId=1&from=…&to=…`. */
@@ -411,6 +444,8 @@ export class SalesLeadsComponent implements OnInit, OnDestroy {
       GovernorateId: this.governorateFilterApplies() ? this.selectedGovernorateId() ?? undefined : undefined,
       ...toDateRangeParams(this.dateFilter()),
       ...salesPersonQuery(this.selectedSalesPersonId()),
+      Ownership: this.showOwnership ? this.ownership() ?? undefined : undefined,
+      OriginalSalesPersonId: this.isAdmin() ? this.originalSalesPersonId() ?? undefined : undefined,
     };
   }
 
@@ -477,6 +512,68 @@ export class SalesLeadsComponent implements OnInit, OnDestroy {
     this.selectedSalesPersonId.set(id || null);
     this.pageIndex.set(1);
     this.reload();
+  }
+
+  setOwnership(value: CustomerOwnership | null): void {
+    if (this.ownership() === value) return;
+    this.ownership.set(value);
+    this.pageIndex.set(1);
+    this.reload();
+  }
+
+  onOriginalSalesPersonChange(id: string): void {
+    this.originalSalesPersonId.set(id || null);
+    this.pageIndex.set(1);
+    this.reload();
+  }
+
+  /** Name of the rep picked in the "original owner" filter (for the return button). */
+  readonly originalSalesPersonName = computed(() => {
+    const id = this.originalSalesPersonId();
+    const rep = id ? this.salesTeam().find((sp) => sp.userId === id) : null;
+    return rep?.fullName || rep?.email || '';
+  });
+
+  /** "رجّعهم" — every customer of the picked rep that colleagues hold goes back to them. */
+  returnToOriginal(): void {
+    const ownerUserId = this.originalSalesPersonId();
+    if (!ownerUserId) return;
+    void this.runReturn(
+      { customerIds: null, holderUserId: null, ownerUserId, note: null },
+      this.t('salesTransfers.leads.confirmReturnOwner', { name: this.originalSalesPersonName() }),
+    );
+  }
+
+  /** One transferred row back to its original rep. */
+  returnOne(row: CustomerListItem): void {
+    void this.runReturn(
+      { customerIds: [row.id], holderUserId: null, ownerUserId: null, note: null },
+      this.t('salesTransfers.return.confirmIds', { n: 1 }),
+    );
+  }
+
+  private async runReturn(input: ReturnInput, message: string): Promise<void> {
+    const ok = await this.dialog.confirm({
+      title: this.t('salesTransfers.return.confirmTitle'),
+      message,
+      confirmText: this.t('salesTransfers.return.cta'),
+      cancelText: this.t('common.cancel'),
+      type: 'warning',
+    });
+    if (!ok) return;
+    this.transfers.returnCustomers(input).subscribe({
+      next: (result) => this.transferResult.set(result),
+      error: (err) => {
+        const f = transferFailureOf(err);
+        if (f.reason === 'no_eligible_customers') this.transferResult.set({ moved: 0, batches: [], skipped: f.skipped });
+        else this.toast.error(f.message || this.t('salesTransfers.errors.generic'));
+      },
+    });
+  }
+
+  openTransferBatch(id: number): void {
+    this.transferResult.set(null);
+    this.router.navigate(['/sales-transfers', 'history', id]);
   }
 
   /** Date-added range changed (picker, preset or chip): back to page 1. */
@@ -829,7 +926,7 @@ export class SalesLeadsComponent implements OnInit, OnDestroy {
     return fetchAllPages((pageIndex, pageSize) => this.fetchPage(this.listQuery(pageIndex, pageSize)));
   };
 
-  private t(key: string): string {
-    return resolveKey(TRANSLATIONS[this.language.lang()], key);
+  private t(key: string, params?: TranslationParams): string {
+    return interpolate(resolveKey(TRANSLATIONS[this.language.lang()], key), params);
   }
 }

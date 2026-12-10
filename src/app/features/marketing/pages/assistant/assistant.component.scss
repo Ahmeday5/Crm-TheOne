@@ -1,0 +1,183 @@
+:host { display: block; }
+
+.as-note { margin-bottom: 1rem; }
+
+.as-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 1rem;
+  align-items: start;
+
+  @media (max-width: 991.98px) { grid-template-columns: minmax(0, 1fr); }
+}
+
+.as-kinds {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.35rem;
+  padding: 0.6rem;
+  border-bottom: 1px solid var(--border);
+
+  @media (max-width: 575.98px) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.as-kind {
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+  padding: 0.55rem 0.25rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-600);
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+
+  i { font-size: 1.1rem; }
+  &:hover { background: var(--surface-2); }
+  &:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 2px; }
+
+  &.is-active {
+    border-color: var(--brand-500);
+    background: var(--brand-soft);
+    color: var(--brand-700);
+  }
+}
+
+.as-fields {
+  display: grid;
+  gap: 0.9rem;
+
+  .form-label { font-size: var(--fs-sm); font-weight: var(--fw-600); margin-bottom: 0.3rem; }
+}
+
+.as-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.9rem;
+}
+
+.as-platforms { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+
+.as-platform {
+  display: inline-grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+
+  &:hover { opacity: 0.85; }
+  &.is-active { opacity: 1; border-color: var(--brand-500); transform: translateY(-1px); }
+  &:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 2px; }
+}
+
+.as-go { justify-self: stretch; padding-block: 0.6rem; }
+
+.as-results {
+  display: grid;
+  gap: 0.75rem;
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+
+    h2 { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-700); i { color: var(--brand-500); } }
+  }
+}
+
+.as-variants {
+  display: grid;
+  gap: 0.75rem;
+  transition: opacity 0.2s ease;
+
+  &.is-loading { opacity: 0.55; }
+}
+
+.as-variant {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  animation: as-in 0.3s ease both;
+
+  &:nth-child(2) { animation-delay: 0.06s; }
+  &:nth-child(3) { animation-delay: 0.12s; }
+
+  &__n { font-size: var(--fs-xs); font-weight: var(--fw-700); color: var(--brand-600); }
+
+  &__text {
+    white-space: pre-wrap;
+    line-height: 1.85;
+    color: var(--text-1);
+    overflow-wrap: anywhere;
+  }
+}
+
+.as-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+
+  span {
+    padding: 0.1rem 0.55rem;
+    border-radius: var(--radius-pill);
+    background: var(--brand-soft);
+    color: var(--brand-700);
+    font-size: var(--fs-sm);
+  }
+}
+
+.as-history {
+  display: grid;
+  gap: 0.35rem;
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.45rem 0.65rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface-1);
+    color: var(--text-2);
+    text-align: start;
+    cursor: pointer;
+
+    span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    i { color: var(--text-3); }
+    &:hover { background: var(--surface-2); color: var(--text-1); }
+  }
+}
+
+.as-skeleton {
+  display: grid;
+  gap: 0.6rem;
+  padding: 1rem;
+
+  span {
+    height: 1rem;
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    animation: as-pulse 1.2s ease-in-out infinite;
+
+    &:nth-child(2) { width: 85%; }
+    &:nth-child(3) { width: 60%; }
+  }
+}
+
+@keyframes as-in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+@keyframes as-pulse {
+  50% { opacity: 0.5; }
+}

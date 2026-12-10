@@ -1,0 +1,49 @@
+<div class="att" [class.is-compact]="compact()">
+  @if (items().length) {
+    <ul class="att__list">
+      @for (a of items(); track a.id) {
+        <li class="att__item">
+          @if (a.kind === 'Image' && (a.thumbnailUrl || a.url); as src) {
+            <img class="att__thumb" [src]="(a.thumbnailUrl || a.url) | assetUrl" [alt]="a.fileName" loading="lazy" />
+          } @else {
+            <span class="att__icon"><i [class]="icon(a)" aria-hidden="true"></i></span>
+          }
+          <a class="att__name" [href]="a.url | assetUrl" target="_blank" rel="noopener" [title]="a.fileName">{{ a.fileName }}</a>
+          <small class="att__size">{{ formatBytes(a.sizeBytes) }}</small>
+          @if (!readonly()) {
+            <button type="button" class="att__remove" (click)="remove(a)" [attr.aria-label]="'marketing.common.remove' | translate">
+              <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  } @else if (readonly()) {
+    <p class="att__empty">{{ 'marketing.common.noAttachments' | translate }}</p>
+  }
+
+  @for (u of uploading(); track u.key) {
+    <div class="att__up" [class.is-error]="!!u.error">
+      <i class="fa-solid" [class.fa-circle-notch]="!u.error" [class.fa-spin]="!u.error" [class.fa-triangle-exclamation]="!!u.error" aria-hidden="true"></i>
+      <span class="att__up-name">{{ u.name }}</span>
+      @if (u.error) {
+        <small>{{ u.error }}</small>
+        <button type="button" class="att__remove" (click)="dismiss(u.key)" [attr.aria-label]="'marketing.common.close' | translate">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      } @else {
+        <span class="att__bar"><span [style.width.%]="u.percent"></span></span>
+      }
+    </div>
+  }
+
+  @if (!readonly() && items().length < max()) {
+    <label class="att__drop" [class.is-over]="dragOver()"
+           (dragover)="$event.preventDefault(); dragOver.set(true)" (dragleave)="dragOver.set(false)" (drop)="onDrop($event)">
+      <input #file type="file" multiple [accept]="accept()" (change)="onPick(file)" />
+      <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
+      <span>{{ 'marketing.common.upload.drop' | translate }}</span>
+      @if (!compact()) { <small>{{ 'marketing.common.upload.hint' | translate }}</small> }
+    </label>
+  }
+</div>

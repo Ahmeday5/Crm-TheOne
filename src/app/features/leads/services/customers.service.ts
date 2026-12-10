@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, Subject, tap } from 'rxjs';
+import { Observable, Subject, map, tap } from 'rxjs';
 import { API_ENDPOINTS } from '../../../core/constants/api-endpoints.const';
 import { CACHE_TTL } from '../../../core/constants/cache-policy.const';
 import {
@@ -150,6 +150,18 @@ export class CustomersService {
     return this.api.get<CustomerDetails>(API_ENDPOINTS.customers.byId(id), {
       context: withSkipLoader(withCache({ ttlMs: CACHE_TTL.SHORT })),
     });
+  }
+
+  /**
+   * Every note on the customer with its writer's name — after a sales transfer
+   * a customer can carry notes from several reps.
+   */
+  notes(customerId: number): Observable<CustomerNoteResponse[]> {
+    return this.api
+      .get<CustomerNoteResponse[] | { data?: CustomerNoteResponse[] | null } | null>(API_ENDPOINTS.customerNotes.list(customerId), {
+        context: withSkipLoader(withInlineHandling()),
+      })
+      .pipe(map((res) => (Array.isArray(res) ? res : res?.data ?? [])));
   }
 
   statuses(): Observable<CustomerStatus[]> {

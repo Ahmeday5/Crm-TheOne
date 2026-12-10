@@ -1,0 +1,61 @@
+import { TranslationDict } from '../../i18n.types';
+
+/** `marketing.budget.*` */
+const budget: TranslationDict = {
+  title: 'Budget & expenses',
+  subtitle: 'The month’s budget against approved spend — by category and by campaign — and the expenses ledger with approvals',
+  notSet: 'No budget set for {month} yet — figures are computed against zero.',
+  ofBudget: 'of budget',
+  byCategory: 'By category',
+  byCampaign: 'Spend by campaign',
+  noCampaignSpend: 'No approved expenses linked to campaigns this month',
+  year: '{year}',
+  searchPlaceholder: 'Search title or vendor…',
+  allCategories: 'All categories',
+  export: 'Export Excel',
+  emptyTitle: 'No expenses',
+  emptyMessage: 'Record the first expense of this month',
+  amount: 'Amount',
+  amountPositive: 'The amount must be greater than zero',
+  date: 'Date',
+  vendor: 'Vendor',
+  campaign: 'Campaign',
+  receipt: 'Receipt',
+  createdBy: 'Recorded by',
+  kpi: {
+    total: 'Month budget',
+    spent: 'Approved spend',
+    overBy: 'Over budget by',
+    pending: 'Awaiting approval',
+    pendingCount: '{n} expenses',
+  },
+  alert: {
+    month: 'The month’s budget reached {percent}',
+    category: '{category} reached {percent}',
+  },
+  setup: {
+    button: 'Set budget',
+    title: 'Budget — {month}',
+    total: 'Total',
+    split: 'Split by category (optional)',
+    unallocated: 'Unallocated',
+    exceeds: 'Category budgets exceed the total',
+    copyPrevious: 'Copy last month',
+    saved: 'Budget saved',
+    copied: 'Last month’s budget copied',
+  },
+  expense: {
+    new: 'New expense',
+    newTitle: 'New expense',
+    editTitle: 'Edit expense',
+    created: 'Expense recorded — awaiting approval',
+    approve: 'Approve',
+    approved: 'Expense approved',
+    reject: 'Reject expense',
+    rejectReason: 'Reason',
+    rejected: 'Expense rejected',
+    adsHint: 'Once approved it counts toward the campaign’s spend.',
+  },
+};
+
+export default budget;

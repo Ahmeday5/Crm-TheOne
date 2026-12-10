@@ -86,6 +86,15 @@ const dashboard: TranslationFile<'dashboard'> = {
       endCol: 'تاريخ الانتهاء',
       teamCol: 'الفريق',
       members: 'عضو',
+      viewAll: 'عرض الكل',
+      hero: {
+        morning: 'صباح الخير، {{name}}',
+        afternoon: 'نهارك سعيد، {{name}}',
+        evening: 'مساء الخير، {{name}}',
+        morningPlain: 'صباح الخير',
+        afternoonPlain: 'نهارك سعيد',
+        eveningPlain: 'مساء الخير',
+      },
     },
 
     leadStatuses: {

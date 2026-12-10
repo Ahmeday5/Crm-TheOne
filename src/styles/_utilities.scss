@@ -212,3 +212,9 @@ body.app-modal-open { overflow: hidden; }
   transform: translateY(6px);
   transition: opacity 0.14s ease, transform 0.14s ease;
 }
+
+/*
+ * `.rtl-flip` — a directional icon drawn for the Arabic (RTL) layout; it is
+ * mirrored in LTR so "back" / "from → to" arrows always point the right way.
+ */
+[dir="ltr"] .rtl-flip { transform: scaleX(-1); }

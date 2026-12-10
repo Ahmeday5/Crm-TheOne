@@ -1,0 +1,11 @@
+:host { display: block; }
+
+.is-loading { opacity: 0.6; transition: opacity 0.2s ease; }
+tr.is-busy { opacity: 0.5; pointer-events: none; }
+
+.cp-sort { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--text-3); }
+.cp-spend-col { min-width: 13rem; }
+.cp-spend {
+  display: flex; flex-direction: column; gap: 0.3rem;
+  &__nums { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; font-size: 0.85rem; }
+}

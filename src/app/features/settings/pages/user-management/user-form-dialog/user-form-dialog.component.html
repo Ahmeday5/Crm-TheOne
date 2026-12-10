@@ -49,14 +49,35 @@
           <select class="form-select"
                   formControlName="role"
                   [class.is-invalid]="isInvalid(form.controls.role)">
-            @for (r of roles(); track r) {
-              <option [value]="r">{{ r }}</option>
+            @for (r of staffRoles(); track r) {
+              <option [value]="r">{{ roleLabelFor(r) }}</option>
+            }
+            @if (managerRoles().length) {
+              <optgroup [label]="'settings.users.addDialog.managersGroup' | translate">
+                @for (r of managerRoles(); track r) {
+                  <option [value]="r">{{ roleLabelFor(r) }}</option>
+                }
+              </optgroup>
             }
           </select>
           <app-form-error
             [control]="form.controls.role"
             [label]="'settings.users.addDialog.role' | translate" />
         </div>
+
+        @if (showTitle()) {
+          <div class="col-md-6 title-field">
+            <label class="form-label fw-600">
+              <i class="fa-solid fa-id-badge text-primary me-1" aria-hidden="true"></i>{{ 'settings.users.addDialog.marketingTitle' | translate }}
+            </label>
+            <select class="form-select" formControlName="marketingTitle">
+              @for (t of marketingTitles; track t) {
+                <option [value]="t">{{ titleLabel(t) }}</option>
+              }
+            </select>
+            <small class="text-muted">{{ 'settings.users.addDialog.marketingTitleHint' | translate }}</small>
+          </div>
+        }
 
         <div class="col-md-6">
           <label class="form-label fw-600">{{ 'settings.users.addDialog.address' | translate }}</label>

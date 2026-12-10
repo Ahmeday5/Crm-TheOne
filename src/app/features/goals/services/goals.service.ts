@@ -90,7 +90,7 @@ export class GoalsService {
   statusCounts(query?: GoalListQuery, force = false): Observable<GoalStatusCounts> {
     const { Status: _ignored, ...rest } = query ?? {};
     if (isMocked('goalsV2')) {
-      const url = this.isAdmin() ? API_ENDPOINTS.goals.list : API_ENDPOINTS.goals.my;
+      const url = this.seesTeam() ? API_ENDPOINTS.goals.list : API_ENDPOINTS.goals.my;
       return this.rawList(url, v1ListQuery(rest), force).pipe(map((goals) => countV2Statuses(goals, rest)));
     }
     return this.api.get<GoalStatusCounts>(API_ENDPOINTS.goals.statusCounts, {
@@ -120,8 +120,9 @@ export class GoalsService {
     return silent ? withInlineHandling(ctx) : ctx;
   }
 
-  private isAdmin(): boolean {
-    return this.auth.currentRole() === 'Admin';
+  /** Admin or the sales manager — read the team-wide endpoints. */
+  private seesTeam(): boolean {
+    return this.auth.seesAllOf('Sales');
   }
 
   /** GET /Goals/{id} — full goal including `progressEntries` (never cached: it's an audit trail). */
@@ -218,7 +219,7 @@ export class GoalsService {
    */
   leaderboard(query?: GoalLeaderboardQuery, force = false, silent = false): Observable<GoalLeaderboardEntry[]> {
     if (isMocked('goalsV2')) {
-      const admin = this.isAdmin();
+      const admin = this.seesTeam();
       const url = admin ? API_ENDPOINTS.goals.list : API_ENDPOINTS.goals.my;
       return this.rawList(url, undefined, force, silent).pipe(map((goals) => buildV2Leaderboard(goals, query, admin)));
     }
@@ -240,7 +241,7 @@ export class GoalsService {
    */
   monthLeaders(year: number, month: number, force = false): Observable<GoalLeaderboardEntry[]> {
     let rows$: Observable<GoalLeaderboardEntry[]>;
-    if (isMocked('goalsV2') && !this.isAdmin()) {
+    if (isMocked('goalsV2') && !this.seesTeam()) {
       const window = goalWindowBounds(year, month)!;
       rows$ = this.api
         .get<LeaderboardPayload>(API_ENDPOINTS.goals.leaderboard, {

@@ -1,5 +1,5 @@
-<app-page-header [title]="(isAdmin() ? 'discounts.page.title' : 'discounts.page.titleMine') | translate"
-                 [subtitle]="(isAdmin() ? 'discounts.page.subtitle' : 'discounts.page.subtitleMine') | translate"
+<app-page-header [title]="(seesTeam() ? 'discounts.page.title' : 'discounts.page.titleMine') | translate"
+                 [subtitle]="(seesTeam() ? 'discounts.page.subtitle' : 'discounts.page.subtitleMine') | translate"
                  icon="fa-solid fa-percent">
   <div class="btn-row">
     @if (isAdmin()) {
@@ -13,7 +13,7 @@
 
 <div class="alert alert-info d-flex gap-2 align-items-start dap-info" role="note">
   <i class="fa-solid fa-circle-info mt-1" aria-hidden="true"></i>
-  <span>{{ (isAdmin() ? 'discounts.page.info' : 'discounts.page.infoMine') | translate: { threshold: threshold() } }}</span>
+  <span>{{ (seesTeam() ? 'discounts.page.info' : 'discounts.page.infoMine') | translate: { threshold: threshold() } }}</span>
 </div>
 
 <!-- Selected request (`/discount-approvals/:id`) -->

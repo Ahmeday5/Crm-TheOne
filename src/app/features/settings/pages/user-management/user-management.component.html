@@ -170,7 +170,10 @@
                   </td>
                   <td>
                     @if (u.role) {
-                      <span class="badge bg-primary-subtle text-primary">{{ roleLabelFor(u.role) }}</span>
+                      <span class="badge bg-primary-subtle text-primary" [class.role-badge--manager]="isManager(u.role)">
+                        @if (isManager(u.role)) { <i class="fa-solid fa-user-tie me-1" aria-hidden="true"></i> }
+                        {{ roleLabelFor(u.role) }}
+                      </span>
                     } @else {
                       <span class="text-muted">—</span>
                     }

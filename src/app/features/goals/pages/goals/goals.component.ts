@@ -114,10 +114,19 @@ export class GoalsComponent implements OnInit, OnDestroy {
   private readonly destroy$ = new Subject<void>();
   private readonly searchSubject = new Subject<string>();
 
-  readonly isAdmin = computed(() => this.auth.currentRole() === 'Admin');
+  /** Creating / editing goals themselves stays Admin-only. */
+  readonly isAdmin = computed(() => this.auth.isAdmin());
+  /** Admin or the sales manager: the whole team's goals, leaderboard and progress-entry edits. */
+  readonly seesTeam = computed(() => this.auth.seesAllOf('Sales'));
   /** Voice + scope for commission figures: an employee sees "your commission" / their own share. */
-  readonly commissionViewer = computed<'self' | 'manager'>(() => (this.isAdmin() ? 'manager' : 'self'));
+  readonly commissionViewer = computed<'self' | 'manager'>(() => (this.seesTeam() ? 'manager' : 'self'));
   readonly currentUserId = computed(() => this.auth.currentUser()?.userId ?? null);
+
+  /** The progress CTA: an employee on any goal they see, a manager on their own goals only. */
+  canLogProgress(goal: Goal): boolean {
+    if (this.isAdmin()) return false;
+    return !this.seesTeam() || goal.assignedToId === this.currentUserId();
+  }
 
   // ── list state ──
   readonly goals = signal<Goal[]>([]);
@@ -241,7 +250,7 @@ export class GoalsComponent implements OnInit, OnDestroy {
     this.loadCounts({ ...query }, force);
     query.Status = STATUS_PARAM[this.filterStatus()];
 
-    const req$ = this.isAdmin()
+    const req$ = this.seesTeam()
       ? this.goalsService.getAll(query, force)
       : this.goalsService.getMy(query, force);
 

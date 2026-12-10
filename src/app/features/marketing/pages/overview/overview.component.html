@@ -1,0 +1,195 @@
+<div class="mkt-page">
+  <app-page-header [title]="'marketing.overview.title' | translate" [subtitle]="'marketing.overview.subtitle' | translate" icon="fa-solid fa-bullhorn">
+    <app-mock-ribbon area="marketingAnalytics" />
+    <app-mkt-period-picker [value]="window()" (valueChange)="setWindow($event)" />
+    <app-refresh-button [loading]="loading()" (refresh)="reload()" />
+  </app-page-header>
+
+  @if (error(); as e) {
+    <app-load-error [message]="e" [loading]="loading()" (retry)="reload()" />
+  } @else {
+    @let d = data();
+    @let k = d?.kpis;
+    <section class="mkt-kpis">
+      <app-mkt-kpi [label]="'marketing.overview.leads' | translate" [value]="k?.leads?.value" [changePercent]="k?.leads?.changePercent" icon="fa-solid fa-user-plus" tone="brand" [loading]="!d"
+                   [clickable]="true" routerLink="/marketing/leads" [queryParams]="leadsQuery()" />
+      <app-mkt-kpi [label]="'marketing.overview.transferred' | translate" [value]="k?.transferredToSales?.value" [changePercent]="k?.transferredToSales?.changePercent" icon="fa-solid fa-share-from-square" tone="info" [loading]="!d" />
+      <app-mkt-kpi [label]="'marketing.overview.buyers' | translate" [value]="k?.buyers?.value" [changePercent]="k?.buyers?.changePercent" icon="fa-solid fa-handshake" tone="success" [loading]="!d"
+                   [sub]="k ? ((k.conversionRate.value | pct) + ' ' + ('marketing.overview.conversion' | translate)) : null" />
+      @if (canCampaigns()) {
+        <app-mkt-kpi [label]="'marketing.overview.spend' | translate" [value]="k?.campaignSpend?.value" [changePercent]="k?.campaignSpend?.changePercent" [inverse]="true" format="money" icon="fa-solid fa-money-bill-wave" tone="warning"
+                     [estimated]="!!d?.spendIsEstimated" [loading]="!d"
+                     [sub]="d ? (('marketing.overview.activeCampaigns' | translate: { count: d.activeCampaigns })) : null" />
+        <app-mkt-kpi [label]="'marketing.overview.costPerLead' | translate" [value]="k?.costPerLead?.value" [changePercent]="k?.costPerLead?.changePercent" [inverse]="true" format="money" icon="fa-solid fa-tag" tone="muted" [loading]="!d" />
+        <app-mkt-kpi [label]="'marketing.overview.costPerBuyer' | translate" [value]="k?.costPerBuyer?.value" [changePercent]="k?.costPerBuyer?.changePercent" [inverse]="true" format="money" icon="fa-solid fa-scale-balanced" tone="muted" [loading]="!d" />
+      }
+    </section>
+
+    <div class="ov-grid">
+      <!-- trend -->
+      <section class="mkt-card ov-trend">
+        <header class="mkt-card__head">
+          <h2 class="mkt-card__title"><i class="fa-solid fa-chart-column" aria-hidden="true"></i> {{ 'marketing.overview.trendTitle' | translate }}</h2>
+          <span class="mkt-card__sub">{{ 'marketing.overview.trendTotal' | translate: { count: trendTotal() } }}</span>
+        </header>
+        <div class="mkt-card__body">
+          @if (chart(); as o) {
+            <apx-chart [series]="$any(o.series)" [chart]="$any(o.chart)" [xaxis]="$any(o.xaxis)" [yaxis]="$any(o.yaxis)" [plotOptions]="$any(o.plotOptions)"
+                       [grid]="$any(o.grid)" [colors]="$any(o.colors)" [tooltip]="$any(o.tooltip)" [dataLabels]="$any(o.dataLabels)" />
+          } @else {
+            <div class="ov-skeleton" aria-hidden="true"></div>
+          }
+        </div>
+      </section>
+
+      <!-- attention -->
+      <section class="mkt-card ov-attention">
+        <header class="mkt-card__head">
+          <h2 class="mkt-card__title"><i class="fa-solid fa-bell" aria-hidden="true"></i> {{ 'marketing.overview.attentionTitle' | translate }}</h2>
+        </header>
+        <div class="mkt-card__body">
+          @if (d) {
+            @if (allClear()) {
+              <p class="ov-clear"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> {{ 'marketing.overview.allClear' | translate }}</p>
+            }
+            <ul class="ov-att-list">
+              @for (item of attention(); track item.key) {
+                <li>
+                  <a class="ov-att" [routerLink]="item.link" [queryParams]="item.query" [attr.data-tone]="item.tone" [class.is-zero]="!item.count">
+                    <span class="ov-att__icon"><i [class]="item.icon" aria-hidden="true"></i></span>
+                    <span class="ov-att__label">{{ 'marketing.overview.attention.' + item.key | translate }}</span>
+                    <b class="ov-att__count">{{ item.count }}</b>
+                  </a>
+                </li>
+              }
+            </ul>
+            @if (d.attention.budget; as b) {
+              <a class="ov-budget" routerLink="/marketing/budget">
+                <span class="ov-budget__head">
+                  <span>{{ 'marketing.overview.budgetThisMonth' | translate }}</span>
+                  @if (b.isSet) { <b>{{ b.approvedSpent | money }} / {{ b.totalBudget | money }}</b> } @else { <span class="mkt-badge" data-tone="warning">{{ 'marketing.overview.budgetNotSet' | translate }}</span> }
+                </span>
+                @if (b.isSet) {
+                  <app-mkt-budget-meter [spent]="b.approvedSpent" [budget]="b.totalBudget" [level]="b.level" [usagePercent]="b.usagePercent" [pending]="d.attention.pendingExpenses?.amount ?? 0" [showLabels]="false" />
+                }
+              </a>
+            }
+          } @else {
+            <div class="ov-skeleton ov-skeleton--short" aria-hidden="true"></div>
+          }
+        </div>
+      </section>
+
+      <!-- sources -->
+      <section class="mkt-card">
+        <header class="mkt-card__head">
+          <h2 class="mkt-card__title"><i class="fa-solid fa-diagram-project" aria-hidden="true"></i> {{ 'marketing.overview.sourcesTitle' | translate }}</h2>
+        </header>
+        <div class="mkt-card__body">
+          @if (d && !d.sources.length) {
+            <app-empty-state icon="fa-solid fa-diagram-project" [compact]="true" [title]="'marketing.overview.noLeads' | translate" />
+          } @else {
+            <ul class="ov-bars">
+              @for (s of d?.sources ?? []; track s.sourceName) {
+                <li>
+                  <div class="ov-bars__row">
+                    <span appClampText="1">{{ s.sourceName }}</span>
+                    <span class="mkt-nowrap"><b>{{ s.leads }}</b> <small class="mkt-muted">· {{ s.buyers }} {{ 'marketing.overview.buyersShort' | translate }} · {{ s.conversionRate | pct }}</small></span>
+                  </div>
+                  <span class="ov-bars__track"><span class="ov-bars__fill" [style.width.%]="(s.leads / sourcesMax()) * 100"></span></span>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </section>
+
+      <!-- top campaigns -->
+      @if (canCampaigns()) {
+        <section class="mkt-card">
+          <header class="mkt-card__head">
+            <h2 class="mkt-card__title"><i class="fa-solid fa-trophy" aria-hidden="true"></i> {{ 'marketing.overview.topCampaigns' | translate }}</h2>
+            <a class="btn btn-sm btn-link" routerLink="/marketing/performance" [queryParams]="window()">{{ 'marketing.overview.viewAll' | translate }}</a>
+          </header>
+          <div class="mkt-card__body mkt-card__body--flush">
+            @if (d && !d.topCampaigns.length) {
+              <app-empty-state icon="fa-solid fa-trophy" [compact]="true" [title]="'marketing.overview.noCampaigns' | translate" />
+            } @else {
+              <table class="table mkt-table" appResponsiveTable>
+                <thead>
+                  <tr>
+                    <th>{{ 'marketing.overview.campaign' | translate }}</th>
+                    <th class="num">{{ 'marketing.overview.leads' | translate }}</th>
+                    <th class="num">{{ 'marketing.overview.buyers' | translate }}</th>
+                    <th class="num">{{ 'marketing.overview.costPerBuyer' | translate }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (c of d?.topCampaigns ?? []; track c.campaignId) {
+                    <tr class="is-clickable" [routerLink]="['/marketing/campaigns', c.campaignId]">
+                      <td>
+                        <div class="mkt-cell-main">
+                          <strong appClampText="1">{{ c.campaignName }}</strong>
+                          <small><app-mkt-status-chip enum="CampaignStatus" [value]="c.status" /></small>
+                        </div>
+                      </td>
+                      <td class="num">{{ c.leads }}</td>
+                      <td class="num"><b>{{ c.buyers }}</b></td>
+                      <td class="num mkt-nowrap">{{ c.costPerBuyer === null ? '—' : (c.costPerBuyer | money) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            }
+          </div>
+        </section>
+      }
+
+      <!-- latest leads -->
+      <section class="mkt-card ov-latest">
+        <header class="mkt-card__head">
+          <h2 class="mkt-card__title"><i class="fa-solid fa-user-clock" aria-hidden="true"></i> {{ 'marketing.overview.latestLeads' | translate }}</h2>
+          <a class="btn btn-sm btn-link" routerLink="/marketing/leads">{{ 'marketing.overview.viewAll' | translate }}</a>
+        </header>
+        <div class="mkt-card__body mkt-card__body--flush">
+          @if (d && !d.latestLeads.length) {
+            <app-empty-state icon="fa-solid fa-user-clock" [compact]="true" [title]="'marketing.overview.noLeads' | translate" />
+          } @else {
+            <table class="table mkt-table" appResponsiveTable>
+              <thead>
+                <tr>
+                  <th>{{ 'marketing.overview.customer' | translate }}</th>
+                  <th>{{ 'marketing.overview.source' | translate }}</th>
+                  <th>{{ 'marketing.overview.salesPerson' | translate }}</th>
+                  <th>{{ 'marketing.common.status' | translate }}</th>
+                  <th>{{ 'marketing.overview.added' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (l of d?.latestLeads ?? []; track l.id) {
+                  <tr class="is-clickable" routerLink="/marketing/leads" [queryParams]="{ id: l.id }">
+                    <td>
+                      <div class="mkt-cell-main">
+                        <strong appClampText="1">{{ l.fullName }}</strong>
+                        <small dir="ltr">{{ l.phone }}</small>
+                      </div>
+                    </td>
+                    <td>
+                      <div class="mkt-cell-main">
+                        <span appClampText="1">{{ l.source ?? '—' }}</span>
+                        @if (l.campaignName) { <small appClampText="1">{{ l.campaignName }}</small> }
+                      </div>
+                    </td>
+                    <td>{{ l.salesPersonName ?? ('marketing.overview.unassigned' | translate) }}</td>
+                    <td><app-mkt-status-chip enum="CustomerStatus" [value]="l.status" /></td>
+                    <td class="mkt-nowrap mkt-muted">{{ l.createdAt | timeAgo }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </div>
+      </section>
+    </div>
+  }
+</div>

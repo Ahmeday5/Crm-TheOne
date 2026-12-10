@@ -92,8 +92,10 @@ export class ProjectWorkspaceComponent {
   private readonly auth = inject(AuthService);
   private readonly progressSync = inject(ProjectProgressSyncService);
 
-  protected readonly isAdmin = computed(() => this.auth.currentRole() === 'Admin');
-  protected readonly isDeveloper = computed(() => this.auth.currentRole() === 'Developer');
+  /** Admin or the developer manager — the management workspace (team, timeline, phases). */
+  protected readonly isAdmin = computed(() => this.auth.seesAllOf('Developer'));
+  /** Developers — and the developer manager, who may also be allocated to the project. */
+  protected readonly isDeveloper = computed(() => this.auth.department() === 'Developer');
   /** Which endpoint family the shared panels call. */
   protected readonly scope = computed<'admin' | 'developer'>(() => (this.isAdmin() ? 'admin' : 'developer'));
 

@@ -8,14 +8,6 @@ export const DASHBOARD_ROUTES: Routes = [
       import('./pages/dashboard/dashboard.component').then((m) => m.DashboardComponent),
   },
   {
-    path: 'marketing-dashboard',
-    title: 'التسويق',
-    loadComponent: () =>
-      import('./pages/marketing-dashboard/marketing-dashboard.component').then(
-        (m) => m.MarketingDashboardComponent,
-      ),
-  },
-  {
     path: 'sales-dashboard',
     title: 'المبيعات',
     loadComponent: () =>

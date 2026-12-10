@@ -1,0 +1,262 @@
+<app-page-header [title]="'salesOpsRoom.title' | translate" [subtitle]="'salesOpsRoom.subtitle' | translate" icon="fa-solid fa-tower-broadcast">
+  <span class="ops-live" [class.is-stale]="failed()">
+    <span class="ops-live__dot" aria-hidden="true"></span>
+    @if (data()?.generatedAt; as at) {
+      {{ 'salesOpsRoom.updated' | translate }} {{ at | cairoDate: 'time' }}
+    } @else {
+      {{ 'salesOpsRoom.live' | translate }}
+    }
+  </span>
+  <app-refresh-button [loading]="loading()" (refresh)="reload()" />
+</app-page-header>
+
+@if (failed() && !data()) {
+  <app-load-error [message]="'salesOpsRoom.loadFailed' | translate" [loading]="loading()" (retry)="reload()" />
+} @else if (!data()) {
+  <!-- skeleton -->
+  <div class="ops-kpis">
+    @for (i of [1, 2, 3, 4, 5, 6]; track i) { <div class="ops-kpi ops-skel"></div> }
+  </div>
+  <div class="ops-team">
+    @for (i of [1, 2, 3, 4]; track i) { <div class="ops-member ops-skel ops-skel--tall"></div> }
+  </div>
+} @else {
+  @let d = data()!;
+  @let s = d.summary;
+
+  <!-- ── floor right now ── -->
+  <section class="ops-kpis" aria-label="KPIs">
+    <div class="ops-kpi" data-tone="success">
+      <span class="ops-kpi__icon"><i class="fa-solid fa-user-clock"></i></span>
+      <div>
+        <strong>{{ s.workingNow }}<small>/{{ s.teamSize }}</small></strong>
+        <span>{{ 'salesOpsRoom.kpi.working' | translate }}</span>
+      </div>
+    </div>
+    <div class="ops-kpi" data-tone="brand" [class.is-live]="s.talkingNow > 0">
+      <span class="ops-kpi__icon"><i class="fa-solid fa-phone-volume"></i></span>
+      <div>
+        <strong>{{ s.talkingNow }}</strong>
+        <span>{{ 'salesOpsRoom.kpi.talking' | translate }}</span>
+      </div>
+    </div>
+    <div class="ops-kpi" data-tone="info">
+      <span class="ops-kpi__icon"><i class="fa-solid fa-phone"></i></span>
+      <div>
+        <strong>{{ s.callsToday }}</strong>
+        <span>{{ 'salesOpsRoom.kpi.calls' | translate: { answered: s.answeredCallsToday, rate: answerRate() } }}</span>
+      </div>
+    </div>
+    <div class="ops-kpi" [attr.data-tone]="s.belowMinimumCalls ? 'danger' : 'success'">
+      <span class="ops-kpi__icon"><i class="fa-solid fa-phone-slash"></i></span>
+      <div>
+        <strong>{{ s.belowMinimumCalls }}</strong>
+        <span>{{ 'salesOpsRoom.kpi.belowCalls' | translate: { n: d.rules.minDailyCalls } }}</span>
+      </div>
+    </div>
+    <div class="ops-kpi" [attr.data-tone]="s.overdueFollowUps ? 'warning' : 'success'">
+      <span class="ops-kpi__icon"><i class="fa-solid fa-calendar-xmark"></i></span>
+      <div>
+        <strong>{{ s.overdueFollowUps }}</strong>
+        <span>{{ 'salesOpsRoom.kpi.overdue' | translate: { n: s.membersWithOverdueFollowUps } }}</span>
+      </div>
+    </div>
+    <div class="ops-kpi" data-tone="brand">
+      <span class="ops-kpi__icon"><i class="fa-solid fa-chart-line"></i></span>
+      <div>
+        <strong>{{ s.conversionRate }}<small>%</small></strong>
+        <span>{{ 'salesOpsRoom.kpi.conversion' | translate }}</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="ops-grid">
+    <!-- ── today's sales ── -->
+    <section class="ops-card">
+      <header class="ops-card__head"><i class="fa-solid fa-sack-dollar"></i>{{ 'salesOpsRoom.daily.title' | translate }}</header>
+      <div class="ops-stats">
+        <div class="ops-stat ops-stat--hero">
+          <span>{{ 'salesOpsRoom.daily.contracts' | translate }}</span>
+          <strong>{{ d.dailySales.contractsValue | money }}</strong>
+          <small>{{ 'salesOpsRoom.daily.count' | translate: { n: d.dailySales.contractsCount } }}</small>
+        </div>
+        <div class="ops-stat ops-stat--hero">
+          <span>{{ 'salesOpsRoom.daily.collected' | translate }}</span>
+          <strong>{{ d.dailySales.collectedAmount | money }}</strong>
+          <small>{{ 'salesOpsRoom.daily.payments' | translate: { n: d.dailySales.collectedCount } }}</small>
+        </div>
+        <div class="ops-stat">
+          <span>{{ 'salesOpsRoom.daily.closed' | translate }}</span>
+          <strong>{{ d.dailySales.closedDeals }}</strong>
+        </div>
+        <div class="ops-stat">
+          <span>{{ 'salesOpsRoom.daily.newCustomers' | translate }}</span>
+          <strong>{{ d.dailySales.newCustomers }}</strong>
+        </div>
+        <div class="ops-stat">
+          <span>{{ 'salesOpsRoom.daily.quotes' | translate }}</span>
+          <strong>{{ d.dailySales.quotesCount }}</strong>
+          <small>{{ d.dailySales.quotesValue | money }}</small>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── pipeline ── -->
+    <section class="ops-card">
+      <header class="ops-card__head"><i class="fa-solid fa-filter-circle-dollar"></i>{{ 'salesOpsRoom.pipeline.title' | translate }}</header>
+      <div class="ops-stats">
+        <div class="ops-stat ops-stat--hero">
+          <span>{{ 'salesOpsRoom.pipeline.open' | translate }}</span>
+          <strong>{{ d.pipeline.openDeals }}</strong>
+          <small>{{ d.pipeline.openDealsValue | money }}</small>
+        </div>
+        <div class="ops-stat ops-stat--hero">
+          <span>{{ 'salesOpsRoom.pipeline.expected' | translate: { n: d.rules.expectedCloseWindowDays } }}</span>
+          <strong>{{ d.pipeline.expectedToClose }}</strong>
+          <small>{{ d.pipeline.expectedToCloseValue | money }}</small>
+        </div>
+        <div class="ops-stat">
+          <span>{{ 'salesOpsRoom.pipeline.negotiating' | translate }}</span>
+          <strong>{{ d.pipeline.negotiatingDeals }}</strong>
+        </div>
+        <div class="ops-stat">
+          <span>{{ 'salesOpsRoom.pipeline.targets' | translate }}</span>
+          <strong class="ops-split">
+            <span class="is-good" [appTip]="'salesOpsRoom.target.Achieved' | translate">{{ s.targetAchieved }}</span>
+            <span class="is-bad" [appTip]="'salesOpsRoom.target.Behind' | translate">{{ s.targetBehind }}</span>
+          </strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── best employee + needs attention ── -->
+    <section class="ops-card ops-side">
+      <header class="ops-card__head"><i class="fa-solid fa-crown"></i>{{ 'salesOpsRoom.best.title' | translate }}</header>
+      @if (d.bestEmployee?.fullName) {
+        @let b = d.bestEmployee!;
+        <div class="ops-best">
+          <app-user-avatar size="md" [name]="b.fullName" [userId]="b.userId" [imageUrl]="b.imageUrl" />
+          <div class="min-w-0">
+            <strong>{{ b.fullName }}</strong>
+            @if (b.reason) { <small>{{ b.reason }}</small> }
+            @else if (b.salesToday) { <small>{{ b.salesToday | money }}</small> }
+          </div>
+          <i class="fa-solid fa-trophy ops-best__trophy" aria-hidden="true"></i>
+        </div>
+      } @else {
+        <p class="ops-empty">{{ 'salesOpsRoom.best.none' | translate }}</p>
+      }
+
+      <header class="ops-card__head ops-card__head--sub">
+        <i class="fa-solid fa-bell"></i>{{ 'salesOpsRoom.attention.title' | translate }}
+        @if (d.needsAttention.total) { <span class="ops-pill">{{ d.needsAttention.total }}</span> }
+      </header>
+      @if (d.needsAttention.items.length) {
+        <ul class="ops-attn">
+          @for (a of d.needsAttention.items; track $index) {
+            <li class="ops-attn__item" [attr.data-sev]="a.severity">
+              <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+              <div class="min-w-0">
+                <p>{{ a.title }}</p>
+                <small>
+                  @if (a.fullName) { {{ a.fullName }} }
+                  @if (a.customerName) { · {{ a.customerName }} }
+                  @if (a.at) { · {{ a.at | timeAgo }} }
+                </small>
+              </div>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="ops-empty ops-empty--ok"><i class="fa-solid fa-circle-check"></i>{{ 'salesOpsRoom.attention.none' | translate }}</p>
+      }
+    </section>
+  </div>
+
+  <!-- ── the team ── -->
+  <section class="ops-card">
+    <header class="ops-card__head ops-team-head">
+      <span><i class="fa-solid fa-people-group"></i>{{ 'salesOpsRoom.team.title' | translate }}</span>
+      <div class="seg-toggle ops-filter" role="tablist">
+        @for (f of filters; track f.key) {
+          <button type="button" role="tab" [class.is-active]="filter() === f.key" [attr.aria-selected]="filter() === f.key" (click)="setFilter(f.key)">
+            <i [class]="f.icon" aria-hidden="true"></i>{{ 'salesOpsRoom.filter.' + f.key | translate }}
+            <span class="ops-filter__n">{{ filterCounts()[f.key] }}</span>
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (!team().length) {
+      <p class="ops-empty">{{ 'salesOpsRoom.team.empty' | translate }}</p>
+    } @else {
+      <div class="ops-team">
+        @for (m of team(); track m.userId) {
+          @let pr = presence(m);
+          <article class="ops-member" [attr.data-presence]="pr">
+            <header class="ops-member__head">
+              <span class="ops-member__avatar">
+                <app-user-avatar size="md" [name]="m.fullName" [userId]="m.userId" [imageUrl]="m.imageUrl" />
+                <span class="ops-dot" [attr.data-presence]="pr" aria-hidden="true"></span>
+              </span>
+              <div class="min-w-0">
+                <strong class="ops-member__name">{{ m.fullName }}</strong>
+                <small class="ops-member__state" [attr.data-presence]="pr">
+                  {{ 'salesOpsRoom.presence.' + pr | translate }}
+                  @if (m.isWorking && m.checkInAt) { · {{ 'salesOpsRoom.since' | translate }} {{ m.checkInAt | cairoDate: 'time' }} }
+                  @else if (m.lastActivityAt) { · {{ m.lastActivityAt | timeAgo }} }
+                </small>
+              </div>
+              <span class="ops-target" [attr.data-status]="m.targetStatus">{{ targetKey(m.targetStatus) | translate }}</span>
+            </header>
+
+            @if (m.isTalkingNow) {
+              <div class="ops-talking">
+                <i [class]="channelIcon(m.talkingChannel)" aria-hidden="true"></i>
+                <span>{{ 'salesOpsRoom.talkingWith' | translate }}</span>
+                <strong>{{ m.talkingCustomerName || ('salesOpsRoom.unknownCustomer' | translate) }}</strong>
+                <span class="ops-wave" aria-hidden="true"><i></i><i></i><i></i></span>
+              </div>
+            }
+
+            <div class="ops-bar" [class.is-low]="m.belowMinimumCalls">
+              <div class="ops-bar__label">
+                <span><i class="fa-solid fa-phone" aria-hidden="true"></i>{{ 'salesOpsRoom.member.calls' | translate }}</span>
+                <span><strong>{{ m.callsToday }}</strong>/{{ d.rules.minDailyCalls }} · {{ 'salesOpsRoom.member.answered' | translate: { n: m.answeredCallsToday } }}</span>
+              </div>
+              <div class="ops-bar__track"><span [style.width.%]="callsPercent(m, d.rules.minDailyCalls)"></span></div>
+            </div>
+
+            @if (m.targetStatus !== 'NoTarget') {
+              <div class="ops-bar" [attr.data-status]="m.targetStatus">
+                <div class="ops-bar__label">
+                  <span><i class="fa-solid fa-bullseye" aria-hidden="true"></i>{{ 'salesOpsRoom.member.target' | translate }}</span>
+                  <span><strong>{{ m.targetPercent }}%</strong> · {{ m.targetProgress | money }} / {{ m.targetValue | money }}</span>
+                </div>
+                <div class="ops-bar__track">
+                  <span [style.width.%]="clamp(m.targetPercent)"></span>
+                  <i class="ops-bar__expected" [style.inset-inline-start.%]="clamp(m.expectedPercent)"
+                     [appTip]="'salesOpsRoom.member.expected' | translate: { n: m.expectedPercent }"></i>
+                </div>
+              </div>
+            }
+
+            <dl class="ops-member__facts">
+              <div><dt>{{ 'salesOpsRoom.member.sales' | translate }}</dt><dd>{{ m.salesToday | money }}</dd></div>
+              <div><dt>{{ 'salesOpsRoom.member.closed' | translate }}</dt><dd>{{ m.closedToday }}</dd></div>
+              <div><dt>{{ 'salesOpsRoom.member.quotes' | translate }}</dt><dd>{{ m.quotesToday }}</dd></div>
+              <div><dt>{{ 'salesOpsRoom.member.open' | translate }}</dt><dd>{{ m.openDeals }}</dd></div>
+              <div><dt>{{ 'salesOpsRoom.member.conversion' | translate }}</dt><dd>{{ m.conversionRate }}%</dd></div>
+              <div [class.is-bad]="m.overdueFollowUps > 0"><dt>{{ 'salesOpsRoom.member.overdue' | translate }}</dt><dd>{{ m.overdueFollowUps }}</dd></div>
+            </dl>
+          </article>
+        }
+      </div>
+    }
+  </section>
+
+  <p class="ops-rules">
+    <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+    {{ 'salesOpsRoom.rules' | translate: { calls: d.rules.minDailyCalls, live: d.rules.liveWindowMinutes, stalled: d.rules.stalledAfterDays } }}
+  </p>
+}

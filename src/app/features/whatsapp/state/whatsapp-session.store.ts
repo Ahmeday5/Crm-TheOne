@@ -40,7 +40,17 @@ export class WhatsAppSessionStore {
   private readonly language = inject(LanguageService);
   private readonly badges = inject(NavBadgesService);
 
-  readonly isAdmin = computed(() => this.auth.currentRole() === 'Admin');
+  readonly isAdmin = computed(() => this.auth.isAdmin());
+  /**
+   * Admin, or the sales / support manager: `GET instances` returns their
+   * team's numbers too, so they get the number selector and see owners.
+   * A manager still has their own number (status chip, sending default).
+   */
+  readonly seesTeam = computed(() => this.auth.seesAllOf('Sales') || this.auth.seesAllOf('Support'));
+  /** A manager — no realtime for the team's numbers, so the inbox polls instead. */
+  readonly isTeamManager = computed(() => this.seesTeam() && !this.isAdmin());
+  /** The caller's own number (managers / employees), `null` when none is assigned. */
+  readonly ownInstanceId = computed(() => this.statusSignal()?.instanceId ?? null);
   readonly enabled = computed(() => canUseWhatsApp(this.auth.currentRole()));
 
   // ── own number ──
@@ -79,7 +89,7 @@ export class WhatsAppSessionStore {
   readonly hasWhatsAppNumber = computed(() => {
     const status = this.statusSignal();
     const assigned = !!status && status.status !== 'NOT_ASSIGNED';
-    return this.isAdmin() ? assigned || this.whatsAppChannels().length > 0 : assigned;
+    return this.seesTeam() ? assigned || this.whatsAppChannels().length > 0 : assigned;
   });
 
   /** Last unread count seen per chat — to tell "turned unread / read" transitions apart. */

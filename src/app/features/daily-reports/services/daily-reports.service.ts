@@ -52,11 +52,10 @@ export class DailyReportsService {
    * reports without project links.
    */
   readonly canLinkProjects = computed(() => {
-    const role = this.auth.currentRole();
-    return role === 'Admin' || role === 'Developer';
+    return this.auth.department() === 'Admin' || this.auth.department() === 'Developer';
   });
 
-  /** Admin-scoped — returns every user's daily reports. */
+  /** Admin: every user's reports; a department manager: their department's (server-scoped). */
   list(query: DailyReportListQuery = {}, force = false): Observable<PagedResult<DailyReportListItem>> {
     return this.page(API_ENDPOINTS.reports.list, query, force);
   }
@@ -101,7 +100,7 @@ export class DailyReportsService {
     const role = this.auth.currentRole();
     const query = { PageIndex: 1, PageSize: PROJECT_PICKER_SIZE };
     const source$ =
-      role === 'Admin'
+      role === 'Admin' || role === 'DeveloperManager'
         ? this.projects.activeList(query)
         : role === 'Developer'
           ? this.projects.myActiveList(query)

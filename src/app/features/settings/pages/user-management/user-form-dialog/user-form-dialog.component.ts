@@ -18,7 +18,9 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
-import { ALL_ROLES } from '../../../../../core/constants/roles.const';
+import { ALL_ROLES, roleLabel } from '../../../../../core/constants/roles.const';
+import { UserRole } from '../../../../../core/models/auth.model';
+import { isManagerRole } from '../../../../../core/utils/role-access.util';
 import { TRANSLATIONS, resolveKey } from '../../../../../core/i18n';
 import { ApiError } from '../../../../../core/models/api-response.model';
 import {
@@ -29,6 +31,9 @@ import {
 import { LanguageService } from '../../../../../core/services/language.service';
 import { ToastService } from '../../../../../core/services/toast.service';
 import { UsersService } from '../../../../../core/services/users.service';
+import { MarketingCoreService } from '../../../../marketing/data/core.gateway';
+import { MARKETING_TITLES, MarketingTitle } from '../../../../marketing/models/common.models';
+import { Observable, catchError, map, of, switchMap } from 'rxjs';
 import { FormErrorComponent } from '../../../../../shared/components/form-error/form-error.component';
 import { TranslatePipe } from '../../../../../shared/pipes/translate.pipe';
 
@@ -58,6 +63,9 @@ export class UserFormDialogComponent implements OnChanges, OnInit {
     const fromApi = this.apiRoles();
     return fromApi.length ? fromApi : [...ALL_ROLES];
   });
+  /** Staff roles first, then the department managers in their own group. */
+  readonly staffRoles = computed(() => this.roles().filter((r) => !isManagerRole(r)));
+  readonly managerRoles = computed(() => this.roles().filter((r) => isManagerRole(r)));
 
   readonly submitting = signal(false);
   readonly errorMessage = signal<string | null>(null);
@@ -66,6 +74,12 @@ export class UserFormDialogComponent implements OnChanges, OnInit {
   private readonly users = inject(UsersService);
   private readonly toast = inject(ToastService);
   private readonly lang = inject(LanguageService);
+  private readonly marketingCore = inject(MarketingCoreService);
+
+  /** Marketing job titles offered next to the "Marketing" role (the manager's title is fixed by its role). */
+  readonly marketingTitles: readonly MarketingTitle[] = MARKETING_TITLES.filter((t) => t !== 'MarketingManager');
+  /** The title the user had when the dialog opened (edit) — only changed titles are sent. */
+  private initialTitle: MarketingTitle | null = null;
 
   /**
    * Reactive form. `password` is add-only; `role` / `address` / `specialty` now
@@ -80,9 +94,15 @@ export class UserFormDialogComponent implements OnChanges, OnInit {
     address: ['', [Validators.required]],
     specialty: [''],
     password: [''],
+    marketingTitle: ['MarketingStaff' as MarketingTitle],
   });
 
+  /** The title picker shows only for the plain Marketing role. */
+  readonly role = signal<string>('Sales');
+  readonly showTitle = computed(() => this.role() === 'Marketing');
+
   ngOnInit(): void {
+    this.form.controls.role.valueChanges.subscribe((r) => this.role.set(r));
     this.users.roles().subscribe({
       next: (roles) => this.apiRoles.set(roles ?? []),
     });
@@ -101,7 +121,22 @@ export class UserFormDialogComponent implements OnChanges, OnInit {
         address: this.user?.address ?? '',
         specialty: this.user?.specialty ?? '',
         password: '',
+        marketingTitle: 'MarketingStaff',
       });
+      this.role.set(this.form.controls.role.value);
+      this.initialTitle = null;
+      // Edit: preselect the member's current marketing title.
+      if (this.mode === 'edit' && this.user?.role === 'Marketing') {
+        const id = this.user.userId;
+        this.marketingCore.gateway.members().subscribe({
+          next: (list) => {
+            const t = list.find((m) => m.id === id)?.title ?? null;
+            this.initialTitle = t;
+            if (t && t !== 'MarketingManager') this.form.controls.marketingTitle.setValue(t);
+          },
+          error: () => undefined,
+        });
+      }
 
       // Password is required only when creating.
       const passwordC = this.form.controls.password;
@@ -135,10 +170,14 @@ export class UserFormDialogComponent implements OnChanges, OnInit {
         role: v.role,
         specialty: v.specialty.trim(),
       };
-      this.users.add(payload).subscribe({
-        next: () => {
+      this.users
+        .add(payload)
+        .pipe(switchMap((res) => this.applyTitle(this.idFrom(res, payload.email), payload.email, v.role, v.marketingTitle)))
+        .subscribe({
+        next: (titleOk) => {
           this.submitting.set(false);
           this.toast.success(this.t('settings.users.messages.added'));
+          if (!titleOk) this.toast.warning(this.t('settings.users.addDialog.titleFailed'));
           this.close.emit();
         },
         error: (err: ApiError) => {
@@ -159,10 +198,16 @@ export class UserFormDialogComponent implements OnChanges, OnInit {
       address: v.address.trim(),
       specialty: v.specialty.trim(),
     };
-    this.users.update(this.user.userId, payload).subscribe({
-      next: () => {
+    const userId = this.user.userId;
+    const titleChanged = v.marketingTitle !== this.initialTitle;
+    this.users
+      .update(userId, payload)
+      .pipe(switchMap(() => (titleChanged ? this.applyTitle(userId, payload.email, v.role, v.marketingTitle) : of(true))))
+      .subscribe({
+      next: (titleOk) => {
         this.submitting.set(false);
         this.toast.success(this.t('settings.users.messages.updated'));
+        if (!titleOk) this.toast.warning(this.t('settings.users.addDialog.titleFailed'));
         this.close.emit();
       },
       error: (err: ApiError) => {
@@ -170,6 +215,32 @@ export class UserFormDialogComponent implements OnChanges, OnInit {
         this.errorMessage.set(err?.message ?? null);
       },
     });
+  }
+
+  /**
+   * Sets the marketing title (`PUT Marketing/team/{id}/title`) for a plain
+   * Marketing user. Resolves `true` when nothing was needed or it worked — a
+   * failure never undoes the saved user, it only warns.
+   */
+  private applyTitle(userId: string | null, email: string, role: string, title: MarketingTitle): Observable<boolean> {
+    if (role !== 'Marketing') return of(true);
+    const id$ = userId
+      ? of(userId)
+      : this.users.list(true).pipe(map((all) => all.find((u) => u.email?.toLowerCase() === email.toLowerCase())?.userId ?? null));
+    return id$.pipe(
+      switchMap((id) => (id ? this.marketingCore.gateway.setTitle(id, title).pipe(map(() => true)) : of(false))),
+      catchError(() => of(false)),
+    );
+  }
+
+  /** The add endpoint may echo the new user (`userId` / `id`) — otherwise we look it up by email. */
+  private idFrom(res: unknown, _email: string): string | null {
+    const r = (res ?? {}) as { userId?: string; id?: string; data?: { userId?: string; id?: string } };
+    return r.userId ?? r.id ?? r.data?.userId ?? r.data?.id ?? null;
+  }
+
+  titleLabel(title: string): string {
+    return this.t(`marketing.enums.MarketingTitle.${title}`);
   }
 
   onBackdropClick(): void {
@@ -184,5 +255,9 @@ export class UserFormDialogComponent implements OnChanges, OnInit {
   /** Inline translation helper. */
   private t(key: string): string {
     return resolveKey(TRANSLATIONS[this.lang.lang()], key);
+  }
+
+  roleLabelFor(role: string): string {
+    return roleLabel(role as UserRole, this.lang.lang());
   }
 }

@@ -1,0 +1,22 @@
+@if (visible()) {
+  <aside class="ce" role="status" aria-live="polite">
+    <span class="ce-icon" aria-hidden="true"><i class="fa-solid fa-hourglass-half"></i></span>
+
+    <p class="ce-text">
+      <span class="ce-count">{{ count() }}</span>
+      <strong>{{ (count() === 1 ? 'contractExpiry.one' : 'contractExpiry.many') | translate: { n: count() } }}</strong>
+      <span class="ce-hint">{{ (seesTeam() ? 'contractExpiry.hintTeam' : 'contractExpiry.hintMine') | translate }}</span>
+    </p>
+
+    <a class="ce-link" routerLink="/contracts-management" [queryParams]="{ tab: 'expiring' }">
+      <span class="ce-link__text">{{ 'contractExpiry.view' | translate }}</span>
+      <i class="fa-solid fa-arrow-left ce-flip" aria-hidden="true"></i>
+    </a>
+
+    <button type="button" class="ce-close" (click)="dismiss()"
+            [title]="'contractExpiry.dismiss' | translate"
+            [attr.aria-label]="'contractExpiry.dismiss' | translate">
+      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+    </button>
+  </aside>
+}

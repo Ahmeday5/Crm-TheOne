@@ -11,12 +11,13 @@ import {
   WaMessageType,
   WaNumberStatus,
 } from '../models/whatsapp.models';
+import { roleAllowed } from '../../../core/utils/role-access.util';
 
 /** Roles that chat with customers inside the CRM. */
 export const WHATSAPP_ROLES: readonly UserRole[] = ['Admin', 'Sales', 'Support'];
 
 export function canUseWhatsApp(role: UserRole | null | undefined): boolean {
-  return !!role && WHATSAPP_ROLES.includes(role);
+  return roleAllowed(role, WHATSAPP_ROLES);
 }
 
 // ─────────────── limits (mirror the backend) ───────────────

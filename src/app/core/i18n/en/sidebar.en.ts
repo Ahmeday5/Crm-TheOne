@@ -42,6 +42,8 @@ const sidebar: TranslationFile<'sidebar'> = {
       // Dashboards
       adminDashboard: 'Admin dashboard',
       attendance: 'Attendance & leave',
+      marketingHub: 'Marketing hub',
+      marketingRequests: 'Marketing requests',
       marketingDashboard: 'Marketing dashboard',
       salesDashboard: 'Sales dashboard',
       supportDashboard: 'Support dashboard',
@@ -63,6 +65,8 @@ const sidebar: TranslationFile<'sidebar'> = {
       customerMap: 'Customer map',
       priceOffers: 'Price offers',
       discountApprovals: 'Discount approvals',
+      salesTransfers: 'Customer transfers',
+      salesOpsRoom: 'Ops room',
       salesPlaybook: 'Sales playbook',
       salesLine: 'Price offers',
       // Contracts & schedule

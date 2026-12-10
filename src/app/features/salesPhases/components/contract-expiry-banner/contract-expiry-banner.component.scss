@@ -1,0 +1,91 @@
+@use 'breakpoints' as bp;
+
+/* Same family as the top-performer strip — orange/warning accent, solid colours, light motion. */
+:host { display: block; --ce-ease: cubic-bezier(0.22, 1, 0.36, 1); }
+
+.ce {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 40px;
+  padding: 0.35rem 1rem;
+  background: var(--danger-soft);
+  border-bottom: 1px solid var(--border);
+  border-inline-start: 4px solid var(--danger);
+  font-size: 0.82rem;
+  color: var(--bs-emphasis-color);
+  animation: ce-in 0.45s var(--ce-ease) both;
+}
+@keyframes ce-in { from { opacity: 0; transform: translateY(-100%); } to { opacity: 1; transform: none; } }
+
+.ce-icon {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--danger);
+  color: #fff;
+  font-size: 0.72rem;
+  animation: ce-flip 3.2s var(--ce-ease) 0.6s infinite;
+}
+/* The hourglass turns over every few seconds. */
+@keyframes ce-flip { 0%, 70%, 100% { transform: none; } 85% { transform: rotate(180deg); } }
+
+.ce-text { display: flex; align-items: center; gap: 0.45rem; min-width: 0; margin: 0; }
+.ce-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.6rem;
+  height: 1.35rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: var(--surface-0);
+  color: var(--danger);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.ce-text strong { font-weight: 700; white-space: nowrap; }
+.ce-hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); }
+
+.ce-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+  margin-inline-start: auto;
+  font-weight: 700;
+  color: var(--brand);
+  text-decoration: none;
+  white-space: nowrap;
+
+  i { font-size: 0.7rem; transition: transform 0.2s var(--ce-ease); }
+  &:hover i { transform: translateX(-3px); }
+  &:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 4px; }
+}
+:host-context([dir='ltr']) .ce-flip { transform: scaleX(-1); }
+:host-context([dir='ltr']) .ce-link:hover .ce-flip { transform: scaleX(-1) translateX(-3px); }
+
+.ce-close {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+
+  &:hover { background: var(--surface-0); color: var(--bs-emphasis-color); }
+  &:focus-visible { outline: 2px solid var(--danger); outline-offset: 1px; }
+}
+
+@include bp.down(md) {
+  .ce { gap: 0.45rem; padding-inline: 0.75rem; font-size: 0.78rem; }
+  .ce-hint, .ce-link__text { display: none; }
+  .ce-link { width: 26px; height: 26px; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) { .ce, .ce-icon { animation: none; } }

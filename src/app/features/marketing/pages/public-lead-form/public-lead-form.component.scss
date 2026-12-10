@@ -1,0 +1,68 @@
+:host { display: block; }
+
+.plf {
+  display: grid;
+  place-items: start center;
+  min-height: 100vh;
+  padding: 2rem 1rem;
+  background: #f3f4f6;
+
+  /* Inside a site's iframe: no page chrome, the host page is the background. */
+  &.is-embedded {
+    min-height: 0;
+    padding: 0;
+    background: transparent;
+  }
+
+  &__card {
+    width: 100%;
+    max-width: 30rem;
+    border-radius: 14px;
+    box-shadow: 0 10px 30px rgba(17, 24, 39, 0.08);
+    animation: plf-in 0.35s ease;
+  }
+
+  &.is-embedded &__card { max-width: none; box-shadow: none; }
+
+  &__skeleton {
+    display: grid;
+    gap: 0.9rem;
+    padding: 1.5rem;
+    background: #fff;
+
+    span {
+      height: 2.5rem;
+      border-radius: 10px;
+      background: #e5e7eb;
+      animation: plf-pulse 1.3s ease-in-out infinite;
+
+      &:first-child { height: 1.6rem; width: 60%; justify-self: center; }
+    }
+  }
+
+  &__fatal {
+    display: grid;
+    justify-items: center;
+    gap: 0.75rem;
+    padding: 2.5rem 1.5rem;
+    background: #fff;
+    color: #374151;
+    text-align: center;
+
+    svg { width: 2.5rem; height: 2.5rem; fill: none; stroke: #9ca3af; stroke-width: 1.8; stroke-linecap: round; }
+    p { margin: 0; font-weight: 600; }
+  }
+}
+
+@keyframes plf-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+@keyframes plf-pulse {
+  50% { opacity: 0.5; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plf__card,
+  .plf__skeleton span { animation: none; }
+}

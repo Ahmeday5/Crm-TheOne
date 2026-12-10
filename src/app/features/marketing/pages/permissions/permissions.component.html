@@ -1,0 +1,60 @@
+<div class="mkt-page">
+  <app-page-header [title]="'marketing.permissions.title' | translate" [subtitle]="'marketing.permissions.subtitle' | translate" icon="fa-solid fa-user-shield">
+    <app-mock-ribbon area="marketingCore" />
+  </app-page-header>
+
+  <div class="mkt-alert">
+    <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+    <div>
+      {{ 'marketing.permissions.readOnlyNote' | translate }}
+      <b>
+        @if (myTitle(); as t) { {{ 'marketing.permissions.youAre' | translate: { title: ('marketing.enums.MarketingTitle.' + t | translate), n: myCount() } }} }
+        @else { {{ 'marketing.permissions.youHave' | translate: { n: myCount() } }} }
+      </b>
+    </div>
+  </div>
+
+  @if (error(); as e) {
+    <app-load-error [message]="e" [loading]="loading()" (retry)="load()" />
+  } @else {
+    <div class="mkt-card">
+      <div class="pm-scroll">
+        <table class="pm-table" [class.is-loading]="loading()">
+          <thead>
+            <tr>
+              <th class="pm-code">{{ 'marketing.permissions.permission' | translate }}</th>
+              @for (t of titles(); track t) {
+                <th class="pm-title" [class.is-mine]="t === myTitle()">{{ 'marketing.enums.MarketingTitle.' + t | translate }}</th>
+              }
+              <th class="pm-title is-mine">{{ 'marketing.permissions.me' | translate }}</th>
+            </tr>
+          </thead>
+          @for (g of groups(); track g.group) {
+            <tbody>
+              <tr class="pm-group"><th [attr.colspan]="titles().length + 2">{{ 'marketing.permissions.groups.' + g.group | translate }}</th></tr>
+              @for (r of g.rows; track r.code) {
+                <tr>
+                  <th class="pm-code" scope="row">
+                    <span>{{ 'marketing.permissions.codes.' + key(r.code) | translate }}</span>
+                    <code>{{ r.code }}</code>
+                  </th>
+                  @for (t of titles(); track t) {
+                    <td class="pm-cell" [class.is-mine]="t === myTitle()">
+                      @if (r.byTitle[t]) { <i class="fa-solid fa-check pm-yes" [attr.aria-label]="'marketing.common.yes' | translate"></i> }
+                      @else { <span class="pm-no" [attr.aria-label]="'marketing.common.no' | translate">—</span> }
+                    </td>
+                  }
+                  <td class="pm-cell is-mine">
+                    @if (r.mine) { <i class="fa-solid fa-check pm-yes" [attr.aria-label]="'marketing.common.yes' | translate"></i> }
+                    @else { <span class="pm-no">—</span> }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          }
+        </table>
+      </div>
+    </div>
+    <p class="mkt-muted pm-foot">{{ 'marketing.permissions.adminNote' | translate }}</p>
+  }
+</div>

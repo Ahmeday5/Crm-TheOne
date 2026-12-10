@@ -22,6 +22,8 @@ const dailyReports: TranslationFile<'dailyReports'> = {
       month: 'الشهر',
       year: 'السنة',
       scope: 'النطاق',
+      employee: 'الموظف',
+      allEmployees: 'كل الموظفين',
       allReports: 'جميع الموظفين',
       mine: 'تقاريري فقط',
       period: 'الفترة الزمنية',

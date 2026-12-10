@@ -1,18 +1,28 @@
 <app-modal [open]="true" [title]="customer()?.fullName || ('customers.details.title' | translate)"
   icon="fa-solid fa-address-card" iconTone="info" size="lg" (closed)="closed.emit()">
 
-  @if (canChat()) {
+  @if (showTabs()) {
     <div class="cd-tabs" role="tablist">
       <button type="button" class="cd-tab" role="tab" [class.is-active]="tab() === 'details'"
               [attr.aria-selected]="tab() === 'details'" (click)="tab.set('details')">
         <i class="fa-solid fa-address-card" aria-hidden="true"></i>
         {{ 'whatsapp.customer.detailsTab' | translate }}
       </button>
+      @if (canChat()) {
       <button type="button" class="cd-tab cd-tab--wa" role="tab" [class.is-active]="tab() === 'whatsapp'"
               [attr.aria-selected]="tab() === 'whatsapp'" (click)="tab.set('whatsapp')">
         <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
         {{ 'whatsapp.customer.tab' | translate }}
       </button>
+      }
+      @if (canSeeTransfers()) {
+      <button type="button" class="cd-tab" role="tab" [class.is-active]="tab() === 'transfers'"
+              [attr.aria-selected]="tab() === 'transfers'" (click)="tab.set('transfers')">
+        <i class="fa-solid fa-people-arrows" aria-hidden="true"></i>
+        {{ 'salesTransfers.timeline.tab' | translate }}
+        @if (customer()?.isTransferred) { <span class="cd-tab__dot" aria-hidden="true"></span> }
+      </button>
+      }
     </div>
   }
 
@@ -33,6 +43,8 @@
         </div>
       }
     </app-wa-thread>
+  } @else if (tab() === 'transfers') {
+    <app-customer-transfer-timeline [customerId]="customerId" (openBatch)="openBatch($event)" />
   } @else {
 
   @if (loadError()) {
@@ -135,7 +147,13 @@
       </h6>
       <div class="details-row">
         <span class="details-label">{{ 'customers.details.salesPerson' | translate }}</span>
-        <span class="details-value">{{ c.salesPersonName || ('customers.table.noSalesRep' | translate) }}</span>
+        <span class="details-value">
+          {{ c.salesPersonName || ('customers.table.noSalesRep' | translate) }}
+          @if (c.isTransferred) {
+            <app-transferred-badge class="d-flex mt-1" [from]="c.originalSalesPersonName" [at]="c.salesTransferredAt"
+              [canReturn]="canReturn()" (returnClicked)="returnToOwner()" />
+          }
+        </span>
       </div>
       <div class="details-row">
         <span class="details-label">{{ 'customers.details.supportPerson' | translate }}</span>
@@ -153,7 +171,26 @@
         <i class="fa-solid fa-sticky-note me-2"></i>
         {{ 'customers.details.notes' | translate }}
       </h6>
-      @if (c.noteMarketing || c.noteSales || c.noteSupport) {
+      @if (notes(); as list) {
+        @if (list.length) {
+          <ul class="cd-notes">
+            @for (n of list; track n.key) {
+              <li class="cd-note cd-note--{{ n.slot }}">
+                <div class="cd-note__head">
+                  <span class="cd-note__slot">{{ 'customers.details.note' + (n.slot === 'marketing' ? 'Marketing' : n.slot === 'sales' ? 'Sales' : 'Support') | translate }}</span>
+                  @if (n.author) {
+                    <span class="cd-note__author"><i class="fa-solid fa-pen-nib" aria-hidden="true"></i>{{ 'salesTransfers.notes.by' | translate: { name: n.author } }}</span>
+                  }
+                  @if (n.at) { <span class="cd-note__at">{{ n.at | cairoDate }}</span> }
+                </div>
+                <p class="cd-note__text">{{ n.text }}</p>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="mb-0 text-muted">{{ 'customers.details.noNotes' | translate }}</p>
+        }
+      } @else if (c.noteMarketing || c.noteSales || c.noteSupport) {
         @if (c.noteMarketing) {
           <div class="details-row">
             <span class="details-label">{{ 'customers.details.noteMarketing' | translate }}</span>
@@ -199,3 +236,5 @@
     </button>
   </ng-container>
 </app-modal>
+
+<app-transfer-result-dialog [result]="transferResult()" (closed)="transferResult.set(null)" (openBatch)="openBatch($event)" />

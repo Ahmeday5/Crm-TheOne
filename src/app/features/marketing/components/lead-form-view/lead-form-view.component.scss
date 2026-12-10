@@ -1,0 +1,170 @@
+/*
+ * Self-contained: the public page renders outside the app shell (inside a
+ * third-party iframe), so only the form's own colours are used — the
+ * tenant's `primaryColor` plus a fixed light / dark surface.
+ */
+:host { display: block; }
+
+.lf {
+  --lf-primary: #0066cc;
+  --lf-bg: #ffffff;
+  --lf-text: #111827;
+  --lf-muted: #6b7280;
+  --lf-border: #d1d5db;
+  --lf-field: #ffffff;
+  --lf-danger: #dc2626;
+  --lf-success: #16a34a;
+
+  padding: 1.5rem;
+  border-radius: 14px;
+  background: var(--lf-bg);
+  color: var(--lf-text);
+  font-family: inherit;
+
+  &.is-dark {
+    --lf-bg: #111827;
+    --lf-text: #f9fafb;
+    --lf-muted: #9ca3af;
+    --lf-border: #374151;
+    --lf-field: #1f2937;
+  }
+
+  &__brand {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 1rem;
+
+    img { max-height: 44px; max-width: 160px; object-fit: contain; }
+  }
+
+  &__title { margin: 0 0 0.35rem; font-size: 1.35rem; font-weight: 800; line-height: 1.35; text-align: center; }
+  &__subtitle { margin: 0 0 1rem; color: var(--lf-muted); text-align: center; }
+
+  &__form { display: grid; gap: 0.9rem; margin-top: 1rem; }
+
+  &__field {
+    display: grid;
+    gap: 0.35rem;
+
+    > label,
+    .lf__label { font-size: 0.9rem; font-weight: 600; }
+
+    input:not([type='radio']):not([type='checkbox']),
+    select,
+    textarea {
+      width: 100%;
+      padding: 0.6rem 0.75rem;
+      border: 1px solid var(--lf-border);
+      border-radius: 10px;
+      background: var(--lf-field);
+      color: var(--lf-text);
+      font: inherit;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+      &:focus {
+        outline: none;
+        border-color: var(--lf-primary);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--lf-primary) 22%, transparent);
+      }
+    }
+
+    &.has-error {
+      input:not([type='radio']):not([type='checkbox']),
+      select,
+      textarea { border-color: var(--lf-danger); }
+    }
+  }
+
+  &__req { margin-inline-start: 0.2rem; color: var(--lf-danger); }
+
+  &__choices { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; }
+
+  &__choice {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    cursor: pointer;
+
+    input { accent-color: var(--lf-primary); width: 1rem; height: 1rem; }
+  }
+
+  &__error { color: var(--lf-danger); font-size: 0.8rem; }
+  &__error--form { margin: 0; text-align: center; }
+
+  &__hp {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  &__submit {
+    padding: 0.75rem 1rem;
+    border: 0;
+    border-radius: 10px;
+    background: var(--lf-primary);
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    transition: filter 0.15s ease, transform 0.1s ease;
+
+    &:hover:not(:disabled) { filter: brightness(1.08); }
+    &:active:not(:disabled) { transform: scale(0.99); }
+    &:disabled { opacity: 0.65; cursor: not-allowed; }
+  }
+
+  &__note { margin: 0; color: var(--lf-muted); font-size: 0.8rem; text-align: center; }
+
+  &__success {
+    display: grid;
+    justify-items: center;
+    gap: 0.75rem;
+    padding: 1.5rem 0.5rem;
+    text-align: center;
+
+    p { margin: 0; font-size: 1.05rem; font-weight: 600; }
+  }
+
+  &__check {
+    display: grid;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--lf-success) 14%, transparent);
+
+    svg {
+      width: 1.9rem;
+      height: 1.9rem;
+      fill: none;
+      stroke: var(--lf-success);
+      stroke-width: 2.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 24;
+      stroke-dashoffset: 24;
+      animation: lf-draw 0.5s 0.1s ease forwards;
+    }
+  }
+
+  &__link {
+    border: 0;
+    background: none;
+    color: var(--lf-primary);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: underline;
+  }
+}
+
+@keyframes lf-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lf__check svg { animation: none; stroke-dashoffset: 0; }
+}

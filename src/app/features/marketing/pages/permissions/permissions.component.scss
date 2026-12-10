@@ -1,0 +1,52 @@
+@use 'breakpoints' as bp;
+
+:host { display: block; }
+
+/* The matrix is the one place a wide grid is the content itself: it scrolls
+   inside its card (sticky first column), never the page. */
+.pm-scroll { overflow-x: auto; border-radius: var(--radius-lg); }
+
+.pm-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--fs-sm);
+
+  &.is-loading { opacity: 0.6; }
+  th, td { padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--border); }
+  thead th { background: var(--surface-1); font-size: var(--fs-xs); color: var(--text-3); font-weight: var(--fw-700); white-space: nowrap; }
+}
+
+.pm-code {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  min-width: 220px;
+  background: var(--surface-0);
+  text-align: start;
+  font-weight: var(--fw-500);
+
+  span { display: block; color: var(--text-1); }
+  code { font-size: var(--fs-xs); color: var(--text-3); }
+  @include bp.down(md) { min-width: 160px; }
+}
+
+thead .pm-code { background: var(--surface-1); }
+.pm-title { text-align: center; }
+.pm-cell { text-align: center; }
+.is-mine { background: var(--brand-soft); }
+thead .is-mine { color: var(--brand-700); }
+.pm-yes { color: var(--success); }
+.pm-no { color: var(--text-muted); }
+
+.pm-group th {
+  position: sticky;
+  inset-inline-start: 0;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-700);
+  text-align: start;
+}
+
+.pm-foot { font-size: var(--fs-xs); margin: 0; }

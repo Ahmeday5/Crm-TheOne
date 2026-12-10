@@ -12,6 +12,7 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { filter, map } from 'rxjs';
+import { pollWhileVisible } from '../../../../core/utils/poll-while-visible.util';
 import { TRANSLATIONS, resolveKey } from '../../../../core/i18n';
 import { ApiError } from '../../../../core/models/api-response.model';
 import { AuthService } from '../../../../core/services/auth.service';
@@ -47,6 +48,9 @@ import { WhatsAppInboxStore } from '../../state/whatsapp-inbox.store';
 import { WhatsAppSessionStore } from '../../state/whatsapp-session.store';
 import { ThreadSource } from '../../state/whatsapp-thread.store';
 import { channelLabel, chatDisplayName, formatWhatsAppPhone, isChannelActive } from '../../utils/whatsapp.util';
+
+/** How often a manager's inbox re-reads their team's chats (no realtime for those). */
+const TEAM_POLL_MS = 30_000;
 
 /**
  * `/whatsapp` and `/whatsapp/chats/:chatId` — the WhatsApp + Messenger inbox.
@@ -103,6 +107,8 @@ export class WhatsAppInboxComponent implements OnInit {
   protected readonly deleting = signal(false);
 
   protected readonly isAdmin = this.session.isAdmin;
+  /** Admin / sales & support managers: the number selector + chat owners. */
+  protected readonly seesTeam = this.session.seesTeam;
 
   protected readonly activeChatId = toSignal(
     this.route.paramMap.pipe(
@@ -158,8 +164,8 @@ export class WhatsAppInboxComponent implements OnInit {
   protected readonly addCustomerDialog = signal<{ chat: WaChat; mode: WaAddCustomerMode } | null>(null);
   /** Creating customers is Admin / Sales only (Support reads the inbox but can't add customers). */
   protected readonly canAddCustomer = computed(() => {
-    const role = this.auth.currentRole();
-    return role === 'Admin' || role === 'Sales';
+    const dept = this.auth.department();
+    return dept === 'Admin' || dept === 'Sales';
   });
 
   constructor() {
@@ -184,11 +190,23 @@ export class WhatsAppInboxComponent implements OnInit {
 
     effect(
       () => {
-        const channelId = this.isAdmin() ? this.channelId() : null;
+        const channelId = this.seesTeam() ? this.channelId() : null;
         untracked(() => this.inbox.setChannel(channelId));
       },
       { allowSignalWrites: true },
     );
+
+    // The hub sends a manager nothing for their team's numbers: while one of
+    // those is on screen ("all" or a teammate's number), poll the list instead.
+    pollWhileVisible(TEAM_POLL_MS)
+      .pipe(
+        filter(() => this.session.isTeamManager() && this.channelId() !== this.session.ownInstanceId()),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => {
+        this.inbox.refresh();
+        this.inbox.refreshCounters();
+      });
 
     // No toast for a message in the chat the user is looking at right now.
     const unregister = this.notificationToasts.suppressWhen(

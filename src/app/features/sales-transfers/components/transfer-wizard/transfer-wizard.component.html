@@ -1,0 +1,253 @@
+<section class="tw">
+  <!-- ── 1 · who ── -->
+  <div class="tw-step">
+    <span class="tw-step__num">1</span>
+    <div>
+      <h6 class="tw-step__title">{{ 'salesTransfers.wizard.step1' | translate }}</h6>
+      <p class="tw-step__hint">{{ 'salesTransfers.wizard.step1Hint' | translate }}</p>
+    </div>
+  </div>
+
+  <div class="tw-who">
+    @let f = fromRow();
+    <div class="tw-person" [class.is-set]="!!f">
+      <label class="form-label" for="tw-from">{{ 'salesTransfers.wizard.from' | translate }}</label>
+      <select id="tw-from" class="form-select" [ngModel]="fromId() ?? ''" (ngModelChange)="setFrom($event)">
+        <option value="">{{ 'salesTransfers.wizard.pickRep' | translate }}</option>
+        @for (r of fromOptions(); track r.userId) {
+          <option [value]="r.userId">{{ r.fullName }}{{ r.isManager ? ' · ' + ('roles.managerBadge' | translate) : '' }} ({{ r.own }})</option>
+        }
+      </select>
+      @if (f) {
+        <div class="tw-person__card">
+          <app-user-avatar [name]="f.fullName" [imageUrl]="f.imageUrl" [userId]="f.userId" size="sm" />
+          <div class="tw-person__meta">
+            <strong>{{ f.fullName }} @if (f.isManager) { <app-manager-badge role="SalesManager" /> }</strong>
+            <span>{{ 'salesTransfers.wizard.canMoveFrom' | translate: { n: f.own } }}</span>
+          </div>
+        </div>
+      }
+      @for (e of fieldErrors()['fromUserId'] ?? []; track e) { <div class="tw-error">{{ e }}</div> }
+    </div>
+
+    <button type="button" class="tw-swap" (click)="swap()" [disabled]="!ready()" [attr.aria-label]="'salesTransfers.wizard.swap' | translate" [appTip]="'salesTransfers.wizard.swap' | translate">
+      <i class="fa-solid fa-arrow-left-long rtl-flip tw-swap__arrow" aria-hidden="true"></i>
+      <i class="fa-solid fa-right-left tw-swap__icon" aria-hidden="true"></i>
+    </button>
+
+    @let t = toRow();
+    <div class="tw-person tw-person--to" [class.is-set]="!!t">
+      <label class="form-label" for="tw-to">{{ 'salesTransfers.wizard.to' | translate }}</label>
+      <select id="tw-to" class="form-select" [ngModel]="toId() ?? ''" (ngModelChange)="setTo($event)" [disabled]="!fromId()">
+        <option value="">{{ 'salesTransfers.wizard.pickRep' | translate }}</option>
+        @for (r of toOptions(); track r.userId) {
+          <option [value]="r.userId">{{ r.fullName }}{{ r.isManager ? ' · ' + ('roles.managerBadge' | translate) : '' }} ({{ r.potential }})</option>
+        }
+      </select>
+      @if (t) {
+        <div class="tw-person__card">
+          <app-user-avatar [name]="t.fullName" [imageUrl]="t.imageUrl" [userId]="t.userId" size="sm" />
+          <div class="tw-person__meta">
+            <strong>{{ t.fullName }} @if (t.isManager) { <app-manager-badge role="SalesManager" /> }</strong>
+            <span>{{ 'salesTransfers.wizard.holdsNow' | translate: { n: t.potential } }}</span>
+          </div>
+        </div>
+      }
+      @for (e of fieldErrors()['toUserId'] ?? []; track e) { <div class="tw-error">{{ e }}</div> }
+    </div>
+  </div>
+
+  @if (!ready()) {
+    <div class="tw-placeholder">
+      <i class="fa-solid fa-people-arrows" aria-hidden="true"></i>
+      <p>{{ (fromId() ? 'salesTransfers.wizard.pickTo' : 'salesTransfers.wizard.pickBoth') | translate }}</p>
+    </div>
+  } @else {
+    <!-- ── 2 · how ── -->
+    <div class="tw-step">
+      <span class="tw-step__num">2</span>
+      <div>
+        <h6 class="tw-step__title">{{ 'salesTransfers.wizard.step2' | translate }}</h6>
+        <p class="tw-step__hint">{{ 'salesTransfers.wizard.step2Hint' | translate }}</p>
+      </div>
+    </div>
+
+    <div class="tw-modes" role="radiogroup" [attr.aria-label]="'salesTransfers.wizard.step2' | translate">
+      @for (m of modes; track m) {
+        <button type="button" role="radio" class="tw-mode" [class.is-active]="mode() === m" [attr.aria-checked]="mode() === m" (click)="setMode(m)">
+          <span class="tw-mode__icon"><i [class]="modeIcons[m]" aria-hidden="true"></i></span>
+          <span class="tw-mode__text">
+            <strong>{{ 'salesTransfers.mode.' + m | translate }}</strong>
+            <small>{{ 'salesTransfers.mode.' + m + 'Hint' | translate }}</small>
+          </span>
+          <span class="tw-mode__check" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+        </button>
+      }
+    </div>
+
+    <div class="tw-filters">
+      <div class="tw-filters__group">
+        <span class="form-label">{{ 'salesTransfers.wizard.statuses' | translate }}</span>
+        <div class="tw-chips">
+          @for (s of statusOptions; track s) {
+            <button type="button" class="tw-chip" [class.is-on]="hasStatus(s)" [attr.aria-pressed]="hasStatus(s)" (click)="toggleStatus(s)">
+              <i class="fa-solid" [class.fa-check]="hasStatus(s)" [class.fa-plus]="!hasStatus(s)" aria-hidden="true"></i>
+              {{ 'salesTransfers.status.' + s | translate }}
+            </button>
+          }
+        </div>
+        @if (!statuses().length) {
+          <div class="tw-error">{{ 'salesTransfers.wizard.pickStatus' | translate }}</div>
+        }
+        @if (mode() === 'Selected') {
+          <small class="tw-muted">{{ 'salesTransfers.wizard.statusesFilterHint' | translate }}</small>
+        }
+      </div>
+
+      @if (mode() === 'Count') {
+        <div class="tw-filters__group tw-count">
+          <label class="form-label" for="tw-count">{{ 'salesTransfers.wizard.count' | translate }}</label>
+          <div class="tw-count__row">
+            <input id="tw-count" type="number" class="form-control" min="1" [max]="eligible()" inputmode="numeric"
+                   [class.is-invalid]="countInvalid()" [ngModel]="count()" (ngModelChange)="count.set($event)" />
+            <span class="tw-muted">{{ 'salesTransfers.wizard.ofEligible' | translate: { n: eligible() } }}</span>
+          </div>
+          <small class="tw-muted">{{ 'salesTransfers.wizard.countHint' | translate }}</small>
+          @for (e of fieldErrors()['count'] ?? []; track e) { <div class="tw-error">{{ e }}</div> }
+        </div>
+      }
+    </div>
+
+    <!-- eligibility at a glance -->
+    @let c = candidates();
+    @if (c) {
+      <div class="tw-eligibility" [class.is-loading]="loading()">
+        <span class="tw-pill tw-pill--ok"><i class="fa-solid fa-circle-check"></i>{{ 'salesTransfers.wizard.eligible' | translate: { n: c.eligible } }}</span>
+        @if (c.blockedForTarget) {
+          <span class="tw-pill tw-pill--warn"><i class="fa-solid fa-ban"></i>{{ 'salesTransfers.wizard.blocked' | translate: { n: c.blockedForTarget, name: t?.fullName ?? '' } }}</span>
+        }
+        @if (c.excludedBuyers || c.excludedTransferredIn) {
+          <span class="tw-pill tw-pill--muted"><i class="fa-solid fa-circle-info"></i>{{ 'salesTransfers.wizard.excluded' | translate: { buyers: c.excludedBuyers, moved: c.excludedTransferredIn } }}</span>
+        }
+      </div>
+    }
+
+    <!-- ── 3 · which (Selected) ── -->
+    @if (mode() === 'Selected') {
+      <div class="tw-step">
+        <span class="tw-step__num">3</span>
+        <div>
+          <h6 class="tw-step__title">{{ 'salesTransfers.wizard.step3' | translate }}</h6>
+          <p class="tw-step__hint">{{ 'salesTransfers.wizard.step3Hint' | translate }}</p>
+        </div>
+      </div>
+
+      <div class="tw-table-tools">
+        <div class="tw-search">
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+          <input type="search" class="form-control" [ngModel]="search()" (ngModelChange)="onSearch($event)" [placeholder]="'salesTransfers.wizard.search' | translate" />
+        </div>
+        @if (selected().size) {
+          <div class="tw-selection">
+            <span><strong>{{ selected().size }}</strong> {{ 'salesTransfers.wizard.selectedCount' | translate }}</span>
+            <button type="button" class="btn btn-sm btn-link" (click)="clearSelection()">{{ 'salesTransfers.wizard.clearSelection' | translate }}</button>
+          </div>
+        }
+      </div>
+
+      <div class="tw-table-wrap" [class.is-loading]="loading()">
+        <table class="table tw-table" appResponsiveTable [rtPrimaryCol]="1">
+          <thead>
+            <tr>
+              <th class="tw-check-col">
+                <input type="checkbox" class="form-check-input" [checked]="allOnPageSelected()" [indeterminate]="someOnPageSelected()"
+                       [disabled]="!selectableOnPage().length" (change)="togglePage()" [attr.aria-label]="'salesTransfers.wizard.selectPage' | translate" />
+              </th>
+              <th>{{ 'salesTransfers.table.customer' | translate }}</th>
+              <th>{{ 'salesTransfers.table.status' | translate }}</th>
+              <th>{{ 'salesTransfers.table.createdAt' | translate }}</th>
+              <th>{{ 'salesTransfers.table.lastFollowUp' | translate }}</th>
+              <th>{{ 'salesTransfers.table.nextFollowUp' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of rows(); track r.id) {
+              <tr [class.is-selected]="isSelected(r.id)" [class.is-blocked]="r.previouslyWithTarget" (click)="toggleRow(r)">
+                <td class="tw-check-col" (click)="$event.stopPropagation()">
+                  @if (r.previouslyWithTarget) {
+                    <span class="tw-lock" [appTip]="'salesTransfers.wizard.blockedTip' | translate"><i class="fa-solid fa-lock"></i></span>
+                  } @else {
+                    <input type="checkbox" class="form-check-input" [checked]="isSelected(r.id)" (change)="toggleRow(r)" [attr.aria-label]="r.fullName" />
+                  }
+                </td>
+                <td>
+                  <div class="tw-cust">
+                    <strong>{{ r.fullName }}</strong>
+                    <small dir="ltr">{{ r.phone }}</small>
+                  </div>
+                </td>
+                <td><span class="badge" [class]="r.status | customerStatusClass">{{ r.status | customerStatus }}</span></td>
+                <td>{{ r.createdAt | cairoDate: 'date' }}</td>
+                <td>{{ r.lastFollowUpDate | cairoDate: 'date' }}</td>
+                <td>{{ r.nextFollowUpDate | cairoDate: 'date' }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="tw-empty">
+                  @if (loading()) {
+                    <span class="spinner-border spinner-border-sm text-primary"></span>
+                  } @else {
+                    <i class="fa-regular fa-folder-open"></i>{{ 'salesTransfers.wizard.noCandidates' | translate }}
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (total() > pageSize) {
+        <app-pagination [pageIndex]="page()" [pageSize]="pageSize" [count]="total()" [showPageSize]="false" (pageChange)="onPage($event)" />
+      }
+      @for (e of fieldErrors()['customerIds'] ?? []; track e) { <div class="tw-error">{{ e }}</div> }
+    }
+
+    <!-- note -->
+    <div class="tw-note">
+      <label class="form-label" for="tw-note">{{ 'salesTransfers.wizard.note' | translate }} <small class="tw-muted">({{ 'salesTransfers.wizard.optional' | translate }})</small></label>
+      <textarea id="tw-note" class="form-control" rows="2" [maxlength]="noteMax" [ngModel]="note()" (ngModelChange)="note.set($event)"
+                [placeholder]="'salesTransfers.wizard.notePlaceholder' | translate"></textarea>
+      <small class="tw-muted tw-note__count">{{ note().length }}/{{ noteMax }}</small>
+      @for (e of fieldErrors()['note'] ?? []; track e) { <div class="tw-error">{{ e }}</div> }
+    </div>
+
+    @if (failureMessage()) {
+      <div class="tw-failure" role="alert">
+        <div class="tw-failure__head"><i class="fa-solid fa-triangle-exclamation"></i>{{ failureMessage() }}</div>
+        @if (failureSkipped().length) {
+          <app-skipped-list [rows]="failureSkipped()" />
+        }
+      </div>
+    }
+
+    <!-- sticky summary -->
+    <footer class="tw-footer" [class.is-ready]="canSubmit()">
+      <div class="tw-footer__summary">
+        @if (willMove() > 0) {
+          <span class="tw-footer__count">{{ willMove() }}</span>
+          <span>{{ 'salesTransfers.wizard.summary' | translate: { n: willMove(), from: f?.fullName ?? '', to: t?.fullName ?? '' } }}</span>
+        } @else {
+          <span class="tw-muted">{{ (mode() === 'Selected' ? 'salesTransfers.wizard.nothingSelected' : 'salesTransfers.wizard.nothingEligible') | translate }}</span>
+        }
+      </div>
+      <button type="button" class="btn btn-primary tw-footer__cta" [disabled]="!canSubmit()" (click)="submit()">
+        @if (submitting()) {
+          <span class="spinner-border spinner-border-sm"></span>
+        } @else {
+          <i class="fa-solid fa-people-arrows"></i>
+        }
+        {{ 'salesTransfers.wizard.submit' | translate }}
+      </button>
+    </footer>
+  }
+</section>

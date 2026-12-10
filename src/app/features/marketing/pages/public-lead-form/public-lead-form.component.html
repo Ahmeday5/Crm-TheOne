@@ -1,0 +1,20 @@
+@let message = fatal();
+@let f = form();
+<main class="plf" [class.is-embedded]="embedded">
+  @if (loading()) {
+    <div class="plf__card plf__skeleton" aria-busy="true">
+      <span></span><span></span><span></span><span></span>
+    </div>
+  } @else if (message) {
+    <div class="plf__card plf__fatal" role="alert">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5M12 16.5v.01" /></svg>
+      <p>{{ message }}</p>
+    </div>
+  } @else if (f) {
+    <div class="plf__card">
+      <app-mkt-lead-form-view [fields]="f.fields" [appearance]="f.appearance" [companyName]="f.companyName" [logoUrl]="f.logoUrl"
+                              [submitting]="submitting()" [errors]="errors()" [successMessage]="success()"
+                              (submitted)="submit($event)" (reset)="again()" />
+    </div>
+  }
+</main>

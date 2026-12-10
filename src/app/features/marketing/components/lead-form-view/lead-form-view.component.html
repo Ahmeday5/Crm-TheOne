@@ -1,0 +1,88 @@
+@let a = appearance();
+@let c = chrome();
+<div class="lf" [attr.dir]="dir()" [attr.lang]="a.language" [class.is-dark]="a.theme === 'Dark'" [style.--lf-primary]="a.primaryColor">
+  @if (a.showLogo && (logoUrl() || companyName())) {
+    <div class="lf__brand">
+      @if (logoUrl(); as logo) { <img [src]="logo" [alt]="companyName() ?? ''" /> } @else { <strong>{{ companyName() }}</strong> }
+    </div>
+  }
+
+  @if (successMessage(); as msg) {
+    <div class="lf__success" role="status">
+      <span class="lf__check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" /></svg></span>
+      <p>{{ msg }}</p>
+      <button type="button" class="lf__link" (click)="again()">{{ c.again }}</button>
+    </div>
+  } @else {
+    <h1 class="lf__title">{{ a.title }}</h1>
+    @if (a.subtitle) { <p class="lf__subtitle">{{ a.subtitle }}</p> }
+
+    <form class="lf__form" novalidate (ngSubmit)="onSubmit()">
+      @for (f of visibleFields(); track f.key) {
+        @let id = 'lf-' + f.key;
+        @let err = errorOf(f.key);
+        <div class="lf__field" [class.has-error]="err">
+          @if (f.type !== 'Checkbox' && f.type !== 'Radio') {
+            <label [attr.for]="id">{{ f.label }}@if (f.required) { <span class="lf__req" [attr.aria-label]="c.required">*</span> }</label>
+          } @else {
+            <span class="lf__label" [attr.id]="id + '-l'">{{ f.label }}@if (f.required) { <span class="lf__req" [attr.aria-label]="c.required">*</span> }</span>
+          }
+
+          @switch (f.type) {
+            @case ('Textarea') {
+              <textarea [id]="id" [name]="f.key" rows="3" [placeholder]="f.placeholder ?? ''" [required]="f.required" [attr.aria-invalid]="!!err"
+                        [ngModel]="text(f.key)" (ngModelChange)="set(f.key, $event)"></textarea>
+            }
+            @case ('Select') {
+              <select [id]="id" [name]="f.key" [required]="f.required" [attr.aria-invalid]="!!err" [ngModel]="text(f.key)" (ngModelChange)="set(f.key, $event)">
+                <option value="">{{ f.placeholder || c.choose }}</option>
+                @for (o of f.options; track o) { <option [value]="o">{{ o }}</option> }
+              </select>
+            }
+            @case ('Radio') {
+              <div class="lf__choices" role="radiogroup" [attr.aria-labelledby]="id + '-l'">
+                @for (o of f.options; track o; let i = $index) {
+                  <label class="lf__choice">
+                    <input type="radio" [name]="f.key" [value]="o" [checked]="text(f.key) === o" (change)="set(f.key, o)" />
+                    <span>{{ o }}</span>
+                  </label>
+                }
+              </div>
+            }
+            @case ('Checkbox') {
+              <div class="lf__choices" role="group" [attr.aria-labelledby]="id + '-l'">
+                @for (o of f.options; track o) {
+                  <label class="lf__choice">
+                    <input type="checkbox" [checked]="checked(f.key, o)" (change)="toggle(f.key, o, $any($event.target).checked)" />
+                    <span>{{ o }}</span>
+                  </label>
+                }
+              </div>
+            }
+            @default {
+              <input [id]="id" [name]="f.key" [required]="f.required" [placeholder]="f.placeholder ?? ''" [attr.aria-invalid]="!!err"
+                     [type]="f.type === 'Phone' ? 'tel' : f.type === 'Email' ? 'email' : f.type === 'Number' ? 'number' : f.type === 'Date' ? 'date' : 'text'"
+                     [attr.dir]="f.type === 'Phone' || f.type === 'Email' ? 'ltr' : null"
+                     [attr.autocomplete]="f.mapTo === 'FullName' ? 'name' : f.mapTo === 'Phone' ? 'tel' : f.mapTo === 'Email' ? 'email' : null"
+                     [ngModel]="text(f.key)" (ngModelChange)="set(f.key, $event)" />
+            }
+          }
+          @if (err) { <small class="lf__error">{{ err }}</small> }
+        </div>
+      }
+
+      <!-- honeypot: invisible to people, irresistible to bots -->
+      <div class="lf__hp" aria-hidden="true">
+        <label for="lf-website">Website</label>
+        <input id="lf-website" name="website" tabindex="-1" autocomplete="off" [ngModel]="honeypot()" (ngModelChange)="honeypot.set($event)" />
+      </div>
+
+      @if (errors()['_form']; as e) { <p class="lf__error lf__error--form" role="alert">{{ e[0] }}</p> }
+
+      <button type="submit" class="lf__submit" [disabled]="preview() || submitting()">
+        {{ submitting() ? c.sending : a.buttonText }}
+      </button>
+      @if (preview()) { <p class="lf__note">{{ c.preview }}</p> }
+    </form>
+  }
+</div>

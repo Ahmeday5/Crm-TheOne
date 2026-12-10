@@ -1,0 +1,92 @@
+<div class="mkt-page">
+  <app-page-header [title]="'marketing.settings.title' | translate" [subtitle]="'marketing.settings.subtitle' | translate" icon="fa-solid fa-sliders">
+    <app-mock-ribbon area="marketingCore" />
+  </app-page-header>
+
+  @if (!canManage()) {
+    <div class="mkt-alert" data-tone="warning"><i class="fa-solid fa-lock" aria-hidden="true"></i> {{ 'marketing.settings.readOnly' | translate }}</div>
+  }
+
+  @if (error(); as e) {
+    <app-load-error [message]="e" [loading]="loading()" (retry)="load()" />
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="save()" class="st-sections" [class.is-loading]="loading()" novalidate>
+      <section class="mkt-card">
+        <header class="mkt-card__head">
+          <h2 class="mkt-card__title"><i class="fa-solid fa-wallet" aria-hidden="true"></i> {{ 'marketing.settings.sections.budget' | translate }}</h2>
+        </header>
+        <div class="mkt-card__body mkt-form">
+          <div>
+            <label class="form-label" for="st-bw">{{ 'marketing.settings.fields.budgetWarningPercent' | translate }}</label>
+            <div class="input-group"><input id="st-bw" type="number" class="form-control" formControlName="budgetWarningPercent" min="1" max="100" /><span class="input-group-text">%</span></div>
+            <small class="mkt-muted">{{ 'marketing.settings.hints.budgetWarningPercent' | translate }}</small>
+            @if (err('budgetWarningPercent'); as e) { <div class="mkt-field-error">{{ e }}</div> }
+          </div>
+          <div>
+            <label class="form-label" for="st-cur">{{ 'marketing.common.currency' | translate }}</label>
+            <input id="st-cur" class="form-control" [value]="currency()" disabled />
+            <small class="mkt-muted">{{ 'marketing.settings.hints.currency' | translate }}</small>
+          </div>
+        </div>
+      </section>
+
+      <section class="mkt-card">
+        <header class="mkt-card__head">
+          <h2 class="mkt-card__title"><i class="fa-solid fa-bell" aria-hidden="true"></i> {{ 'marketing.settings.sections.alerts' | translate }}</h2>
+        </header>
+        <div class="mkt-card__body mkt-form">
+          <div>
+            <label class="form-label" for="st-end">{{ 'marketing.settings.fields.campaignEndingSoonDays' | translate }}</label>
+            <div class="input-group"><input id="st-end" type="number" class="form-control" formControlName="campaignEndingSoonDays" min="1" max="30" /><span class="input-group-text">{{ 'marketing.common.days' | translate }}</span></div>
+            @if (err('campaignEndingSoonDays'); as e) { <div class="mkt-field-error">{{ e }}</div> }
+          </div>
+          <div>
+            <label class="form-label" for="st-nl">{{ 'marketing.settings.fields.noLeadsAfterDays' | translate }}</label>
+            <div class="input-group"><input id="st-nl" type="number" class="form-control" formControlName="noLeadsAfterDays" min="1" max="60" /><span class="input-group-text">{{ 'marketing.common.days' | translate }}</span></div>
+            @if (err('noLeadsAfterDays'); as e) { <div class="mkt-field-error">{{ e }}</div> }
+          </div>
+          <div>
+            <label class="form-label" for="st-lc">{{ 'marketing.settings.fields.lowConversionPercent' | translate }}</label>
+            <div class="input-group"><input id="st-lc" type="number" class="form-control" formControlName="lowConversionPercent" min="0" max="100" step="0.1" /><span class="input-group-text">%</span></div>
+            @if (err('lowConversionPercent'); as e) { <div class="mkt-field-error">{{ e }}</div> }
+          </div>
+          <div></div>
+          <div>
+            <label class="form-label" for="st-cpl">{{ 'marketing.settings.fields.maxCostPerLead' | translate }}</label>
+            <div class="input-group"><input id="st-cpl" type="number" class="form-control" formControlName="maxCostPerLead" min="0" step="1" [placeholder]="'marketing.settings.noLimit' | translate" /><span class="input-group-text">{{ currency() }}</span></div>
+            @if (err('maxCostPerLead'); as e) { <div class="mkt-field-error">{{ e }}</div> }
+          </div>
+          <div>
+            <label class="form-label" for="st-cpb">{{ 'marketing.settings.fields.maxCostPerBuyer' | translate }}</label>
+            <div class="input-group"><input id="st-cpb" type="number" class="form-control" formControlName="maxCostPerBuyer" min="0" step="1" [placeholder]="'marketing.settings.noLimit' | translate" /><span class="input-group-text">{{ currency() }}</span></div>
+            @if (err('maxCostPerBuyer'); as e) { <div class="mkt-field-error">{{ e }}</div> }
+          </div>
+        </div>
+      </section>
+
+      <section class="mkt-card">
+        <header class="mkt-card__head">
+          <h2 class="mkt-card__title"><i class="fa-solid fa-robot" aria-hidden="true"></i> {{ 'marketing.settings.sections.automation' | translate }}</h2>
+        </header>
+        <div class="mkt-card__body mkt-form">
+          <div>
+            <label class="form-label" for="st-time">{{ 'marketing.settings.fields.automationRunTime' | translate }}</label>
+            <input id="st-time" type="time" class="form-control" formControlName="automationRunTime" />
+            <small class="mkt-muted">{{ 'marketing.settings.hints.automationRunTime' | translate }}</small>
+            @if (err('automationRunTime'); as e) { <div class="mkt-field-error">{{ e }}</div> }
+          </div>
+        </div>
+      </section>
+
+      @if (canManage()) {
+        <div class="btn-row st-actions">
+          <button type="button" class="btn btn-light" [disabled]="!form.dirty || saving()" (click)="load()">{{ 'marketing.common.cancel' | translate }}</button>
+          <button type="submit" class="btn btn-primary" [disabled]="saving() || !form.dirty">
+            @if (saving()) { <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> }
+            {{ (saving() ? 'marketing.common.saving' : 'marketing.common.saveChanges') | translate }}
+          </button>
+        </div>
+      }
+    </form>
+  }
+</div>

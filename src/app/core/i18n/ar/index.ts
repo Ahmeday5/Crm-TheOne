@@ -44,6 +44,11 @@ import payments from './payments.ar';
 import dateFilter from './dateFilter.ar';
 import inboxTools from './inboxTools.ar';
 import discounts from './discounts.ar';
+import marketing from './marketing.ar';
+import roles from './roles.ar';
+import salesTransfers from './salesTransfers.ar';
+import contractExpiry from './contractExpiry.ar';
+import salesOpsRoom from './salesOpsRoom.ar';
 
 const ar: Translations = {
   ...common,
@@ -91,6 +96,11 @@ const ar: Translations = {
   ...dateFilter,
   ...inboxTools,
   ...discounts,
+  ...marketing,
+  ...roles,
+  ...salesTransfers,
+  ...contractExpiry,
+  ...salesOpsRoom,
 };
 
 export default ar;

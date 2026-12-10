@@ -1,0 +1,95 @@
+<div class="ts-head">
+  <div class="ts-head__totals">
+    <span class="ts-total"><strong>{{ rows().length }}</strong> {{ 'salesTransfers.summary.reps' | translate }}</span>
+    <span class="ts-total"><strong>{{ totals().potential }}</strong> {{ 'salesTransfers.summary.potential' | translate }}</span>
+    <span class="ts-total ts-total--in"><strong>{{ totals().transferredIn }}</strong> {{ 'salesTransfers.summary.movedNow' | translate }}</span>
+  </div>
+  <div class="ts-legend" aria-hidden="true">
+    @for (s of segmentsDef; track s.key) {
+      <span class="ts-legend__item"><i [attr.data-tone]="s.tone"></i>{{ 'salesTransfers.status.' + s.key | translate }}</span>
+    }
+  </div>
+</div>
+
+<div class="ts-grid">
+  @if (loading() && !rows().length) {
+    @for (i of skeletons; track i) {
+      <div class="ts-card ts-card--skeleton" aria-hidden="true">
+        <span class="sk sk-circle"></span>
+        <span class="sk sk-line"></span>
+        <span class="sk sk-line short"></span>
+        <span class="sk sk-bar"></span>
+      </div>
+    }
+  }
+
+  @for (r of rows(); track r.userId; let i = $index) {
+    <article class="ts-card" [class.is-from]="fromId() === r.userId" [class.is-to]="toId() === r.userId" [style.animation-delay.ms]="i * 40">
+      @if (fromId() === r.userId) {
+        <span class="ts-flag ts-flag--from"><i class="fa-solid fa-arrow-up-from-bracket"></i>{{ 'salesTransfers.summary.fromFlag' | translate }}</span>
+      } @else if (toId() === r.userId) {
+        <span class="ts-flag ts-flag--to"><i class="fa-solid fa-arrow-right-to-bracket"></i>{{ 'salesTransfers.summary.toFlag' | translate }}</span>
+      }
+
+      <header class="ts-card__who">
+        <app-user-avatar [name]="r.fullName" [imageUrl]="r.imageUrl" [userId]="r.userId" size="md" />
+        <div class="ts-card__name">
+          <strong [title]="r.fullName">{{ r.fullName }}</strong>
+          @if (r.isManager) { <app-manager-badge role="SalesManager" /> }
+        </div>
+      </header>
+
+      <div class="ts-card__big">
+        <span class="ts-card__num">{{ r.potential }}</span>
+        <span class="ts-card__label">{{ 'salesTransfers.summary.potentialOne' | translate }}</span>
+      </div>
+
+      <dl class="ts-stats">
+        <div [title]="'salesTransfers.summary.ownHint' | translate">
+          <dt>{{ 'salesTransfers.summary.own' | translate }}</dt><dd>{{ r.own }}</dd>
+        </div>
+        <div class="is-in" [title]="'salesTransfers.summary.inHint' | translate">
+          <dt>{{ 'salesTransfers.summary.in' | translate }}</dt><dd>{{ r.transferredIn }}</dd>
+        </div>
+        <div class="is-out" [title]="'salesTransfers.summary.outHint' | translate">
+          <dt>{{ 'salesTransfers.summary.out' | translate }}</dt><dd>{{ r.transferredOut }}</dd>
+        </div>
+      </dl>
+
+      <div class="ts-bar" role="img" [attr.aria-label]="'salesTransfers.summary.byStatus' | translate">
+        @for (s of segments(r); track s.key) {
+          <span class="ts-bar__seg" [attr.data-tone]="toneOf(s.key)" [style.width.%]="s.percent"
+                [title]="('salesTransfers.status.' + s.key | translate) + ': ' + s.count"></span>
+        } @empty {
+          <span class="ts-bar__empty"></span>
+        }
+      </div>
+
+      <div class="ts-actions">
+        <button type="button" class="btn btn-sm" [class.btn-primary]="fromId() === r.userId" [class.btn-light]="fromId() !== r.userId"
+                [disabled]="!r.own" (click)="pickFrom.emit(r)">
+          <i class="fa-solid fa-arrow-up-from-bracket"></i>{{ 'salesTransfers.summary.pickFrom' | translate }}
+        </button>
+        <button type="button" class="btn btn-sm" [class.btn-success]="toId() === r.userId" [class.btn-light]="toId() !== r.userId"
+                [disabled]="fromId() === r.userId" (click)="pickTo.emit(r)">
+          <i class="fa-solid fa-arrow-right-to-bracket"></i>{{ 'salesTransfers.summary.pickTo' | translate }}
+        </button>
+      </div>
+
+      @if (r.transferredOut || r.transferredIn) {
+        <div class="ts-returns">
+          @if (r.transferredOut) {
+            <button type="button" class="ts-link" (click)="returnOwn.emit(r)">
+              <i class="fa-solid fa-arrow-rotate-left"></i>{{ 'salesTransfers.summary.returnOwn' | translate: { n: r.transferredOut } }}
+            </button>
+          }
+          @if (r.transferredIn) {
+            <button type="button" class="ts-link" (click)="returnHeld.emit(r)">
+              <i class="fa-solid fa-share-from-square"></i>{{ 'salesTransfers.summary.returnHeld' | translate: { n: r.transferredIn } }}
+            </button>
+          }
+        </div>
+      }
+    </article>
+  }
+</div>

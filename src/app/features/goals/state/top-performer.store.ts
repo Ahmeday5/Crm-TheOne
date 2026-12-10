@@ -7,6 +7,7 @@ import { pollWhileVisible } from '../../../core/utils/poll-while-visible.util';
 import { GoalLeaderboardEntry } from '../../../shared/models';
 import { GoalsService } from '../services/goals.service';
 import { currentGoalPeriod, monthKey } from '../utils/goal-period-window.util';
+import { roleAllowed } from '../../../core/utils/role-access.util';
 
 /** Who sees the "top performer" strip — every staff role except developers. */
 export const TOP_PERFORMER_AUDIENCE: readonly UserRole[] = ['Admin', 'Sales', 'Marketing', 'Support'];
@@ -42,12 +43,12 @@ export class TopPerformerStore {
 
   readonly inAudience = computed(() => {
     const role = this.auth.currentRole();
-    return !!role && TOP_PERFORMER_AUDIENCE.includes(role);
+    return roleAllowed(role, TOP_PERFORMER_AUDIENCE);
   });
 
   readonly canOpenBoard = computed(() => {
     const role = this.auth.currentRole();
-    return !!role && LEADERBOARD_ROLES.includes(role);
+    return roleAllowed(role, LEADERBOARD_ROLES);
   });
 
   readonly isMeLeading = computed(() => {

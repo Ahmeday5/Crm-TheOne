@@ -257,7 +257,7 @@
                    [value]="person.userId"
                    [(ngModel)]="selectedSalesPersonId" />
             <div>
-              <span class="fw-600 d-block">{{ person.fullName }}</span>
+              <span class="fw-600 d-flex align-items-center gap-2">{{ person.fullName }} <app-manager-badge [role]="person.role" /></span>
               <small class="text-muted">{{ person.email }}</small>
               @if (person.phone) {
                 <small class="text-muted d-block">{{ person.phone }}</small>

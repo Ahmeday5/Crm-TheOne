@@ -1,441 +1,268 @@
-<app-page-header [title]="'dashboard.title' | translate"
-                 [subtitle]="'dashboard.admin.subtitle' | translate"
-                 icon="fa-solid fa-gauge-high">
-  <app-refresh-button [loading]="loading() || activeProjectsLoading()" (refresh)="reload()" />
-</app-page-header>
+<!-- ── Hero: greeting + money at a glance (compact, brand blue) ── -->
+<section class="dh-hero" aria-labelledby="dh-hero-title">
+  <span class="dh-hero__orb dh-hero__orb--a" aria-hidden="true"></span>
+  <span class="dh-hero__orb dh-hero__orb--b" aria-hidden="true"></span>
+
+  <div class="dh-hero__intro">
+    <span class="dh-hero__date"><i class="fa-regular fa-calendar" aria-hidden="true"></i>{{ today | cairoDate: 'date' }}</span>
+    <h1 id="dh-hero-title" class="dh-hero__title">{{ greetingKey() | translate: { name: firstName() } }} <span class="dh-wave" aria-hidden="true">👋</span></h1>
+    <p class="dh-hero__sub">{{ 'dashboard.admin.subtitle' | translate }}</p>
+  </div>
+
+  <dl class="dh-hero__stats">
+    @if (loading()) {
+      @for (i of [1, 2, 3]; track i) { <div class="dh-hero__stat is-skel"><dt>&nbsp;</dt><dd>&nbsp;</dd></div> }
+    } @else {
+      <div class="dh-hero__stat">
+        <dt>{{ 'dashboard.kpi.activeContractsValue' | translate }}</dt>
+        <dd>{{ (data()?.contractsRevenue?.activeValue ?? 0) | money }}</dd>
+        <small>{{ data()?.contractsRevenue?.activeCount ?? 0 }} {{ 'dashboard.kpi.activeContracts' | translate }}</small>
+      </div>
+      <div class="dh-hero__stat">
+        <dt>{{ 'dashboard.kpi.totalContractValue' | translate }}</dt>
+        <dd>{{ (data()?.contractsRevenue?.totalValue ?? 0) | money }}</dd>
+        <small>{{ 'dashboard.kpi.allContractsHint' | translate }}</small>
+      </div>
+      <div class="dh-hero__stat">
+        <dt>{{ 'dashboard.kpi.avgContractValue' | translate }}</dt>
+        <dd>{{ (data()?.contractsRevenue?.averageValue ?? 0) | money }}</dd>
+        <small>{{ 'dashboard.kpi.perContractHint' | translate }}</small>
+      </div>
+    }
+  </dl>
+
+  <div class="dh-hero__actions">
+    <app-refresh-button [loading]="loading() || activeProjectsLoading()" (refresh)="reload()" />
+  </div>
+</section>
 
 @if (loadError()) {
-<app-load-error [message]="loadError()" [loading]="loading()" (retry)="reload()"></app-load-error>
+  <app-load-error [message]="loadError()" [loading]="loading()" (retry)="reload()"></app-load-error>
 }
 
-<!-- KPI cards -->
-<div class="row g-3">
-  <div class="col-6 col-lg-3">
-    <div class="card h-100 kpi-card">
-      <div class="card-body d-flex justify-content-between align-items-start">
-        <div class="flex-grow-1 min-w-0">
-          <p class="text-muted mb-1 small">{{ 'dashboard.admin.buyers' | translate }}</p>
-          @if (loading()) {
-          <span class="placeholder-glow"><span class="placeholder col-5 fs-3"></span></span>
-          } @else {
-          <h3 class="fw-700 mb-1">{{ formatCurrency(data()?.buyers?.count ?? 0) }}</h3>
-          <p class="small mb-0" [class]="changeClass(data()?.buyers?.changePercent)">
-            {{ changeArrow(data()?.buyers?.changePercent) }} {{ changeValue(data()?.buyers?.changePercent) }}%
-            {{ 'dashboard.fromLastMonth' | translate }}
-          </p>
-          }
-        </div>
-        <span class="icon-tile tone-primary"><i class="fa-solid fa-handshake"></i></span>
-      </div>
-    </div>
-  </div>
-
-  <div class="col-6 col-lg-3">
-    <div class="card h-100 kpi-card">
-      <div class="card-body d-flex justify-content-between align-items-start">
-        <div class="flex-grow-1 min-w-0">
-          <p class="text-muted mb-1 small">{{ 'dashboard.admin.nonBuyers' | translate }}</p>
-          @if (loading()) {
-          <span class="placeholder-glow"><span class="placeholder col-5 fs-3"></span></span>
-          } @else {
-          <h3 class="fw-700 mb-1">{{ formatCurrency(data()?.nonBuyers?.count ?? 0) }}</h3>
-          <p class="small mb-0" [class]="changeClass(data()?.nonBuyers?.changePercent)">
-            {{ changeArrow(data()?.nonBuyers?.changePercent) }} {{ changeValue(data()?.nonBuyers?.changePercent) }}%
-            {{ 'dashboard.fromLastMonth' | translate }}
-          </p>
-          }
-        </div>
-        <span class="icon-tile tone-success"><i class="fa-solid fa-users"></i></span>
-      </div>
-    </div>
-  </div>
-
-  <div class="col-6 col-lg-3">
-    <div class="card h-100 kpi-card">
-      <div class="card-body d-flex justify-content-between align-items-start">
-        <div class="flex-grow-1 min-w-0">
-          <p class="text-muted mb-1 small">{{ 'dashboard.kpi.activeProjects' | translate }}</p>
-          @if (loading()) {
-          <span class="placeholder-glow"><span class="placeholder col-4 fs-3"></span></span>
-          } @else {
-          <h3 class="fw-700 mb-1">{{ formatCurrency(data()?.activeProjects?.count ?? 0) }}</h3>
-          <p class="small mb-0" [class]="changeClass(data()?.activeProjects?.changePercent)">
-            {{ changeArrow(data()?.activeProjects?.changePercent) }} {{ changeValue(data()?.activeProjects?.changePercent) }}%
-            {{ 'dashboard.fromLastMonth' | translate }}
-          </p>
-          }
-        </div>
-        <span class="icon-tile tone-warning"><i class="fa-solid fa-briefcase"></i></span>
-      </div>
-    </div>
-  </div>
-
-  <div class="col-6 col-lg-3">
-    <div class="card h-100 kpi-card">
-      <div class="card-body d-flex justify-content-between align-items-start">
-        <div class="flex-grow-1 min-w-0">
-          <p class="text-muted mb-1 small">{{ 'dashboard.kpi.pendingTasks' | translate }}</p>
-          @if (loading()) {
-          <span class="placeholder-glow"><span class="placeholder col-4 fs-3"></span></span>
-          } @else {
-          <h3 class="fw-700 mb-1">{{ formatCurrency(data()?.pendingTasks?.count ?? 0) }}</h3>
-          <p class="small mb-0" [class]="changeClass(data()?.pendingTasks?.changePercent)">
-            {{ changeArrow(data()?.pendingTasks?.changePercent) }} {{ changeValue(data()?.pendingTasks?.changePercent) }}%
-            {{ 'dashboard.fromLastMonth' | translate }}
-          </p>
-          }
-        </div>
-        <span class="icon-tile tone-purple"><i class="fa-solid fa-list-check"></i></span>
-      </div>
-    </div>
-  </div>
-
-  <!-- Revenue summary -->
-  <div class="col-12">
-    <div class="card">
-      <div class="card-body">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-          <h5 class="mb-0">{{ 'dashboard.kpi.contractRevenue' | translate }}</h5>
-          @if (!loading()) {
-          <span class="badge bg-primary-subtle text-primary">
-            {{ data()?.contractsRevenue?.activeCount ?? 0 }} {{ 'dashboard.kpi.activeContracts' | translate }}
-          </span>
-          }
-        </div>
-        <div class="row g-3">
-          <div class="col-md-4">
-            <p class="text-muted mb-1 small">{{ 'dashboard.kpi.totalContractValue' | translate }}</p>
-            @if (loading()) {
-            <span class="placeholder-glow"><span class="placeholder col-7"></span></span>
-            } @else {
-            <h4 class="fw-700">{{ (data()?.contractsRevenue?.totalValue ?? 0) | money }}</h4>
-            <small class="text-muted">{{ 'dashboard.kpi.allContractsHint' | translate }}</small>
-            }
-          </div>
-          <div class="col-md-4">
-            <p class="text-muted mb-1 small">{{ 'dashboard.kpi.activeContractsValue' | translate }}</p>
-            @if (loading()) {
-            <span class="placeholder-glow"><span class="placeholder col-7"></span></span>
-            } @else {
-            <h4 class="fw-700 text-success">{{ (data()?.contractsRevenue?.activeValue ?? 0) | money }}</h4>
-            <small class="text-muted">{{ 'dashboard.kpi.activeContractsHint' | translate }}</small>
-            }
-          </div>
-          <div class="col-md-4">
-            <p class="text-muted mb-1 small">{{ 'dashboard.kpi.avgContractValue' | translate }}</p>
-            @if (loading()) {
-            <span class="placeholder-glow"><span class="placeholder col-7"></span></span>
-            } @else {
-            <h4 class="fw-700 text-primary">{{ (data()?.contractsRevenue?.averageValue ?? 0) | money }}</h4>
-            <small class="text-muted">{{ 'dashboard.kpi.perContractHint' | translate }}</small>
-            }
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- Charts row: revenue + conversion -->
-<div class="row g-3 mt-1">
-  <div class="col-lg-6">
-    <div class="card h-100">
-      <div class="card-header d-flex align-items-center gap-2">
-        <i class="fa-solid fa-chart-area text-primary"></i>
-        <h5 class="mb-0">{{ 'dashboard.revenueOverview' | translate }}</h5>
-      </div>
-      <div class="card-body">
+<!-- ── KPIs ── -->
+<section class="dh-kpis">
+  @for (k of kpis(); track k.key; let i = $index) {
+    <article class="dh-kpi" [attr.data-tone]="k.tone" [style.animation-delay.ms]="80 + i * 60">
+      <span class="dh-kpi__icon"><i [class]="k.icon" aria-hidden="true"></i></span>
+      <div class="dh-kpi__body">
+        <p class="dh-kpi__label">{{ k.key | translate }}</p>
         @if (loading()) {
-        <div class="text-center py-5"><span class="spinner-border text-primary" role="status"></span></div>
+          <span class="dh-skel dh-skel--num"></span>
         } @else {
+          <strong class="dh-kpi__value" [appCountUp]="k.value" [duration]="1100"></strong>
+          <span class="dh-kpi__change" [class.is-down]="k.change < 0">
+            <i class="fa-solid" [class.fa-arrow-trend-up]="k.change >= 0" [class.fa-arrow-trend-down]="k.change < 0" aria-hidden="true"></i>
+            {{ changeValue(k.change) }}%
+            <small>{{ 'dashboard.fromLastMonth' | translate }}</small>
+          </span>
+        }
+      </div>
+    </article>
+  }
+</section>
+
+<!-- ── Row 1 · money: revenue trend + buyers per month ── -->
+<div class="dh-row dh-row--8-4">
+  <section class="dh-card">
+    <header class="dh-card__head">
+      <span class="dh-card__icon"><i class="fa-solid fa-chart-area"></i></span>
+      <h5>{{ 'dashboard.revenueOverview' | translate }}</h5>
+    </header>
+    <div class="dh-card__body">
+      @if (loading()) {
+        <div class="dh-skel dh-skel--chart"></div>
+      } @else {
         <apx-chart [series]="revenueChart().series" [chart]="revenueChart().chart" [xaxis]="revenueChart().xaxis"
           [yaxis]="revenueChart().yaxis" [stroke]="revenueChart().stroke" [fill]="revenueChart().fill"
           [colors]="revenueChart().colors" [dataLabels]="revenueChart().dataLabels" [grid]="revenueChart().grid"
-          [tooltip]="revenueChart().tooltip"></apx-chart>
-        }
-      </div>
+          [markers]="revenueChart().markers" [tooltip]="revenueChart().tooltip"></apx-chart>
+      }
     </div>
-  </div>
+  </section>
 
-  <div class="col-lg-6">
-    <div class="card h-100">
-      <div class="card-header d-flex align-items-center gap-2">
-        <i class="fa-solid fa-chart-column text-success"></i>
-        <h5 class="mb-0">{{ 'dashboard.conversionRate' | translate }}</h5>
-      </div>
-      <div class="card-body">
-        @if (loading()) {
-        <div class="text-center py-5"><span class="spinner-border text-primary" role="status"></span></div>
-        } @else {
+  <section class="dh-card">
+    <header class="dh-card__head">
+      <span class="dh-card__icon" data-tone="success"><i class="fa-solid fa-chart-column"></i></span>
+      <h5>{{ 'dashboard.conversionRate' | translate }}</h5>
+    </header>
+    <div class="dh-card__body">
+      @if (loading()) {
+        <div class="dh-skel dh-skel--chart"></div>
+      } @else {
         <apx-chart [series]="conversionChart().series" [chart]="conversionChart().chart"
           [xaxis]="conversionChart().xaxis" [yaxis]="conversionChart().yaxis"
           [plotOptions]="conversionChart().plotOptions" [colors]="conversionChart().colors"
           [dataLabels]="conversionChart().dataLabels" [grid]="conversionChart().grid"
           [tooltip]="conversionChart().tooltip"></apx-chart>
-        }
-      </div>
+      }
     </div>
-  </div>
+  </section>
 </div>
 
-<!-- Leads sources (donut) + recent leads -->
-<div class="row g-3 mt-1">
-  <div class="col-lg-6">
-    <div class="card h-100">
-      <div class="card-header d-flex align-items-center gap-2">
-        <i class="fa-solid fa-chart-pie text-primary"></i>
-        <h5 class="mb-0">{{ 'dashboard.leadsSources' | translate }}</h5>
-      </div>
-      <div class="card-body">
-        @if (loading()) {
-        <div class="text-center py-5"><span class="spinner-border text-primary" role="status"></span></div>
-        } @else if (sourcePerformance().length === 0) {
-        <app-empty-state [compact]="true" icon="fa-solid fa-chart-pie"
-          [message]="'dashboard.admin.noData' | translate"></app-empty-state>
-        } @else {
+<!-- ── Row 2 · growth: where leads come from → newest leads → newest deals ── -->
+<div class="dh-row dh-row--3">
+  <section class="dh-card">
+    <header class="dh-card__head">
+      <span class="dh-card__icon" data-tone="info"><i class="fa-solid fa-chart-pie"></i></span>
+      <h5>{{ 'dashboard.leadsSources' | translate }}</h5>
+    </header>
+    <div class="dh-card__body">
+      @if (loading()) {
+        <div class="dh-skel dh-skel--chart"></div>
+      } @else if (sourcePerformance().length === 0) {
+        <app-empty-state [compact]="true" icon="fa-solid fa-chart-pie" [message]="'dashboard.admin.noData' | translate"></app-empty-state>
+      } @else {
         <apx-chart [series]="leadsSourcesChart().series" [chart]="leadsSourcesChart().chart"
           [labels]="leadsSourcesChart().labels" [colors]="leadsSourcesChart().colors"
           [legend]="leadsSourcesChart().legend" [dataLabels]="leadsSourcesChart().dataLabels"
           [plotOptions]="leadsSourcesChart().plotOptions" [stroke]="leadsSourcesChart().stroke"
           [responsive]="leadsSourcesChart().responsive"></apx-chart>
-        }
-      </div>
+      }
     </div>
-  </div>
+  </section>
 
-  <div class="col-lg-6">
-    <div class="card h-100">
-      <div class="card-header d-flex align-items-center gap-2">
-        <i class="fa-solid fa-address-card text-primary"></i>
-        <h5 class="mb-0 flex-grow-1">{{ 'dashboard.recentLeads' | translate }}</h5>
-        @if (!loading()) {
-        <span class="badge bg-light text-muted">{{ recentLeads().length }}</span>
-        }
-      </div>
-      <div class="card-body p-0" style="max-height:420px; overflow-y:auto;">
-        @if (loading()) {
-        <div class="text-center py-5"><span class="spinner-border text-primary" role="status"></span></div>
-        } @else if (recentLeads().length === 0) {
-        <app-empty-state [compact]="true" icon="fa-solid fa-inbox"
-          [message]="'dashboard.admin.noData' | translate"></app-empty-state>
-        } @else {
-        <div class="list-group list-group-flush">
-          @for (c of recentLeads(); track c.id) {
-          <div class="list-group-item">
-            <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
-              <span class="fw-600 text-truncate">{{ c.fullName }}</span>
-              @if (c.salesPersonName) {
-              <span class="badge bg-success-subtle text-success">
-                <i class="fa-solid fa-user-tie me-1"></i>{{ 'dashboard.leadStatuses.assigned' | translate }}
-              </span>
-              } @else {
-              <span class="badge bg-primary-subtle text-primary">{{ 'dashboard.leadStatuses.new' | translate }}</span>
-              }
-            </div>
-            <div class="d-flex justify-content-between align-items-center gap-2 small text-muted">
-              <span class="text-truncate">
-                @if (c.campaignName) {
-                <i class="fa-solid fa-bullseye me-1"></i>{{ c.campaignName }}
-                } @else if (c.source) {
-                <i class="fa-solid fa-tag me-1"></i>{{ c.source }}
-                } @else {
-                <i class="fa-solid fa-phone me-1"></i>{{ c.phone }}
-                }
-              </span>
-              <span class="text-nowrap">{{ formatDate(c.createdAt) }}</span>
-            </div>
-          </div>
-          }
-        </div>
-        }
-      </div>
-      <div class="card-footer">
-        <button type="button" class="btn btn-outline-primary w-100" (click)="goToLeads()">
-          {{ 'dashboard.viewAllLeads' | translate }}
-        </button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- Latest deals -->
-<div class="card mt-3">
-  <div class="card-header d-flex align-items-center gap-2">
-    <i class="fa-solid fa-file-signature text-success"></i>
-    <h5 class="mb-0 flex-grow-1">{{ 'dashboard.admin.recentDeals' | translate }}</h5>
-    @if (!loading()) {
-    <span class="badge bg-light text-muted">{{ recentDeals().length }}</span>
-    }
-  </div>
-  <div class="card-body p-0">
-    @if (loading()) {
-    <div class="text-center py-5"><span class="spinner-border text-primary" role="status"></span></div>
-    } @else if (recentDeals().length === 0) {
-    <app-empty-state [compact]="true" icon="fa-solid fa-file-signature"
-      [message]="'dashboard.admin.noData' | translate"></app-empty-state>
-    } @else {
-    <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0" appResponsiveTable>
-        <thead>
-          <tr>
-            <th>{{ 'sales.contractsMgmt.table.customer' | translate }}</th>
-            <th>{{ 'sales.contractsMgmt.table.contractTitle' | translate }}</th>
-            <th>{{ 'sales.contractsMgmt.table.value' | translate }}</th>
-            <th>{{ 'sales.contractsMgmt.table.createdAt' | translate }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (d of recentDeals(); track d.id) {
-          <tr>
-            <td>
-              <span class="fw-600">{{ d.customerName || ('dashboard.admin.unnamedCustomer' | translate) }}</span>
-              @if (d.companyName) {
-              <small class="text-muted d-block">{{ d.companyName }}</small>
-              }
-            </td>
-            <td class="dash-title-cell"><span appClampText="1" [clampTitle]="'sales.contractsMgmt.table.contractTitle' | translate">{{ d.title }}</span></td>
-            <td class="fw-600 text-success">{{ d.price | money }}</td>
-            <td class="text-nowrap text-muted small">{{ formatDate(d.createdAt) }}</td>
-          </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-    }
-  </div>
-  <div class="card-footer">
-    <button type="button" class="btn btn-outline-primary w-100" (click)="goToDeals()">
-      {{ 'dashboard.admin.viewAllDeals' | translate }}
-    </button>
-  </div>
-</div>
-
-<!-- Active projects (independent request — see loadActiveProjects) -->
-<div class="card mt-3">
-  <div class="card-header d-flex align-items-center gap-2">
-    <i class="fa-solid fa-diagram-project text-primary"></i>
-    <div class="flex-grow-1 min-w-0">
-      <h5 class="mb-0">{{ 'dashboard.admin.activeProjects' | translate }}</h5>
-      <small class="text-muted">{{ 'dashboard.admin.activeProjectsHint' | translate }}</small>
-    </div>
-    @if (!activeProjectsLoading() && !activeProjectsError()) {
-    <span class="badge bg-light text-muted">{{ activeProjects().length }}</span>
-    }
-  </div>
-  <div class="card-body p-0">
-    @if (activeProjectsLoading()) {
-    <div class="text-center py-5"><span class="spinner-border text-primary" role="status"></span></div>
-    } @else if (activeProjectsError()) {
-    <app-load-error [message]="activeProjectsError()" (retry)="loadActiveProjects()"></app-load-error>
-    } @else if (activeProjects().length === 0) {
-    <app-empty-state [compact]="true" icon="fa-solid fa-diagram-project"
-      [message]="'dashboard.admin.noData' | translate"></app-empty-state>
-    } @else {
-    <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0" appResponsiveTable>
-        <thead>
-          <tr>
-            <th>{{ 'dashboard.admin.projectCol' | translate }}</th>
-            <th>{{ 'dashboard.admin.customerCol' | translate }}</th>
-            <th class="dash-progress-col">{{ 'dashboard.admin.progressCol' | translate }}</th>
-            <th>{{ 'dashboard.admin.endCol' | translate }}</th>
-            <th>{{ 'dashboard.admin.teamCol' | translate }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (p of activeProjects(); track p.id) {
-          <tr>
-            <td class="dash-title-cell">
-              <span class="fw-600" appClampText="1" [clampTitle]="'dashboard.admin.projectCol' | translate">{{ p.title }}</span>
-              @if (p.priorityName) {
-              <small class="text-muted d-block">{{ p.priorityName }}</small>
-              }
-            </td>
-            <td>
-              <span class="fw-600">{{ p.customerName || ('dashboard.admin.unnamedCustomer' | translate) }}</span>
-              @if (p.companyName) {
-              <small class="text-muted d-block">{{ p.companyName }}</small>
-              }
-            </td>
-            <td>
-              <div class="dash-progress">
-                <div class="progress flex-grow-1" role="progressbar" [attr.aria-valuenow]="projectProgress(p)"
-                  aria-valuemin="0" aria-valuemax="100">
-                  <div class="progress-bar" [class]="projectProgressTone(projectProgress(p))"
-                    [style.width.%]="projectProgress(p)"></div>
-                </div>
-                <span class="dash-progress__pct">{{ projectProgress(p) }}%</span>
+  <section class="dh-card">
+    <header class="dh-card__head">
+      <span class="dh-card__icon"><i class="fa-solid fa-address-card"></i></span>
+      <h5>{{ 'dashboard.recentLeads' | translate }}</h5>
+      <button type="button" class="dh-link" (click)="goToLeads()">{{ 'dashboard.admin.viewAll' | translate }}<i class="fa-solid fa-arrow-left rtl-flip" aria-hidden="true"></i></button>
+    </header>
+    <div class="dh-card__body dh-card__body--flush">
+      @if (loading()) {
+        @for (i of [1, 2, 3, 4]; track i) { <div class="dh-item"><span class="dh-skel dh-skel--line"></span></div> }
+      } @else if (recentLeads().length === 0) {
+        <app-empty-state [compact]="true" icon="fa-solid fa-inbox" [message]="'dashboard.admin.noData' | translate"></app-empty-state>
+      } @else {
+        <ul class="dh-list">
+          @for (c of recentLeads(); track c.id; let i = $index) {
+            <li class="dh-item" [style.animation-delay.ms]="i * 50">
+              <span class="dh-avatar">{{ initials(c.fullName) }}</span>
+              <div class="dh-item__main">
+                <strong>{{ c.fullName }}</strong>
+                <small>
+                  @if (c.campaignName) { <i class="fa-solid fa-bullseye" aria-hidden="true"></i>{{ c.campaignName }} }
+                  @else if (c.source) { <i class="fa-solid fa-tag" aria-hidden="true"></i>{{ c.source }} }
+                  @else { <span dir="ltr">{{ c.phone }}</span> }
+                </small>
               </div>
-            </td>
-            <td class="text-nowrap text-muted small">{{ p.end | cairoDate:'date' }}</td>
-            <td class="text-nowrap">
-              <i class="fa-solid fa-users text-muted"></i>
-              {{ p.teamMembersCount }} {{ 'dashboard.admin.members' | translate }}
-            </td>
-          </tr>
+              <div class="dh-item__end">
+                @if (c.salesPersonName) {
+                  <span class="dh-chip" data-tone="success">{{ 'dashboard.leadStatuses.assigned' | translate }}</span>
+                } @else {
+                  <span class="dh-chip">{{ 'dashboard.leadStatuses.new' | translate }}</span>
+                }
+                <small>{{ formatDate(c.createdAt) }}</small>
+              </div>
+            </li>
           }
-        </tbody>
-      </table>
+        </ul>
+      }
     </div>
-    }
-  </div>
-  <div class="card-footer">
-    <button type="button" class="btn btn-outline-primary w-100" (click)="goToProjects()">
-      {{ 'dashboard.admin.viewAllProjects' | translate }}
-    </button>
-  </div>
+  </section>
+
+  <section class="dh-card">
+    <header class="dh-card__head">
+      <span class="dh-card__icon" data-tone="success"><i class="fa-solid fa-file-signature"></i></span>
+      <h5>{{ 'dashboard.admin.recentDeals' | translate }}</h5>
+      <button type="button" class="dh-link" (click)="goToDeals()">{{ 'dashboard.admin.viewAll' | translate }}<i class="fa-solid fa-arrow-left rtl-flip" aria-hidden="true"></i></button>
+    </header>
+    <div class="dh-card__body dh-card__body--flush">
+      @if (loading()) {
+        @for (i of [1, 2, 3, 4]; track i) { <div class="dh-item"><span class="dh-skel dh-skel--line"></span></div> }
+      } @else if (recentDeals().length === 0) {
+        <app-empty-state [compact]="true" icon="fa-solid fa-file-signature" [message]="'dashboard.admin.noData' | translate"></app-empty-state>
+      } @else {
+        <ul class="dh-list">
+          @for (d of recentDeals(); track d.id; let i = $index) {
+            <li class="dh-item" [style.animation-delay.ms]="i * 50">
+              <span class="dh-avatar" data-tone="success"><i class="fa-solid fa-file-contract" aria-hidden="true"></i></span>
+              <div class="dh-item__main">
+                <strong>{{ d.customerName || ('dashboard.admin.unnamedCustomer' | translate) }}</strong>
+                <small appClampText="1" [clampTitle]="'sales.contractsMgmt.table.contractTitle' | translate">{{ d.title }}</small>
+              </div>
+              <div class="dh-item__end">
+                <strong class="dh-money">{{ d.price | money }}</strong>
+                <small>{{ formatDate(d.createdAt) }}</small>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  </section>
 </div>
 
-<!-- Support tickets -->
-<div class="card mt-3">
-  <div class="card-header d-flex align-items-center gap-2">
-    <i class="fa-solid fa-headset text-warning"></i>
-    <h5 class="mb-0 flex-grow-1">{{ 'dashboard.supportTickets' | translate }}</h5>
-    @if (!loading()) {
-    <span class="badge bg-light text-muted">{{ recentTickets().length }}</span>
-    }
-  </div>
-  <div class="card-body p-0">
-    @if (loading()) {
-    <div class="text-center py-5"><span class="spinner-border text-primary" role="status"></span></div>
-    } @else if (recentTickets().length === 0) {
-    <app-empty-state [compact]="true" icon="fa-solid fa-headset"
-      [message]="'dashboard.admin.noData' | translate"></app-empty-state>
-    } @else {
-    <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0" appResponsiveTable>
-        <thead>
-          <tr>
-            <th>{{ 'dashboard.ticketTable.number' | translate }}</th>
-            <th>{{ 'dashboard.ticketTable.client' | translate }}</th>
-            <th>{{ 'dashboard.ticketTable.issue' | translate }}</th>
-            <th>{{ 'dashboard.ticketTable.priority' | translate }}</th>
-            <th>{{ 'dashboard.ticketTable.status' | translate }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (t of recentTickets(); track t.id) {
-          <tr>
-            <td class="fw-600">#{{ t.ticketNumber }}</td>
-            <td>
-              <span class="fw-600">{{ t.customerName }}</span>
-              @if (t.companyName) {
-              <small class="text-muted d-block">{{ t.companyName }}</small>
-              }
-            </td>
-            <td class="dash-title-cell"><span appClampText="1" [clampTitle]="'dashboard.ticketTable.issue' | translate">{{ t.title }}</span></td>
-            <td><span class="badge {{ ticketPriorityBadge(t.priority) }}">{{ ticketPriorityLabel(t.priority) }}</span></td>
-            <td><span class="badge {{ ticketStatusBadge(t.status) }}">{{ ticketStatusLabel(t.status) }}</span></td>
-          </tr>
+<!-- ── Row 3 · operations: delivery + support, side by side ── -->
+<div class="dh-row dh-row--2">
+  <section class="dh-card">
+    <header class="dh-card__head">
+      <span class="dh-card__icon" data-tone="warning"><i class="fa-solid fa-diagram-project"></i></span>
+      <div class="min-w-0">
+        <h5>{{ 'dashboard.admin.activeProjects' | translate }}</h5>
+        <small>{{ 'dashboard.admin.activeProjectsHint' | translate }}</small>
+      </div>
+      <button type="button" class="dh-link" (click)="goToProjects()">{{ 'dashboard.admin.viewAll' | translate }}<i class="fa-solid fa-arrow-left rtl-flip" aria-hidden="true"></i></button>
+    </header>
+    <div class="dh-card__body dh-card__body--flush">
+      @if (activeProjectsLoading()) {
+        @for (i of [1, 2, 3, 4]; track i) { <div class="dh-item"><span class="dh-skel dh-skel--line"></span></div> }
+      } @else if (activeProjectsError()) {
+        <div class="p-3"><app-load-error [message]="activeProjectsError()" (retry)="loadActiveProjects()"></app-load-error></div>
+      } @else if (activeProjects().length === 0) {
+        <app-empty-state [compact]="true" icon="fa-solid fa-diagram-project" [message]="'dashboard.admin.noData' | translate"></app-empty-state>
+      } @else {
+        <ul class="dh-list">
+          @for (p of activeProjects(); track p.id; let i = $index) {
+            @let pct = projectProgress(p);
+            <li class="dh-item dh-project" [style.animation-delay.ms]="i * 50">
+              <div class="dh-item__main">
+                <strong appClampText="1" [clampTitle]="'dashboard.admin.projectCol' | translate">{{ p.title }}</strong>
+                <small>
+                  {{ p.customerName || ('dashboard.admin.unnamedCustomer' | translate) }}
+                  · <i class="fa-solid fa-users" aria-hidden="true"></i> {{ p.teamMembersCount }}
+                  @if (p.end) { · <i class="fa-regular fa-flag" aria-hidden="true"></i> {{ p.end | cairoDate: 'date' }} }
+                </small>
+                <div class="dh-progress" [attr.data-tone]="progressTone(pct)" role="progressbar" [attr.aria-valuenow]="pct" aria-valuemin="0" aria-valuemax="100">
+                  <span [style.width.%]="pct"></span>
+                </div>
+              </div>
+              <strong class="dh-pct" [attr.data-tone]="progressTone(pct)">{{ pct }}%</strong>
+            </li>
           }
-        </tbody>
-      </table>
+        </ul>
+      }
     </div>
-    }
-  </div>
-  <div class="card-footer">
-    <button type="button" class="btn btn-outline-primary w-100" (click)="goToTickets()">
-      {{ 'dashboard.viewAllTickets' | translate }}
-    </button>
-  </div>
+  </section>
+
+  <section class="dh-card">
+    <header class="dh-card__head">
+      <span class="dh-card__icon" data-tone="danger"><i class="fa-solid fa-headset"></i></span>
+      <h5>{{ 'dashboard.supportTickets' | translate }}</h5>
+      <button type="button" class="dh-link" (click)="goToTickets()">{{ 'dashboard.admin.viewAll' | translate }}<i class="fa-solid fa-arrow-left rtl-flip" aria-hidden="true"></i></button>
+    </header>
+    <div class="dh-card__body dh-card__body--flush">
+      @if (loading()) {
+        @for (i of [1, 2, 3, 4]; track i) { <div class="dh-item"><span class="dh-skel dh-skel--line"></span></div> }
+      } @else if (recentTickets().length === 0) {
+        <app-empty-state [compact]="true" icon="fa-solid fa-headset" [message]="'dashboard.admin.noData' | translate"></app-empty-state>
+      } @else {
+        <ul class="dh-list">
+          @for (t of recentTickets(); track t.id; let i = $index) {
+            <li class="dh-item" [style.animation-delay.ms]="i * 50">
+              <span class="dh-ticket-no">#{{ t.ticketNumber }}</span>
+              <div class="dh-item__main">
+                <strong appClampText="1" [clampTitle]="'dashboard.ticketTable.issue' | translate">{{ t.title }}</strong>
+                <small>{{ t.customerName }}@if (t.companyName) { · {{ t.companyName }} }</small>
+              </div>
+              <div class="dh-item__end dh-item__end--row">
+                <span class="badge {{ ticketPriorityBadge(t.priority) }}">{{ ticketPriorityLabel(t.priority) }}</span>
+                <span class="badge {{ ticketStatusBadge(t.status) }}">{{ ticketStatusLabel(t.status) }}</span>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  </section>
 </div>

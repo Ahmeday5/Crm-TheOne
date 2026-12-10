@@ -214,7 +214,7 @@ export class WhatsAppInboxStore {
       .pipe(
         switchMap(() =>
           this.tools
-            .counters(this.session.isAdmin() ? this.channelId() : null)
+            .counters(this.session.seesTeam() ? this.channelId() : null)
             .pipe(catchError(() => of(null))),
         ),
         takeUntilDestroyed(this.destroyRef),
@@ -425,7 +425,7 @@ export class WhatsAppInboxStore {
       pageIndex,
       pageSize,
       search: search || undefined,
-      instanceId: this.session.isAdmin() ? channelId ?? undefined : undefined,
+      instanceId: this.session.seesTeam() ? channelId ?? undefined : undefined,
       unreadOnly: filter === 'unread' || undefined,
       label: label || undefined,
       awaitingReply: filter === 'awaiting' || undefined,

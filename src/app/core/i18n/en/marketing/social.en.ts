@@ -1,0 +1,47 @@
+import { TranslationDict } from '../../i18n.types';
+
+/** `marketing.social.*` */
+const social: TranslationDict = {
+  title: 'Social accounts',
+  subtitle: 'Followers and engagement per account — connected accounts sync themselves, manual ones take your snapshots',
+  connect: 'Connections',
+  addManual: 'Add manual account',
+  newTitle: 'New account',
+  editTitle: 'Edit account',
+  connected: 'Connected',
+  connectedVia: 'Connected via {provider}',
+  manual: 'Manual',
+  manualHint: 'You record its numbers',
+  followers: 'Followers',
+  change30d: 'Last 30 days',
+  engagement: 'Engagement',
+  posts30d: 'Posts / 30d',
+  growth: 'Follower growth',
+  range: '{n} days',
+  notEnoughData: 'At least two readings are needed to draw growth',
+  openProfile: 'Open profile',
+  sync: 'Sync numbers',
+  synced: 'Numbers synced',
+  addMetric: 'Record numbers',
+  metricSaved: 'Numbers recorded',
+  platform: 'Platform',
+  handle: 'Handle',
+  url: 'URL',
+  date: 'Date',
+  lockedHint: 'This account is API-connected — its data syncs automatically; only notes can be edited.',
+  engagementRange: 'Must be between 0 and 100',
+  invalidUrl: 'The URL must start with http or https',
+  noFuture: 'The date cannot be in the future',
+  emptyTitle: 'No accounts',
+  emptyMessage: 'Connect your accounts or add them manually to follow their growth',
+  kpi: {
+    followers: 'Total followers',
+    change30d: 'Change, last 30 days',
+    engagement: 'Avg. engagement',
+    weighted: 'Weighted by followers',
+    connected: 'Connected accounts',
+    ofTotal: 'of {n} accounts',
+  },
+};
+
+export default social;

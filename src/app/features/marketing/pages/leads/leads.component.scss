@@ -1,0 +1,60 @@
+@use 'breakpoints' as bp;
+
+:host { display: block; }
+
+.ld-filters {
+  border-bottom: 1px solid var(--border);
+
+  .ld-dates { flex: 1 1 22rem; min-width: 0; }
+
+  .form-select.is-active {
+    border-color: var(--brand-500);
+    background-color: var(--brand-soft);
+    font-weight: var(--fw-600);
+  }
+}
+
+/* The name opens the customer — a link-looking button. */
+.ld-name {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  &:hover { color: var(--brand-600); text-decoration: underline; }
+  &:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 2px; }
+}
+
+.ld-address {
+  max-width: 14rem;
+  margin-top: 2px;
+  font-size: var(--fs-xs);
+  line-height: 1.3;
+  color: var(--text-3);
+
+  @include bp.down(md) { max-width: none; }
+}
+
+.ld-campaign {
+  max-width: 12rem;
+  margin-top: 0.25rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+
+  @include bp.down(md) { max-width: none; white-space: normal; }
+}
+
+/* Same table chrome as the sales customers list; scrolls sideways on narrow
+   desktops instead of clipping columns, actions stay pinned. */
+.ld-table {
+  .table { min-width: 62rem; transition: opacity 0.2s ease; }
+  .table.is-loading { opacity: 0.55; }
+  .crm-table-scroll { border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
+
+  @include bp.down(md) { .table { min-width: 0; } }
+}

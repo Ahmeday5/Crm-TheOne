@@ -1,5 +1,5 @@
-/** Backend roles — keep in sync with `roles.const.ts`. */
-export type UserRole =
+/** Department-level roles — every staff page, nav entry and guard is written against these. */
+export type BaseRole =
   | 'Admin'
   | 'Developer'
   | 'Sales'
@@ -7,6 +7,19 @@ export type UserRole =
   | 'Support'
   /** External: the customer who owns a project — sees only the client portal. */
   | 'Client';
+
+/** The four staff departments that have a manager role. */
+export type Department = 'Sales' | 'Support' | 'Developer' | 'Marketing';
+
+/**
+ * Department managers: work every page of their department like its staff,
+ * but see and edit the whole department's data (Admin-like, scoped).
+ * Map them with `departmentOf()` — see `core/utils/role-access.util.ts`.
+ */
+export type ManagerRole = 'SalesManager' | 'SupportManager' | 'DeveloperManager' | 'MarketingManager';
+
+/** Backend roles — keep in sync with `roles.const.ts`. */
+export type UserRole = BaseRole | ManagerRole;
 
 /** Body of POST /Auth/login */
 export interface LoginRequest {

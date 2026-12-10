@@ -1,0 +1,244 @@
+<div class="mkt-page">
+  <app-page-header [title]="'marketing.automation.title' | translate" [subtitle]="'marketing.automation.subtitle' | translate" icon="fa-solid fa-robot">
+    <app-mock-ribbon area="marketingAutomation" />
+    <app-refresh-button [loading]="loading()" (refresh)="reload()" />
+    <button type="button" class="btn btn-light" (click)="openPreview()"><i class="fa-solid fa-envelope-open-text" aria-hidden="true"></i> {{ 'marketing.automation.previewWeekly' | translate }}</button>
+  </app-page-header>
+
+  <div class="mkt-alert au-note" data-tone="info">
+    <i class="fa-solid fa-server" aria-hidden="true"></i>
+    <span>{{ 'marketing.automation.serverNote' | translate: { n: enabledCount(), total: keys.length } }}</span>
+  </div>
+
+  @if (error(); as e) {
+    <app-load-error [message]="e" [loading]="loading()" (retry)="reload()" />
+  } @else {
+    <div class="au-grid" [class.is-loading]="loading() && rules().length">
+      @for (r of rules(); track r.key) {
+        <article class="mkt-card au-card" [class.is-on]="r.isEnabled" [class.is-busy]="busyKey() === r.key" [class.is-editing]="editing() === r.key">
+          <header class="au-card__head">
+            <span class="au-card__icon"><i [class]="icons[r.key]" aria-hidden="true"></i></span>
+            <div class="au-card__title">
+              <strong>{{ 'marketing.enums.AutomationKey.' + r.key | translate }}</strong>
+              <small appClampText="2">{{ 'marketing.automation.descriptions.' + r.key | translate }}</small>
+            </div>
+            <label class="form-check form-switch m-0">
+              <input class="form-check-input" type="checkbox" role="switch" [checked]="r.isEnabled" [disabled]="!canManage() || busyKey() === r.key"
+                     (change)="toggle(r, $any($event.target).checked)" [attr.aria-label]="'marketing.automation.enable' | translate" />
+            </label>
+          </header>
+
+          <div class="au-card__meta">
+            @if (isEvent(r.key)) {
+              <span class="mkt-badge" data-tone="info"><i class="fa-solid fa-bolt" aria-hidden="true"></i> {{ 'marketing.automation.onEvent' | translate }}</span>
+            } @else {
+              <span class="mkt-badge" data-tone="brand"><i class="fa-solid fa-clock" aria-hidden="true"></i>
+                @if (r.schedule.dayOfWeek) { {{ 'marketing.automation.weeklyAt' | translate: { day: ('marketing.enums.DayOfWeek.' + r.schedule.dayOfWeek | translate), time: r.schedule.time ?? '' } }} }
+                @else { {{ 'marketing.automation.dailyAt' | translate: { time: r.schedule.time ?? '' } }} }
+              </span>
+            }
+            <span class="mkt-badge" data-tone="muted">{{ configSummary(r) }}</span>
+          </div>
+
+          <dl class="au-card__runs">
+            <div>
+              <dt>{{ 'marketing.automation.lastRun' | translate }}</dt>
+              <dd>
+                @if (r.lastRun; as lr) {
+                  <span class="mkt-badge" [attr.data-tone]="runTone[lr.status]">{{ 'marketing.enums.AutomationRunStatus.' + lr.status | translate }}</span>
+                  <small class="mkt-muted">{{ lr.startedAt | timeAgo }}</small>
+                  @if (lr.summary) { <small class="d-block" appClampText="2">{{ lr.summary }}</small> }
+                } @else {
+                  <span class="mkt-muted">{{ 'marketing.automation.never' | translate }}</span>
+                }
+              </dd>
+            </div>
+            @if (!isEvent(r.key)) {
+              <div>
+                <dt>{{ 'marketing.automation.nextRun' | translate }}</dt>
+                <dd>{{ r.nextRunAt ? (r.nextRunAt | cairoDate: 'datetime') : ('marketing.automation.off' | translate) }}</dd>
+              </div>
+            }
+          </dl>
+
+          @if (editing() === r.key) {
+            @let d = dcfg();
+            <div class="au-editor">
+              @if (!isEvent(r.key)) {
+                <div class="au-row">
+                  <label class="form-label" [attr.for]="'au-time-' + r.key">{{ 'marketing.automation.time' | translate }}</label>
+                  <input type="time" class="form-control form-control-sm au-time" [id]="'au-time-' + r.key" [ngModel]="draft()?.schedule?.time ?? ''" (ngModelChange)="setTime($event)" />
+                </div>
+              }
+              @switch (r.key) {
+                @case ('OverdueAlerts') {
+                  @for (k of ['includeTasks', 'includePosts', 'notifyAssignee', 'notifyManagers']; track k) {
+                    <label class="form-check m-0">
+                      <input class="form-check-input" type="checkbox" [checked]="!!d[k]" (change)="setCfg(k, $any($event.target).checked)" />
+                      <span class="form-check-label">{{ 'marketing.automation.cfg.' + k | translate }}</span>
+                    </label>
+                  }
+                }
+                @case ('BudgetAlerts') {
+                  <div class="au-row">
+                    <label class="form-label" for="au-wp">{{ 'marketing.automation.cfg.warningPercent' | translate }}</label>
+                    <div class="input-group input-group-sm au-num">
+                      <input id="au-wp" type="number" min="1" max="100" class="form-control" [ngModel]="d['warningPercent']" (ngModelChange)="setCfg('warningPercent', $event)" />
+                      <span class="input-group-text">%</span>
+                    </div>
+                  </div>
+                }
+                @case ('CampaignsEndingSoon') {
+                  <div class="au-row">
+                    <label class="form-label" for="au-db">{{ 'marketing.automation.cfg.daysBefore' | translate }}</label>
+                    <input id="au-db" type="number" min="1" max="30" class="form-control form-control-sm au-num" [ngModel]="d['daysBefore']" (ngModelChange)="setCfg('daysBefore', $event)" />
+                  </div>
+                }
+                @case ('WeeklyReport') {
+                  <div class="au-row">
+                    <label class="form-label" for="au-dow">{{ 'marketing.automation.cfg.dayOfWeek' | translate }}</label>
+                    <select id="au-dow" class="form-select form-select-sm au-num" [ngModel]="d['dayOfWeek']" (ngModelChange)="setCfg('dayOfWeek', $event)">
+                      @for (day of days; track day) { <option [value]="day">{{ 'marketing.enums.DayOfWeek.' + day | translate }}</option> }
+                    </select>
+                  </div>
+                  <span class="form-label d-block">{{ 'marketing.automation.cfg.recipients' | translate }}</span>
+                  <div class="au-people">
+                    @for (m of members(); track m.id) {
+                      <label class="form-check m-0">
+                        <input class="form-check-input" type="checkbox" [checked]="hasId('recipientIds', m.id)" (change)="toggleId('recipientIds', m.id, $any($event.target).checked)" />
+                        <span class="form-check-label">{{ m.fullName }}</span>
+                      </label>
+                    }
+                  </div>
+                  @if (draftErrors()['config.recipientIds']; as e) { <div class="mkt-field-error">{{ e[0] }}</div> }
+                  <label class="form-check form-switch m-0">
+                    <input class="form-check-input" type="checkbox" role="switch" [checked]="!!d['sendAsNotification']" (change)="setCfg('sendAsNotification', $any($event.target).checked)" />
+                    <span class="form-check-label">{{ 'marketing.automation.cfg.sendAsNotification' | translate }}</span>
+                  </label>
+                }
+                @case ('NotifySalesOnNewLead') {
+                  <div class="mkt-seg">
+                    <button type="button" [class.is-active]="d['target'] === 'AllSales'" (click)="setCfg('target', 'AllSales')">{{ 'marketing.automation.summary.allSales' | translate }}</button>
+                    <button type="button" [class.is-active]="d['target'] === 'AssignedOnly'" (click)="setCfg('target', 'AssignedOnly')">{{ 'marketing.automation.summary.assignedOnly' | translate }}</button>
+                  </div>
+                }
+                @case ('AutoAssignLeads') {
+                  <span class="form-label d-block">{{ 'marketing.automation.cfg.salesPersons' | translate }}</span>
+                  @if (!salesTeam().length) {
+                    <p class="mkt-muted small m-0">{{ 'marketing.automation.noSalesTeam' | translate }}</p>
+                  }
+                  <div class="au-people">
+                    @for (sp of salesTeam(); track sp.userId) {
+                      <label class="form-check m-0">
+                        <input class="form-check-input" type="checkbox" [checked]="hasId('salesPersonIds', sp.userId)" (change)="toggleId('salesPersonIds', sp.userId, $any($event.target).checked)" />
+                        <span class="form-check-label">{{ sp.fullName || sp.email }}</span>
+                      </label>
+                    }
+                  </div>
+                  @for (k of ['skipOnLeave', 'skipNotCheckedIn', 'onlyCampaignLeads']; track k) {
+                    <label class="form-check m-0">
+                      <input class="form-check-input" type="checkbox" [checked]="!!d[k]" (change)="setCfg(k, $any($event.target).checked)" />
+                      <span class="form-check-label">{{ 'marketing.automation.cfg.' + k | translate }}</span>
+                    </label>
+                  }
+                }
+              }
+              <div class="btn-row au-editor__actions">
+                <button type="button" class="btn btn-sm btn-light" (click)="cancelEdit()">{{ 'marketing.common.cancel' | translate }}</button>
+                <button type="button" class="btn btn-sm btn-primary" [disabled]="busyKey() === r.key" (click)="saveDraft()">{{ 'marketing.common.save' | translate }}</button>
+              </div>
+            </div>
+          } @else if (canManage()) {
+            <footer class="au-card__foot btn-row">
+              <button type="button" class="btn btn-sm btn-light" (click)="edit(r)"><i class="fa-solid fa-sliders" aria-hidden="true"></i> {{ 'marketing.automation.settings' | translate }}</button>
+              @if (!isEvent(r.key)) {
+                <button type="button" class="btn btn-sm btn-light" [disabled]="busyKey() === r.key" (click)="runNow(r)">
+                  <i class="fa-solid" [class.fa-play]="busyKey() !== r.key" [class.fa-spinner]="busyKey() === r.key" [class.fa-spin]="busyKey() === r.key" aria-hidden="true"></i>
+                  {{ 'marketing.automation.runNow' | translate }}
+                </button>
+              }
+            </footer>
+          }
+        </article>
+      }
+    </div>
+
+    <!-- run history -->
+    <section class="mkt-card au-history">
+      <header class="mkt-card__head">
+        <h2 class="mkt-card__title"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> {{ 'marketing.automation.history' | translate }}</h2>
+        <div class="mkt-toolbar p-0">
+          <select class="form-select form-select-sm" [ngModel]="runKey()" (ngModelChange)="setRunKey($event)" [attr.aria-label]="'marketing.automation.rule' | translate">
+            <option [ngValue]="null">{{ 'marketing.automation.allRules' | translate }}</option>
+            @for (k of keys; track k) { <option [ngValue]="k">{{ 'marketing.enums.AutomationKey.' + k | translate }}</option> }
+          </select>
+          <select class="form-select form-select-sm" [ngModel]="runStatus()" (ngModelChange)="setRunStatus($event)" [attr.aria-label]="'marketing.common.status' | translate">
+            <option [ngValue]="null">{{ 'marketing.automation.allStatuses' | translate }}</option>
+            @for (s of runStatuses; track s) { <option [ngValue]="s">{{ 'marketing.enums.AutomationRunStatus.' + s | translate }}</option> }
+          </select>
+        </div>
+      </header>
+      <div class="mkt-card__body mkt-card__body--flush">
+        @if (!runsLoading() && !runs().length) {
+          <app-empty-state icon="fa-solid fa-clock-rotate-left" [compact]="true" [title]="'marketing.automation.noRuns' | translate" />
+        } @else {
+          <table class="table mkt-table" appResponsiveTable [class.is-loading]="runsLoading()">
+            <thead>
+              <tr>
+                <th>{{ 'marketing.automation.rule' | translate }}</th>
+                <th>{{ 'marketing.common.status' | translate }}</th>
+                <th>{{ 'marketing.automation.result' | translate }}</th>
+                <th>{{ 'marketing.automation.trigger' | translate }}</th>
+                <th>{{ 'marketing.automation.when' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (run of runs(); track run.id) {
+                <tr>
+                  <td><strong>{{ 'marketing.enums.AutomationKey.' + run.key | translate }}</strong></td>
+                  <td><span class="mkt-badge" [attr.data-tone]="runTone[run.status]">{{ 'marketing.enums.AutomationRunStatus.' + run.status | translate }}</span></td>
+                  <td>
+                    <span appClampText="2">{{ run.errorMessage ?? run.summary ?? '—' }}</span>
+                  </td>
+                  <td>
+                    {{ 'marketing.enums.AutomationTrigger.' + run.trigger | translate }}
+                    @if (run.triggeredBy) { <small class="mkt-muted d-block">{{ run.triggeredBy.fullName }}</small> }
+                  </td>
+                  <td class="mkt-nowrap">{{ run.startedAt | cairoDate: 'datetime' }} <small class="mkt-muted d-block">{{ duration(run) }}</small></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </div>
+      @if (runsCount() > 10) {
+        <footer class="mkt-card__foot">
+          <app-pagination [pageIndex]="runsPage()" [pageSize]="10" [count]="runsCount()" [showPageSize]="false" [disabled]="runsLoading()" (pageChange)="onRunsPage($event)" />
+        </footer>
+      }
+    </section>
+  }
+</div>
+
+<app-modal [open]="previewOpen()" size="lg" icon="fa-solid fa-envelope-open-text" [title]="'marketing.automation.previewWeekly' | translate" (closed)="previewOpen.set(false)">
+  @let p = preview();
+  @if (previewLoading()) {
+    <div class="au-skeleton" aria-busy="true"></div>
+  } @else if (p) {
+    @let x = p.sections;
+    <div class="au-sections">
+      <div class="au-sec"><i class="fa-solid fa-list-check" aria-hidden="true"></i><b>{{ x.tasks.completed }}/{{ x.tasks.created }}</b><small>{{ 'marketing.automation.sec.tasks' | translate: { overdue: x.tasks.overdue } }}</small></div>
+      <div class="au-sec"><i class="fa-solid fa-photo-film" aria-hidden="true"></i><b>{{ x.content.published }}</b><small>{{ 'marketing.automation.sec.content' | translate: { scheduled: x.content.scheduled } }}</small></div>
+      <div class="au-sec"><i class="fa-solid fa-receipt" aria-hidden="true"></i><b>{{ x.expenses.approvedAmount | money }}</b><small>{{ 'marketing.automation.sec.expenses' | translate: { n: x.expenses.pendingCount } }}</small></div>
+      <div class="au-sec"><i class="fa-solid fa-user-plus" aria-hidden="true"></i><b>{{ x.leads.total }}</b><small>{{ 'marketing.automation.sec.leads' | translate: { buyers: x.leads.buyers } }}</small></div>
+      <div class="au-sec"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i><b>{{ x.campaigns.active }}</b><small>{{ 'marketing.automation.sec.campaigns' | translate: { n: x.campaigns.endingSoon } }}</small></div>
+    </div>
+    <pre class="au-text" dir="rtl">{{ p.text }}</pre>
+  }
+  <ng-container modal-footer>
+    <div class="btn-row">
+      <button type="button" class="btn btn-light" (click)="previewOpen.set(false)">{{ 'marketing.common.close' | translate }}</button>
+      @if (preview(); as p) { <app-copy-button [value]="p.text" [label]="'marketing.leadForms.copy' | translate" (copied)="onCopied()" /> }
+    </div>
+  </ng-container>
+</app-modal>

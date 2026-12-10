@@ -1,0 +1,47 @@
+:host { display: block; }
+
+.is-loading { opacity: 0.6; transition: opacity 0.2s ease; }
+
+.cn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; margin-top: 1rem; }
+
+.cn-card {
+  display: flex; flex-direction: column; gap: 0.85rem; min-width: 0;
+  padding: 1.1rem; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-1);
+  border-top: 3px solid var(--border);
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+  &:hover { box-shadow: var(--shadow-sm); transform: translateY(-1px); }
+  &[data-status='Connected'] { border-top-color: var(--success); }
+  &[data-status='Expired'], &[data-status='Error'] { border-top-color: var(--danger); }
+
+  &__head { display: flex; align-items: center; gap: 0.75rem; }
+  &__icons { display: flex; gap: 0.25rem; flex: none; }
+  &__id { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; min-width: 0; strong { font-size: 1rem; } }
+  &__foot { margin-top: auto; flex-wrap: wrap; }
+}
+
+.cn-caps {
+  display: flex; flex-wrap: wrap; gap: 0.35rem; list-style: none; margin: 0; padding: 0;
+  li { font-size: 0.75rem; padding: 0.15rem 0.55rem; border-radius: var(--radius-pill); background: var(--surface-2); color: var(--text-2); }
+  i { color: var(--brand-600); margin-inline-end: 0.2rem; }
+}
+
+.cn-meta {
+  display: grid; grid-template-columns: auto 1fr; gap: 0.3rem 0.75rem; margin: 0; font-size: 0.82rem;
+  dt { color: var(--text-3); font-weight: 500; }
+  dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+}
+.cn-note { margin: 0; font-size: 0.85rem; }
+
+.cn-group {
+  border: 1px solid var(--border); border-radius: var(--radius-md); padding: 0.5rem 0.75rem 0.75rem; margin: 0 0 0.75rem;
+  legend { float: none; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: 0.85rem; font-weight: 700; padding: 0.25rem 0; margin: 0; }
+}
+.cn-asset {
+  display: flex; align-items: center; gap: 0.55rem; padding: 0.45rem 0.5rem; border-radius: var(--radius-sm); cursor: pointer;
+  transition: background-color 0.15s ease;
+  &:hover { background: var(--surface-2); }
+  &.is-on { background: var(--brand-soft); }
+  .form-check-input { margin: 0; flex: none; }
+  img { width: 1.75rem; height: 1.75rem; border-radius: 50%; object-fit: cover; flex: none; }
+  &__name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+}

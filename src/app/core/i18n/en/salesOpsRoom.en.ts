@@ -1,0 +1,60 @@
+import { TranslationFile } from '../i18n.types';
+
+const salesOpsRoom: TranslationFile<'salesOpsRoom'> = {
+  salesOpsRoom: {
+    title: 'Sales ops room',
+    subtitle: "Who's working, who's on a call, and today's numbers — live.",
+    live: 'Live',
+    updated: 'Updated',
+    loadFailed: "Couldn't load the ops room.",
+    since: 'since',
+    talkingWith: 'Talking to',
+    unknownCustomer: 'a customer',
+    kpi: {
+      working: 'Working now',
+      talking: 'On a call',
+      calls: 'calls today · {{answered}} answered ({{rate}}%)',
+      belowCalls: 'Below minimum ({{n}} calls)',
+      overdue: 'overdue follow-ups across {{n}} reps',
+      conversion: 'Conversion rate',
+    },
+    daily: {
+      title: "Today's sales",
+      contracts: 'Contracts value',
+      count: '{{n}} contracts',
+      collected: 'Collected',
+      payments: '{{n}} payments',
+      closed: 'Closed deals',
+      newCustomers: 'New customers',
+      quotes: 'Quotations',
+    },
+    pipeline: {
+      title: 'Pipeline',
+      open: 'Open deals',
+      expected: 'Expected to close in {{n}} days',
+      negotiating: 'Negotiating',
+      targets: 'Targets (achieved / behind)',
+    },
+    best: { title: 'Star of the day', none: 'No standout yet today.' },
+    attention: { title: 'Needs attention', none: 'All good — nothing needs you.' },
+    team: { title: 'Team', empty: 'No reps match this filter.' },
+    filter: { all: 'All', working: 'Working', talking: 'On a call', belowCalls: 'Below min', overdue: 'Overdue' },
+    presence: { talking: 'On a call', working: 'Working', away: 'Not checked in', off: 'Checked out' },
+    target: { NoTarget: 'No target', Achieved: 'Achieved', OnTrack: 'On track', Behind: 'Behind', other: 'Target' },
+    member: {
+      calls: 'Calls',
+      answered: '{{n}} answered',
+      target: 'Target',
+      expected: 'Should be at {{n}}%',
+      sales: 'Sales',
+      closed: 'Closed',
+      quotes: 'Quotes',
+      open: 'Open',
+      conversion: 'Conversion',
+      overdue: 'Overdue',
+    },
+    rules: 'Minimum {{calls}} calls a day · "on a call" = activity in the last {{live}} min · a deal is stalled after {{stalled}} days. Refreshes every 30 s.',
+  },
+};
+
+export default salesOpsRoom;

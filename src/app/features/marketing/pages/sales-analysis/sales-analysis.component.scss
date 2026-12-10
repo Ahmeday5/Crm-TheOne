@@ -1,0 +1,100 @@
+:host { display: block; }
+
+.sa-filters { margin-bottom: 1rem; padding: 0; }
+
+.sa-list { margin-top: 1rem; scroll-margin-top: 5rem; }
+
+.sa-reasons,
+.sa-sources {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.sa-reason {
+  display: block;
+  width: 100%;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text-1);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+
+  &:hover:not(:disabled) { background: var(--surface-2); }
+  &:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 2px; }
+  &:disabled { cursor: default; }
+
+  &.is-active {
+    border-color: var(--danger);
+    background: var(--danger-soft);
+  }
+
+  &.is-zero { opacity: 0.6; }
+
+  &__row {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.3rem;
+    font-size: var(--fs-sm);
+
+    > :first-child { min-width: 0; }
+  }
+}
+
+.sa-track,
+.sa-stack {
+  display: flex;
+  height: 0.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.sa-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--danger);
+  transition: width 0.6s ease;
+}
+
+.sa-stack > span {
+  display: block;
+  height: 100%;
+  transition: width 0.6s ease;
+}
+
+.is-buyer { background: var(--success); }
+.is-notbuyer { background: var(--danger); }
+.is-open { background: var(--info); }
+
+.sa-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+
+  > span { display: inline-flex; align-items: center; gap: 0.3rem; }
+}
+
+.sa-dot {
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+}
+
+.sa-link {
+  color: var(--brand-600);
+  font-weight: var(--fw-600);
+  text-decoration: none;
+
+  &:hover { text-decoration: underline; }
+}

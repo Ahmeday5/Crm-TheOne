@@ -66,7 +66,7 @@ export class ReportDetailComponent implements OnInit {
       this.router.navigate(['/ProjectManage']);
       return;
     }
-    const tab = this.auth.currentRole() === 'Admin' ? 'reports' : 'myReport';
+    const tab = this.auth.seesAllOf('Developer') ? 'reports' : 'myReport';
     this.router.navigate(['/projects', projectId], { queryParams: { tab } });
   }
 

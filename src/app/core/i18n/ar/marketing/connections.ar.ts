@@ -1,0 +1,45 @@
+import { TranslationDict } from '../../i18n.types';
+
+/** `marketing.connections.*` */
+const connections: TranslationDict = {
+  title: 'ربط المنصات',
+  subtitle: 'اربط حسابات الشركة على المنصات عشان النشر والرسائل والإعلانات تشتغل من هنا',
+  securityNote: 'الربط بيتم من صفحة المنصة نفسها — مش بنشوف ولا بنحفظ كلمة السر. التوكن بيتخزن مشفّر على السيرفر، وتقدر تفصل الربط في أي وقت.',
+  emptyTitle: 'مفيش منصات متاحة',
+  connect: 'ربط',
+  reconnect: 'إعادة الربط',
+  disconnect: 'فصل',
+  manageAssets: 'اختار الحسابات',
+  connected: 'اتربط {name} — اختار الحسابات اللي هنستخدمها',
+  disconnected: 'الربط اتفصل',
+  disconnectTitle: 'فصل الربط',
+  disconnectMessage: 'هيتفصل ربط {name}: النشر والرسائل والإعلانات من خلاله هتقف، والحسابات هتبقى يدوي.',
+  denied: 'الربط اتلغى من صفحة المنصة',
+  failed: 'الربط مكملش — جرّب تاني',
+  notConfigured: 'المنصة دي لسه متظبطتش على السيرفر (App ID / Secret)',
+  notConnectedHint: 'مش مربوطة — اربطها عشان تنشر وتستقبل الرسائل وتتابع الإعلانات.',
+  reconnectHint: 'الربط محتاج يتجدد عشان الخدمات ترجع تشتغل.',
+  account: 'الحساب',
+  connectedBy: 'ربطه',
+  expiresAt: 'ينتهي في',
+  assets: 'الحسابات المختارة',
+  assetsSummary: '{pages} صفحة · {ig} إنستجرام · {ads} حساب إعلانات',
+  pickTitle: 'حسابات {name}',
+  pickHint: 'اختار الصفحات والحسابات اللي النظام يقدر يستخدمها. اللي مش مختار مش هنلمسه.',
+  noAssets: 'مفيش حسابات متاحة على الربط ده',
+  saveAssets: 'حفظ ({n})',
+  assetsSaved: 'الحسابات اتحفظت',
+  capabilities: { publish: 'نشر', inbox: 'رسائل', ads: 'إعلانات', leadAds: 'فورم إعلانات', insights: 'إحصائيات' },
+  assetTypes: {
+    Page: 'صفحات فيسبوك',
+    InstagramAccount: 'حسابات إنستجرام',
+    AdAccount: 'حسابات الإعلانات',
+    TikTokAccount: 'حسابات تيك توك',
+    LinkedInPage: 'صفحات لينكدإن',
+    YouTubeChannel: 'قنوات يوتيوب',
+    XAccount: 'حسابات إكس',
+    SnapchatProfile: 'بروفايلات سناب شات',
+  },
+};
+
+export default connections;

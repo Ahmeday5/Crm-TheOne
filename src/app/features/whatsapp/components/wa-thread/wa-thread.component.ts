@@ -130,7 +130,7 @@ export class WaThreadComponent {
     };
   });
   /** Admins list the templates of the chat's own number. */
-  protected readonly templateInstanceId = computed(() => (this.session.isAdmin() ? this.store.instanceId() : null));
+  protected readonly templateInstanceId = computed(() => (this.session.seesTeam() ? this.store.instanceId() : null));
   protected readonly sendTemplate = (request: TemplateSend): Observable<WaMessage> => this.store.sendTemplate(request);
 
   private sourceKey: string | null = null;

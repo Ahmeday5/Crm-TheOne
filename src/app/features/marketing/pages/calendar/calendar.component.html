@@ -1,0 +1,172 @@
+<div class="mkt-page">
+  <app-page-header [title]="'marketing.calendar.title' | translate" [subtitle]="'marketing.calendar.subtitle' | translate" icon="fa-regular fa-calendar-days">
+    <app-mock-ribbon area="marketingWork" />
+    <app-refresh-button [loading]="loading()" (refresh)="reload()" />
+    @if (canCreate()) {
+      <button type="button" class="btn btn-primary" (click)="createOn(today())">
+        <i class="fa-solid fa-plus" aria-hidden="true"></i> {{ 'marketing.content.new' | translate }}
+      </button>
+    }
+  </app-page-header>
+
+  <div class="mkt-card">
+    <div class="mkt-toolbar">
+      <div class="cal-nav">
+        <button type="button" class="btn btn-sm btn-light" (click)="step(-1)" [attr.aria-label]="'marketing.calendar.previous' | translate">
+          <i class="fa-solid fa-chevron-right cal-flip" aria-hidden="true"></i>
+        </button>
+        <h2 class="cal-title">{{ title() }}</h2>
+        <button type="button" class="btn btn-sm btn-light" (click)="step(1)" [attr.aria-label]="'marketing.calendar.next' | translate">
+          <i class="fa-solid fa-chevron-left cal-flip" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="goToday()">{{ 'marketing.calendar.today' | translate }}</button>
+      </div>
+      <select class="form-select form-select-sm" [ngModel]="platform()" (ngModelChange)="platform.set($event); reload()" [attr.aria-label]="'marketing.common.platforms' | translate">
+        <option value="">{{ 'marketing.content.allPlatforms' | translate }}</option>
+        @for (p of platforms; track p) { <option [value]="p">{{ 'marketing.enums.SocialPlatform.' + p | translate }}</option> }
+      </select>
+      <select class="form-select form-select-sm" [ngModel]="status()" (ngModelChange)="status.set($event); reload()" [attr.aria-label]="'marketing.common.status' | translate">
+        <option value="">{{ 'marketing.content.allStatuses' | translate }}</option>
+        @for (st of statuses; track st) { <option [value]="st">{{ 'marketing.enums.ContentStatus.' + st | translate }}</option> }
+      </select>
+      @if (hasFilters()) {
+        <button type="button" class="btn btn-sm btn-link" (click)="clearFilters()">{{ 'marketing.common.clearFilters' | translate }}</button>
+      }
+      <span class="mkt-spacer"></span>
+      <div class="mkt-seg" role="group" [attr.aria-label]="'marketing.content.view' | translate">
+        <button type="button" [class.is-active]="view() === 'month'" (click)="setView('month')">{{ 'marketing.calendar.month' | translate }}</button>
+        <button type="button" [class.is-active]="view() === 'week'" (click)="setView('week')">{{ 'marketing.calendar.week' | translate }}</button>
+      </div>
+    </div>
+
+    <div class="mkt-card__body">
+      @if (error(); as e) {
+        <app-load-error [message]="e" [loading]="loading()" (retry)="reload()" />
+      } @else if (view() === 'month') {
+        <div class="cal-grid" [class.is-loading]="loading()" role="grid">
+          @for (w of weekdays(); track $index) { <div class="cal-weekday" role="columnheader">{{ w }}</div> }
+          @for (c of cells(); track c.day) {
+            <div class="cal-cell" role="gridcell" tabindex="0"
+                 [class.is-out]="!c.inMonth" [class.is-today]="c.isToday" [class.is-past]="c.isPast" [class.is-drop]="dropDay() === c.day"
+                 [class.is-creatable]="canCreate() && !c.isPast && !c.items.length"
+                 (click)="openDay(c)" (keydown.enter)="openDay(c)"
+                 (dragover)="onDragOver($event, c)" (dragleave)="dropDay.set(null)" (drop)="onDrop($event, c)">
+              <span class="cal-cell__num">{{ dayNumber(c.day) }}</span>
+              @for (item of c.items.slice(0, cellLimit); track item.id) {
+                <button type="button" class="cal-item" [attr.data-status]="item.status" [class.is-overdue]="item.isOverdue" [class.is-busy]="busyId() === item.id"
+                        [attr.draggable]="canMove(item)" (dragstart)="onDragStart($event, item)" (dragend)="onDragEnd()" (click)="select(item, $event)">
+                  @if (item.categoryColor) { <i class="cal-item__cat" [style.background]="item.categoryColor"></i> }
+                  <span class="cal-item__time">{{ (item.publishedAt ?? item.scheduledAt) | cairoDate: 'time' }}</span>
+                  <span class="cal-item__title">{{ item.title }}</span>
+                </button>
+              }
+              @if (c.items.length > cellLimit) {
+                <span class="cal-more">{{ 'marketing.calendar.more' | translate: { n: c.items.length - cellLimit } }}</span>
+              }
+            </div>
+          }
+        </div>
+        <ul class="cal-legend">
+          @for (st of ['Approved', 'Scheduled', 'Published', 'InReview']; track st) {
+            <li [attr.data-status]="st"><i></i> {{ 'marketing.enums.ContentStatus.' + st | translate }}</li>
+          }
+          <li class="is-overdue"><i></i> {{ 'marketing.common.overdue' | translate }}</li>
+        </ul>
+      } @else {
+        <div class="cal-week" [class.is-loading]="loading()">
+          @for (c of cells(); track c.day) {
+            <section class="cal-day" [class.is-today]="c.isToday" [class.is-past]="c.isPast" [class.is-drop]="dropDay() === c.day"
+                     (dragover)="onDragOver($event, c)" (dragleave)="dropDay.set(null)" (drop)="onDrop($event, c)">
+              <header class="cal-day__head">
+                <span>{{ longDay(c.day) }}</span>
+                @if (canCreate() && !c.isPast) {
+                  <button type="button" class="btn btn-sm btn-light" (click)="createOn(c.day)" [attr.aria-label]="'marketing.calendar.planHere' | translate">
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                  </button>
+                }
+              </header>
+              @for (item of c.items; track item.id) {
+                <article class="cal-card" [attr.data-status]="item.status" [class.is-overdue]="item.isOverdue" [class.is-busy]="busyId() === item.id" tabindex="0"
+                         [attr.draggable]="canMove(item)" (dragstart)="onDragStart($event, item)" (dragend)="onDragEnd()"
+                         (click)="select(item)" (keydown.enter)="select(item)">
+                  @if (item.thumbnailUrl) { <img [src]="item.thumbnailUrl" alt="" loading="lazy" /> }
+                  <div class="cal-card__body">
+                    <strong appClampText="2">{{ item.title }}</strong>
+                    <div class="cal-card__meta">
+                      <span>{{ (item.publishedAt ?? item.scheduledAt) | cairoDate: 'time' }}</span>
+                      @for (pl of item.platforms; track pl) { <app-mkt-platform-icon [platform]="pl" size="sm" /> }
+                    </div>
+                    <app-mkt-status-chip enum="ContentStatus" [value]="item.status" />
+                  </div>
+                </article>
+              } @empty {
+                <p class="cal-day__empty">{{ 'marketing.calendar.nothing' | translate }}</p>
+              }
+            </section>
+          }
+        </div>
+      }
+    </div>
+  </div>
+</div>
+
+<!-- all posts of a day -->
+<app-modal [open]="dayOpen() !== null" size="sm" icon="fa-regular fa-calendar" [title]="dayOpen() ? longDay(dayOpen()!) : ''" (closed)="dayOpen.set(null)">
+  <ul class="cal-daylist">
+    @for (item of dayItems(); track item.id) {
+      <li>
+        <button type="button" class="cal-item" [attr.data-status]="item.status" [class.is-overdue]="item.isOverdue" (click)="select(item)">
+          <span class="cal-item__time">{{ (item.publishedAt ?? item.scheduledAt) | cairoDate: 'time' }}</span>
+          <span class="cal-item__title">{{ item.title }}</span>
+        </button>
+      </li>
+    }
+  </ul>
+  <ng-container modal-footer>
+    <div class="btn-row">
+      <button type="button" class="btn btn-light" (click)="dayOpen.set(null)">{{ 'marketing.common.cancel' | translate }}</button>
+      @if (canCreate() && dayOpen()! >= today()) {
+        <button type="button" class="btn btn-primary" (click)="createOn(dayOpen()!)"><i class="fa-solid fa-plus" aria-hidden="true"></i> {{ 'marketing.calendar.planHere' | translate }}</button>
+      }
+    </div>
+  </ng-container>
+</app-modal>
+
+<!-- one post: preview + reschedule -->
+<app-modal [open]="selected() !== null" size="sm" icon="fa-regular fa-clock" [title]="selected()?.title ?? ''" (closed)="selected.set(null)">
+  @if (selected(); as item) {
+    <div class="cal-preview">
+      <div class="btn-row">
+        <app-mkt-status-chip enum="ContentStatus" [value]="item.status" />
+        <span class="mkt-badge">{{ 'marketing.enums.ContentType.' + item.contentType | translate }}</span>
+        @if (item.isOverdue) { <span class="mkt-badge" data-tone="danger">{{ 'marketing.common.overdue' | translate }}</span> }
+      </div>
+      <div class="ct-platforms">@for (pl of item.platforms; track pl) { <app-mkt-platform-icon [platform]="pl" [label]="true" size="sm" /> }</div>
+      @if (item.owner) { <div class="mkt-muted"><i class="fa-regular fa-user" aria-hidden="true"></i> {{ item.owner.fullName }}</div> }
+      @if (item.publishedAt) {
+        <div><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> {{ 'marketing.content.publishedAt' | translate }}: {{ item.publishedAt | cairoDate: 'datetime' }}</div>
+      } @else if (canMove(item)) {
+        <label class="form-label mb-1" for="cal-at">{{ 'marketing.content.scheduledAt' | translate }}</label>
+        <input id="cal-at" type="datetime-local" class="form-control" [ngModel]="rescheduleAt()" (ngModelChange)="rescheduleAt.set($event)" />
+        @if (item.status === 'Scheduled') { <small class="mkt-muted">{{ 'marketing.calendar.scheduledHint' | translate }}</small> }
+      } @else if (item.scheduledAt) {
+        <div><i class="fa-regular fa-clock" aria-hidden="true"></i> {{ item.scheduledAt | cairoDate: 'datetime' }}</div>
+      }
+    </div>
+  }
+  <ng-container modal-footer>
+    @if (selected(); as item) {
+      <div class="btn-row">
+        <button type="button" class="btn btn-light" (click)="openInContent(item)"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> {{ 'marketing.calendar.openPost' | translate }}</button>
+        @if (!item.publishedAt && canMove(item)) {
+          @if (item.scheduledAt) {
+            <button type="button" class="btn btn-outline-danger" [disabled]="busyId() === item.id" (click)="clearSchedule()">{{ 'marketing.calendar.unschedule' | translate }}</button>
+          }
+          <button type="button" class="btn btn-primary" [disabled]="busyId() === item.id || !rescheduleAt()" (click)="saveReschedule()">{{ 'marketing.common.save' | translate }}</button>
+        }
+      </div>
+    }
+  </ng-container>
+</app-modal>
+
+<app-mkt-content-editor-dialog [open]="editorOpen()" [scheduledAt]="editorAt()" (saved)="onSaved($event)" (closed)="editorOpen.set(false)" />

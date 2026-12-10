@@ -26,14 +26,6 @@ export const REPORT_ROUTES: Routes = [
           ),
       },
       {
-        path: 'marketing-report',
-        title: 'تقارير التسويق',
-        loadComponent: () =>
-          import('./pages/marketing-reports/marketing-reports.component').then(
-            (m) => m.MarketingReportsComponent,
-          ),
-      },
-      {
         path: 'sales-report',
         title: 'تقارير المبيعات',
         loadComponent: () =>

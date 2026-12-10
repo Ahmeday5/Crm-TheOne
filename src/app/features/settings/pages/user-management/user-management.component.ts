@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ALL_ROLES, roleLabel } from '../../../../core/constants/roles.const';
+import { isManagerRole } from '../../../../core/utils/role-access.util';
 import { TRANSLATIONS, resolveKey } from '../../../../core/i18n';
 import { ApiError } from '../../../../core/models/api-response.model';
 import { UserRole } from '../../../../core/models/auth.model';
@@ -213,6 +214,10 @@ export class UserManagementComponent {
 
   displayPhone(user: AppUser): string {
     return user.phone || this.t('settings.users.placeholders.notProvided');
+  }
+
+  isManager(role: string | null | undefined): boolean {
+    return isManagerRole(role);
   }
 
   roleLabelFor(role: string | null | undefined): string {

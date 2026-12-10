@@ -1,0 +1,408 @@
+<div class="mkt-page">
+  <app-page-header [title]="'marketing.content.title' | translate" [subtitle]="'marketing.content.subtitle' | translate" icon="fa-solid fa-pen-nib">
+    <app-mock-ribbon area="marketingWork" />
+    <app-refresh-button [loading]="loading()" (refresh)="reload()" />
+    @if (canManage()) {
+      <button type="button" class="btn btn-light" (click)="openCategories()">
+        <i class="fa-solid fa-tags" aria-hidden="true"></i> {{ 'marketing.content.categories.title' | translate }}
+      </button>
+      <button type="button" class="btn btn-primary" (click)="openEditor(null)">
+        <i class="fa-solid fa-plus" aria-hidden="true"></i> {{ 'marketing.content.new' | translate }}
+      </button>
+    }
+  </app-page-header>
+
+  @let s = summary();
+  <section class="mkt-kpis">
+    <app-mkt-kpi [label]="'marketing.content.kpi.ideasAndDrafts' | translate" [value]="s?.ideasAndDrafts" icon="fa-regular fa-file-lines" [loading]="!s" />
+    <app-mkt-kpi [label]="'marketing.content.kpi.inReview' | translate" [value]="s?.inReview" icon="fa-regular fa-eye" tone="warning" [loading]="!s"
+                 [clickable]="true" [active]="status() === 'InReview'" (pick)="pickKpi('review')" />
+    <app-mkt-kpi [label]="'marketing.content.kpi.approvedOrScheduled' | translate" [value]="s?.approvedOrScheduled" icon="fa-regular fa-clock" tone="info" [loading]="!s" />
+    <app-mkt-kpi [label]="'marketing.content.kpi.publishedThisMonth' | translate" [value]="s?.publishedThisMonth" icon="fa-solid fa-paper-plane" tone="success" [loading]="!s"
+                 [clickable]="true" [active]="status() === 'Published'" (pick)="pickKpi('published')" />
+    <app-mkt-kpi [label]="'marketing.content.kpi.overdue' | translate" [value]="s?.overdue" icon="fa-solid fa-triangle-exclamation" tone="danger" [loading]="!s"
+                 [clickable]="true" [active]="overdue()" (pick)="pickKpi('overdue')" />
+  </section>
+
+  <div class="mkt-card">
+    <div class="mkt-toolbar">
+      <label class="mkt-search">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <input type="search" class="form-control form-control-sm" [placeholder]="'marketing.content.searchPlaceholder' | translate"
+               [ngModel]="search()" (ngModelChange)="search.set($event); refilter()" />
+      </label>
+      @if (view() === 'list') {
+        <select class="form-select form-select-sm" [ngModel]="status()" (ngModelChange)="status.set($event); refilter()" [attr.aria-label]="'marketing.common.status' | translate">
+          <option value="">{{ 'marketing.content.allStatuses' | translate }}</option>
+          @for (st of statuses; track st) { <option [value]="st">{{ 'marketing.enums.ContentStatus.' + st | translate }}</option> }
+        </select>
+      }
+      <select class="form-select form-select-sm" [ngModel]="platform()" (ngModelChange)="platform.set($event); refilter()" [attr.aria-label]="'marketing.common.platforms' | translate">
+        <option value="">{{ 'marketing.content.allPlatforms' | translate }}</option>
+        @for (p of platforms; track p) { <option [value]="p">{{ 'marketing.enums.SocialPlatform.' + p | translate }}</option> }
+      </select>
+      <select class="form-select form-select-sm" [ngModel]="categoryId()" (ngModelChange)="categoryId.set($event); refilter()" [attr.aria-label]="'marketing.common.category' | translate">
+        <option [ngValue]="null">{{ 'marketing.content.allCategories' | translate }}</option>
+        @for (c of categories(); track c.id) { <option [ngValue]="c.id">{{ c.name }}</option> }
+      </select>
+      <select class="form-select form-select-sm" [ngModel]="contentType()" (ngModelChange)="contentType.set($event); refilter()" [attr.aria-label]="'marketing.common.type' | translate">
+        <option value="">{{ 'marketing.content.allTypes' | translate }}</option>
+        @for (t of types; track t) { <option [value]="t">{{ 'marketing.enums.ContentType.' + t | translate }}</option> }
+      </select>
+      <app-mkt-user-picker [small]="true" placeholder="marketing.content.anyOwner" [ngModel]="ownerId()" (ngModelChange)="ownerId.set($event); refilter()" />
+      <label class="form-check form-switch m-0">
+        <input class="form-check-input" type="checkbox" [checked]="overdue()" (change)="overdue.set($any($event.target).checked); refilter()" />
+        <span class="form-check-label">{{ 'marketing.common.overdue' | translate }}</span>
+      </label>
+      @if (hasFilters()) {
+        <button type="button" class="btn btn-sm btn-link" (click)="clearFilters()">{{ 'marketing.common.clearFilters' | translate }}</button>
+      }
+      <span class="mkt-spacer"></span>
+      <div class="mkt-seg" role="group" [attr.aria-label]="'marketing.content.view' | translate">
+        <button type="button" [class.is-active]="view() === 'board'" (click)="setView('board')"><i class="fa-solid fa-table-columns" aria-hidden="true"></i> {{ 'marketing.content.board' | translate }}</button>
+        <button type="button" [class.is-active]="view() === 'list'" (click)="setView('list')"><i class="fa-solid fa-list" aria-hidden="true"></i> {{ 'marketing.content.list' | translate }}</button>
+      </div>
+    </div>
+
+    <div class="mkt-card__body" [class.mkt-card__body--flush]="view() === 'list'">
+      @if (error(); as e) {
+        <app-load-error [message]="e" [loading]="loading()" (retry)="reload()" />
+      } @else if (view() === 'board') {
+        <div class="mkt-board" [class.is-loading]="loading()">
+          @for (col of columns(); track col.status) {
+            <section class="mkt-col" [class.is-drop-target]="dropTarget() === col.status" [attr.data-status]="col.status"
+                     (dragover)="onDragOver($event, col.status)" (dragleave)="dropTarget.set(null)" (drop)="onDrop($event, col.status)">
+              <header class="mkt-col__head">
+                <span><i [class]="statusIcons[col.status]" aria-hidden="true"></i> {{ 'marketing.enums.ContentStatus.' + col.status | translate }}</span>
+                <span class="mkt-badge">{{ col.count }}</span>
+              </header>
+              @for (p of col.items; track p.id) {
+                <article class="mkt-tile ct-tile" [class.is-overdue]="p.isOverdue" [class.is-busy]="busyId() === p.id"
+                         [attr.draggable]="canManage() && p.status !== 'Published'" (dragstart)="onDragStart($event, p)" (dragend)="onDragEnd()"
+                         (click)="openDetail(p.id)" (keydown.enter)="openDetail(p.id)" tabindex="0">
+                  @if (p.categoryColor) { <span class="ct-tile__cat" [style.background]="p.categoryColor" [attr.title]="p.categoryName"></span> }
+                  @if (thumbOf(p); as thumb) { <img class="ct-tile__thumb" [src]="thumb" alt="" loading="lazy" /> }
+                  <div class="mkt-tile__title" appClampText="2">{{ p.title }}</div>
+                  <div class="mkt-tile__meta">
+                    <span class="ct-platforms">@for (pl of p.platforms; track pl) { <app-mkt-platform-icon [platform]="pl" size="sm" /> }</span>
+                    <span>{{ 'marketing.enums.ContentType.' + p.contentType | translate }}</span>
+                  </div>
+                  <div class="mkt-tile__meta">
+                    @if (p.owner; as o) {
+                      <span class="mkt-person"><app-user-avatar [name]="o.fullName" [imageUrl]="o.imageUrl" [userId]="o.id" size="xs" /> {{ o.fullName }}</span>
+                    }
+                    @if (p.scheduledAt || p.publishedAt) {
+                      <span class="mkt-nowrap" [class.mkt-danger-text]="p.isOverdue">
+                        <i class="fa-regular fa-calendar" aria-hidden="true"></i> {{ (p.publishedAt ?? p.scheduledAt) | cairoDate: 'datetime' }}
+                      </span>
+                    }
+                    @if (p.publicationsSummary.failed) {
+                      <span class="mkt-badge" data-tone="danger"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> {{ p.publicationsSummary.failed }}</span>
+                    }
+                  </div>
+                  @if (canManage() && targetsOf(p).length > 1) {
+                    <select class="form-select form-select-sm ct-tile__status" [value]="p.status" (click)="$event.stopPropagation()"
+                            (keydown.enter)="$event.stopPropagation()" (change)="changeStatus(p, $any($event.target).value)"
+                            [attr.aria-label]="'marketing.content.changeStatus' | translate">
+                      @for (st of targetsOf(p); track st) { <option [value]="st">{{ 'marketing.enums.ContentStatus.' + st | translate }}</option> }
+                    </select>
+                  }
+                </article>
+              } @empty {
+                <p class="ct-col-empty">{{ (loading() ? 'marketing.common.loading' : 'marketing.content.emptyColumn') | translate }}</p>
+              }
+            </section>
+          }
+        </div>
+      } @else if (!loading() && !rows().length) {
+        <app-empty-state icon="fa-solid fa-pen-nib" [title]="'marketing.content.emptyTitle' | translate"
+                         [message]="(hasFilters() ? 'marketing.common.noResults' : 'marketing.content.emptyMessage') | translate" />
+      } @else {
+        <table class="table mkt-table" appResponsiveTable>
+          <thead>
+            <tr>
+              <th>{{ 'marketing.common.title' | translate }}</th>
+              <th>{{ 'marketing.common.status' | translate }}</th>
+              <th>{{ 'marketing.common.platforms' | translate }}</th>
+              <th>{{ 'marketing.content.owner' | translate }}</th>
+              <th>{{ 'marketing.content.scheduledAt' | translate }}</th>
+              <th>{{ 'marketing.common.category' | translate }}</th>
+              <th class="rt-actions">{{ 'marketing.common.actions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of rows(); track p.id) {
+              <tr class="is-clickable" (click)="openDetail(p.id)">
+                <td>
+                  <div class="mkt-cell-main">
+                    <strong appClampText="1">{{ p.title }}</strong>
+                    <small>{{ 'marketing.enums.ContentType.' + p.contentType | translate }}@if (p.campaignName) { · {{ p.campaignName }} }</small>
+                  </div>
+                </td>
+                <td><app-mkt-status-chip enum="ContentStatus" [value]="p.status" /></td>
+                <td><span class="ct-platforms">@for (pl of p.platforms; track pl) { <app-mkt-platform-icon [platform]="pl" size="sm" /> }</span></td>
+                <td>
+                  @if (p.owner; as o) {
+                    <span class="mkt-person"><app-user-avatar [name]="o.fullName" [imageUrl]="o.imageUrl" [userId]="o.id" size="xs" /> {{ o.fullName }}</span>
+                  } @else { <span class="mkt-muted">—</span> }
+                </td>
+                <td class="mkt-nowrap" [class.mkt-danger-text]="p.isOverdue">
+                  {{ (p.publishedAt ?? p.scheduledAt) | cairoDate: 'datetime' }}
+                  @if (p.isOverdue) { <span class="mkt-badge" data-tone="danger">{{ 'marketing.common.overdue' | translate }}</span> }
+                </td>
+                <td>
+                  @if (p.categoryName) { <span class="ct-cat"><i [style.background]="p.categoryColor"></i> {{ p.categoryName }}</span> } @else { <span class="mkt-muted">—</span> }
+                </td>
+                <td class="rt-actions" (click)="$event.stopPropagation()">
+                  <div class="btn-row">
+                    @if (canManage() && p.status !== 'Published') {
+                      <button type="button" class="btn btn-sm btn-outline-secondary" (click)="openEditor(p)" [attr.aria-label]="'marketing.common.edit' | translate">
+                        <i class="fa-regular fa-pen-to-square" aria-hidden="true"></i>
+                      </button>
+                    }
+                    @if (canManage()) {
+                      <button type="button" class="btn btn-sm btn-outline-danger" (click)="remove(p)" [attr.aria-label]="'marketing.common.delete' | translate">
+                        <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <div class="mkt-card__foot">
+          <app-pagination [pageIndex]="pageIndex()" [pageSize]="pageSize()" [count]="count()" (pageChange)="onPage($event)" (pageSizeChange)="onPageSize($event)" />
+        </div>
+      }
+    </div>
+  </div>
+</div>
+
+<!-- ── detail ── -->
+<app-slide-panel [open]="detailOpen()" size="lg" icon="fa-solid fa-pen-nib" [title]="detail()?.title ?? ('marketing.common.loading' | translate)" (closed)="closeDetail()">
+  @if (detail(); as p) {
+    <div class="ct-detail" [class.is-loading]="detailLoading()">
+      <div class="ct-detail__head">
+        <app-mkt-status-chip enum="ContentStatus" [value]="p.status" />
+        <span class="mkt-badge">{{ 'marketing.enums.ContentType.' + p.contentType | translate }}</span>
+        @if (p.categoryName) { <span class="ct-cat"><i [style.background]="p.categoryColor"></i> {{ p.categoryName }}</span> }
+        @if (p.isOverdue) { <span class="mkt-badge" data-tone="danger">{{ 'marketing.common.overdue' | translate }}</span> }
+      </div>
+
+      <div class="btn-row ct-detail__actions">
+        @if (canManage() && (p.status === 'Draft' || p.status === 'InProgress' || p.status === 'Idea')) {
+          <button type="button" class="btn btn-sm btn-warning" [disabled]="saving()" (click)="submitForReview(p)">
+            <i class="fa-regular fa-eye" aria-hidden="true"></i> {{ 'marketing.content.submitForReview' | translate }}
+          </button>
+        }
+        @if (canApprove() && p.status === 'InReview') {
+          <button type="button" class="btn btn-sm btn-success" [disabled]="saving()" (click)="openNote('approve')">
+            <i class="fa-solid fa-check" aria-hidden="true"></i> {{ 'marketing.content.approve' | translate }}
+          </button>
+        }
+        @if (canApprove() && (p.status === 'InReview' || p.status === 'Approved' || p.status === 'Scheduled')) {
+          <button type="button" class="btn btn-sm btn-outline-warning" [disabled]="saving()" (click)="openNote('changes')">
+            <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> {{ 'marketing.content.requestChanges' | translate }}
+          </button>
+        }
+        @if (canPublishPost(p)) {
+          <button type="button" class="btn btn-sm btn-success" (click)="publishOpen.set(true)">
+            <i class="fa-solid fa-paper-plane" aria-hidden="true"></i> {{ 'marketing.publishing.publish' | translate }}
+          </button>
+        }
+        @if (canPublish() && (p.status === 'Approved' || p.status === 'Scheduled')) {
+          <button type="button" class="btn btn-sm btn-outline-success" [disabled]="saving()" (click)="markPublished(p)">
+            <i class="fa-solid fa-circle-check" aria-hidden="true"></i> {{ 'marketing.content.markPublished' | translate }}
+          </button>
+        }
+        @if (canManage() && p.status !== 'Published') {
+          <button type="button" class="btn btn-sm btn-outline-secondary" (click)="openEditor(p)">
+            <i class="fa-regular fa-pen-to-square" aria-hidden="true"></i> {{ 'marketing.common.edit' | translate }}
+          </button>
+        }
+        @if (canManage()) {
+          <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="saving()" (click)="duplicate(p)">
+            <i class="fa-regular fa-copy" aria-hidden="true"></i> {{ 'marketing.content.duplicate' | translate }}
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-danger" (click)="remove(p)">
+            <i class="fa-regular fa-trash-can" aria-hidden="true"></i> {{ 'marketing.common.delete' | translate }}
+          </button>
+        }
+      </div>
+
+      @if (p.reviewNote) {
+        <div class="mkt-alert" [attr.data-tone]="p.status === 'InProgress' ? 'warning' : 'info'">
+          <i class="fa-regular fa-comment-dots" aria-hidden="true"></i>
+          <div><b>{{ 'marketing.content.reviewNote' | translate }}:</b> {{ p.reviewNote }}</div>
+        </div>
+      }
+
+      <dl class="mkt-dl">
+        <dt>{{ 'marketing.common.platforms' | translate }}</dt>
+        <dd><span class="ct-platforms">@for (pl of p.platforms; track pl) { <app-mkt-platform-icon [platform]="pl" [label]="true" size="sm" /> }</span></dd>
+        <dt>{{ 'marketing.content.editor.accounts' | translate }}</dt>
+        <dd>
+          @for (a of p.accounts; track a.id) {
+            <span class="mkt-badge" [attr.data-tone]="a.isConnected ? 'success' : null">{{ a.name }}</span>
+          } @empty { <span class="mkt-muted">{{ 'marketing.content.editor.manual' | translate }}</span> }
+        </dd>
+        <dt>{{ 'marketing.content.owner' | translate }}</dt>
+        <dd>{{ p.owner?.fullName ?? '—' }}</dd>
+        <dt>{{ 'marketing.content.designer' | translate }}</dt>
+        <dd>{{ p.designer?.fullName ?? '—' }}</dd>
+        @if (p.campaignName) {
+          <dt>{{ 'marketing.content.campaign' | translate }}</dt>
+          <dd>{{ p.campaignName }}</dd>
+        }
+        <dt>{{ 'marketing.content.scheduledAt' | translate }}</dt>
+        <dd [class.mkt-danger-text]="p.isOverdue">{{ p.scheduledAt ? (p.scheduledAt | cairoDate: 'datetime') : '—' }}</dd>
+        @if (p.publishedAt) {
+          <dt>{{ 'marketing.content.publishedAt' | translate }}</dt>
+          <dd>{{ p.publishedAt | cairoDate: 'datetime' }}</dd>
+        }
+        @if (p.approvedBy) {
+          <dt>{{ 'marketing.content.approvedBy' | translate }}</dt>
+          <dd>{{ p.approvedBy.fullName }} · {{ p.approvedAt | timeAgo }}</dd>
+        }
+      </dl>
+
+      @if (p.idea) {
+        <section class="ct-section">
+          <h4>{{ 'marketing.content.editor.idea' | translate }}</h4>
+          <p class="ct-text">{{ p.idea }}</p>
+        </section>
+      }
+      <section class="ct-section">
+        <h4>{{ 'marketing.content.editor.body' | translate }}</h4>
+        @if (p.body) { <p class="ct-text">{{ p.body }}</p> } @else { <p class="mkt-muted">{{ 'marketing.content.noBody' | translate }}</p> }
+        @if (p.hashtags.length) {
+          <div class="ct-tags">@for (h of p.hashtags; track h) { <span>#{{ h }}</span> }</div>
+        }
+      </section>
+
+      @if (p.media.length) {
+        <section class="ct-section">
+          <h4>{{ 'marketing.content.editor.media' | translate }}</h4>
+          <app-mkt-attachments [items]="p.media" [readonly]="true" />
+        </section>
+      }
+
+      <section class="ct-section">
+        <h4>{{ 'marketing.publishing.publications' | translate }}</h4>
+        @for (pub of p.publications ?? []; track pub.id) {
+          <div class="ct-pub" [attr.data-status]="pub.status">
+            <app-mkt-platform-icon [platform]="pub.platform" size="sm" />
+            <div class="ct-pub__body">
+              <div class="ct-pub__line">
+                <strong>{{ pub.accountName }}</strong>
+                <app-mkt-status-chip enum="PublicationStatus" [value]="pub.status" />
+              </div>
+              <small class="mkt-muted">
+                @if (pub.publishedAt) { {{ pub.publishedAt | cairoDate: 'datetime' }} }
+                @else if (pub.scheduledAt) { {{ 'marketing.publishing.scheduledFor' | translate }} {{ pub.scheduledAt | cairoDate: 'datetime' }} }
+                @else { {{ pub.createdAt | timeAgo }} }
+                @if (pub.attempts > 1) { · {{ 'marketing.publishing.attempts' | translate: { n: pub.attempts } }} }
+              </small>
+              @if (pub.errorMessage) { <small class="mkt-danger-text d-block">{{ pub.errorMessage }}</small> }
+            </div>
+            <div class="btn-row">
+              @if (pub.permalink) {
+                <a class="btn btn-sm btn-light" [href]="pub.permalink" target="_blank" rel="noopener" [attr.aria-label]="'marketing.publishing.open' | translate">
+                  <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                </a>
+              }
+              @if (canPublish() && pub.status === 'Failed') {
+                <button type="button" class="btn btn-sm btn-outline-primary" (click)="retry(pub)"><i class="fa-solid fa-rotate" aria-hidden="true"></i> {{ 'marketing.publishing.retry' | translate }}</button>
+              }
+              @if (canPublish() && (pub.status === 'Scheduled' || pub.status === 'Pending')) {
+                <button type="button" class="btn btn-sm btn-outline-danger" (click)="cancelPublication(pub)">{{ 'marketing.common.cancel' | translate }}</button>
+              }
+            </div>
+          </div>
+        } @empty {
+          <p class="mkt-muted">{{ 'marketing.publishing.none' | translate }}</p>
+        }
+      </section>
+
+      <section class="ct-section">
+        <h4>{{ 'marketing.content.history' | translate }}</h4>
+        <ol class="mkt-timeline">
+          @for (h of p.history ?? []; track h.id) {
+            <li>
+              <span class="mkt-timeline__dot"></span>
+              <div class="mkt-timeline__body">
+                <div>
+                  @if (h.fromStatus) { {{ 'marketing.enums.ContentStatus.' + h.fromStatus | translate }} ← }
+                  <b>{{ 'marketing.enums.ContentStatus.' + h.toStatus | translate }}</b>
+                </div>
+                @if (h.note && !h.note.includes(':') && h.note !== 'manual') { <p class="m-0">{{ h.note }}</p> }
+                <div class="mkt-timeline__meta">{{ h.by?.fullName ?? ('marketing.content.system' | translate) }} · {{ h.at | timeAgo }}</div>
+              </div>
+            </li>
+          } @empty {
+            <li class="mkt-muted">{{ 'marketing.common.empty' | translate }}</li>
+          }
+        </ol>
+      </section>
+    </div>
+  }
+</app-slide-panel>
+
+<!-- approve / request changes -->
+<app-modal [open]="noteAction() !== null" size="sm" [icon]="noteAction() === 'approve' ? 'fa-solid fa-check' : 'fa-solid fa-rotate-left'"
+           [iconTone]="noteAction() === 'approve' ? 'success' : 'warning'"
+           [title]="(noteAction() === 'approve' ? 'marketing.content.approve' : 'marketing.content.requestChanges') | translate" (closed)="noteAction.set(null)">
+  <label class="form-label" for="ct-note">
+    {{ (noteAction() === 'approve' ? 'marketing.content.approveNote' : 'marketing.content.changesNote') | translate }}
+    @if (noteAction() === 'changes') { <span class="text-danger">*</span> }
+  </label>
+  <textarea id="ct-note" class="form-control" rows="3" maxlength="1000" [class.is-invalid]="noteError()" [ngModel]="note()" (ngModelChange)="note.set($event); noteError.set(null)"></textarea>
+  @if (noteError(); as e) { <div class="mkt-field-error">{{ e }}</div> }
+  <ng-container modal-footer>
+    <div class="btn-row">
+      <button type="button" class="btn btn-light" (click)="noteAction.set(null)">{{ 'marketing.common.cancel' | translate }}</button>
+      <button type="button" class="btn" [class.btn-success]="noteAction() === 'approve'" [class.btn-warning]="noteAction() === 'changes'" [disabled]="saving()" (click)="confirmNote()">
+        {{ 'marketing.common.confirm' | translate }}
+      </button>
+    </div>
+  </ng-container>
+</app-modal>
+
+<!-- categories -->
+<app-modal [open]="categoriesOpen()" size="md" icon="fa-solid fa-tags" [title]="'marketing.content.categories.title' | translate" (closed)="categoriesOpen.set(false)">
+  <form class="ct-cat-form" (ngSubmit)="saveCategory()">
+    <div class="flex-grow-1">
+      <input type="text" class="form-control" maxlength="60" name="catName" [class.is-invalid]="catError('name')"
+             [placeholder]="'marketing.content.categories.namePlaceholder' | translate" [ngModel]="catName()" (ngModelChange)="catName.set($event)" />
+      @if (catError('name'); as e) { <div class="mkt-field-error">{{ e }}</div> }
+    </div>
+    <div class="ct-swatches" role="radiogroup" [attr.aria-label]="'marketing.content.categories.color' | translate">
+      @for (c of categoryColors; track c) {
+        <button type="button" role="radio" class="ct-swatch" [style.background]="c" [class.is-on]="catColor() === c" [attr.aria-checked]="catColor() === c" (click)="catColor.set(c)"></button>
+      }
+    </div>
+    <div class="btn-row">
+      @if (catEditId()) { <button type="button" class="btn btn-light" (click)="resetCategoryForm()">{{ 'marketing.common.cancel' | translate }}</button> }
+      <button type="submit" class="btn btn-primary" [disabled]="saving()">{{ (catEditId() ? 'marketing.common.save' : 'marketing.content.categories.add') | translate }}</button>
+    </div>
+  </form>
+  <ul class="ct-cat-list">
+    @for (c of categories(); track c.id) {
+      <li>
+        <span class="ct-cat"><i [style.background]="c.color"></i> {{ c.name }}</span>
+        <small class="mkt-muted">{{ 'marketing.content.categories.posts' | translate: { n: c.postsCount } }}</small>
+        <span class="mkt-spacer"></span>
+        <div class="btn-row">
+          <button type="button" class="btn btn-sm btn-light" (click)="editCategory(c)" [attr.aria-label]="'marketing.common.edit' | translate"><i class="fa-regular fa-pen-to-square" aria-hidden="true"></i></button>
+          <button type="button" class="btn btn-sm btn-light text-danger" (click)="deleteCategory(c)" [attr.aria-label]="'marketing.common.delete' | translate"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button>
+        </div>
+      </li>
+    } @empty {
+      <li class="mkt-muted">{{ 'marketing.content.categories.empty' | translate }}</li>
+    }
+  </ul>
+</app-modal>
+
+<app-mkt-content-editor-dialog [open]="editorOpen()" [post]="editing()" (saved)="onSaved($event)" (closed)="closeEditor()" />
+<app-mkt-publish-dialog [open]="publishOpen()" [post]="detail()" (published)="onPublished()" (closed)="publishOpen.set(false)" />

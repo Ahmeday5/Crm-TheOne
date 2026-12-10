@@ -44,6 +44,11 @@ import payments from './payments.en';
 import dateFilter from './dateFilter.en';
 import inboxTools from './inboxTools.en';
 import discounts from './discounts.en';
+import marketing from './marketing.en';
+import roles from './roles.en';
+import salesTransfers from './salesTransfers.en';
+import contractExpiry from './contractExpiry.en';
+import salesOpsRoom from './salesOpsRoom.en';
 
 const en: Translations = {
   ...common,
@@ -91,6 +96,11 @@ const en: Translations = {
   ...dateFilter,
   ...inboxTools,
   ...discounts,
+  ...marketing,
+  ...roles,
+  ...salesTransfers,
+  ...contractExpiry,
+  ...salesOpsRoom,
 };
 
 export default en;

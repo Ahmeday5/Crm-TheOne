@@ -11,11 +11,11 @@
       </div>
       <div class="min-w-0">
         <h1 class="gp-header__title">
-          {{ (isAdmin() ? 'goals.title' : 'goals.myTitle') | translate }}
+          {{ (seesTeam() ? 'goals.title' : 'goals.myTitle') | translate }}
         </h1>
         <p class="gp-header__sub" appClampText="2"
-           [clampTitle]="(isAdmin() ? 'goals.title' : 'goals.myTitle') | translate">
-          {{ (isAdmin() ? 'goals.subtitle' : 'goals.mySubtitle') | translate }}
+           [clampTitle]="(seesTeam() ? 'goals.title' : 'goals.myTitle') | translate">
+          {{ (seesTeam() ? 'goals.subtitle' : 'goals.mySubtitle') | translate }}
         </p>
       </div>
     </div>
@@ -113,7 +113,7 @@
       </div>
 
       <!-- ══ Leaderboard (admin only) ══ -->
-      @if (isAdmin() && leaderboard().length > 0) {
+      @if (seesTeam() && leaderboard().length > 0) {
         <div class="glb-section">
           <div class="glb-section__head">
             <div class="glb-section__title-wrap">
@@ -213,7 +213,7 @@
       }
 
       <!-- ══ Points Breakdown (admin only) ══ -->
-      @if (isAdmin() && s.pointsBreakdown.length > 0) {
+      @if (seesTeam() && s.pointsBreakdown.length > 0) {
         <div class="gbd-card">
           <button type="button" class="gbd-toggle"
                   (click)="breakdownExpanded.set(!breakdownExpanded())">
@@ -400,8 +400,8 @@
       }
       @default {
         <app-empty-state
-          [title]="(isAdmin() ? 'goals.noGoals' : 'goals.noMyGoals') | translate"
-          [message]="(isAdmin() ? 'goals.noGoalsHint' : 'goals.noMyGoalsHint') | translate"
+          [title]="(seesTeam() ? 'goals.noGoals' : 'goals.noMyGoals') | translate"
+          [message]="(seesTeam() ? 'goals.noGoalsHint' : 'goals.noMyGoalsHint') | translate"
           icon="fa-solid fa-trophy">
         </app-empty-state>
       }
@@ -544,7 +544,7 @@
 
             <!-- Employee: prominent update-progress CTA — stays after the goal is
                  achieved so amounts above target keep counting toward commission. -->
-            @if (!isAdmin()) {
+            @if (canLogProgress(goal)) {
               <button type="button" class="gc-progress-cta" (click)="openProgress(goal)">
                 <span class="gc-progress-cta__left">
                   <span class="gc-progress-cta__icon-wrap">
@@ -761,7 +761,7 @@
           </h6>
           <div class="gd-contributors__list">
             @for (c of g.contributors; track c.userId) {
-              <div class="gd-contrib-row" [class.is-me]="!isAdmin() && c.userId === currentUserId()">
+              <div class="gd-contrib-row" [class.is-me]="!seesTeam() && c.userId === currentUserId()">
                 <div class="gd-contrib-row__who">
                   <app-user-avatar [name]="c.fullName" [userId]="c.userId" size="sm" />
                   <div class="gd-contrib-row__info">
@@ -809,7 +809,7 @@
         <app-goal-progress-history
           class="gd-log"
           [entries]="g.progressEntries"
-          [canEdit]="isAdmin()"
+          [canEdit]="seesTeam()"
           [busyEntryId]="deletingEntryId()"
           (edit)="openEntryEdit($event)"
           (remove)="deleteEntry($event)" />

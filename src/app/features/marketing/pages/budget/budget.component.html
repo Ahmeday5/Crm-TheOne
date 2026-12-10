@@ -1,0 +1,256 @@
+<div class="mkt-page">
+  <app-page-header [title]="'marketing.budget.title' | translate" [subtitle]="'marketing.budget.subtitle' | translate" icon="fa-solid fa-wallet">
+    <app-mock-ribbon area="marketingBudget" />
+    <app-mkt-month-picker [value]="period()" (valueChange)="setPeriod($event)" />
+    <app-refresh-button [loading]="loading()" (refresh)="reload()" />
+    @if (canManage()) {
+      <button type="button" class="btn btn-light" (click)="openBudget()"><i class="fa-solid fa-sliders" aria-hidden="true"></i> {{ 'marketing.budget.setup.button' | translate }}</button>
+      <button type="button" class="btn btn-primary" (click)="openExpense(null)"><i class="fa-solid fa-plus" aria-hidden="true"></i> {{ 'marketing.budget.expense.new' | translate }}</button>
+    }
+  </app-page-header>
+
+  @if (error(); as e) {
+    <app-load-error [message]="e" [loading]="loading()" (retry)="reload()" />
+  } @else {
+    @let m = month();
+    @if (m && !m.isSet) {
+      <div class="mkt-alert" data-tone="warning">
+        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+        <div class="bd-notset">
+          <span>{{ 'marketing.budget.notSet' | translate: { month: monthLabel() } }}</span>
+          @if (canManage()) {
+            <div class="btn-row">
+              <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="saving()" (click)="copyPrevious()">{{ 'marketing.budget.setup.copyPrevious' | translate }}</button>
+              <button type="button" class="btn btn-sm btn-primary" (click)="openBudget()">{{ 'marketing.budget.setup.button' | translate }}</button>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    <section class="mkt-kpis">
+      <app-mkt-kpi [label]="'marketing.budget.kpi.total' | translate" [value]="m?.totalBudget" format="money" icon="fa-solid fa-wallet" [loading]="!m" />
+      <app-mkt-kpi [label]="'marketing.budget.kpi.spent' | translate" [value]="m?.approvedSpent" format="money" icon="fa-solid fa-money-bill-wave"
+                   [tone]="m?.level === 'Exceeded' ? 'danger' : m?.level === 'Warning' ? 'warning' : 'success'"
+                   [sub]="m?.isSet ? ((m!.usagePercent | pct) + ' ' + ('marketing.budget.ofBudget' | translate)) : null" [loading]="!m" />
+      @if (m && m.overBy > 0) {
+        <app-mkt-kpi [label]="'marketing.budget.kpi.overBy' | translate" [value]="m.overBy" format="money" icon="fa-solid fa-triangle-exclamation" tone="danger" />
+      } @else {
+        <app-mkt-kpi [label]="'marketing.common.remaining' | translate" [value]="m?.remaining" format="money" icon="fa-solid fa-piggy-bank" tone="info" [loading]="!m" />
+      }
+      <app-mkt-kpi [label]="'marketing.budget.kpi.pending' | translate" [value]="m?.pendingAmount" format="money" icon="fa-solid fa-hourglass-half" tone="warning"
+                   [sub]="'marketing.budget.kpi.pendingCount' | translate: { n: m?.pendingCount ?? 0 }" [loading]="!m"
+                   [clickable]="true" [active]="tab() === 'Pending'" (pick)="setTab('Pending')" />
+    </section>
+
+    @if (m?.alerts?.length) {
+      <ul class="bd-alerts">
+        @for (a of m!.alerts; track $index) {
+          <li [attr.data-level]="a.level">
+            <i class="fa-solid" [class.fa-circle-exclamation]="a.level === 'Exceeded'" [class.fa-triangle-exclamation]="a.level === 'Warning'" aria-hidden="true"></i>
+            {{ (a.scope === 'Month' ? 'marketing.budget.alert.month' : 'marketing.budget.alert.category') | translate: { category: a.category ? ('marketing.enums.ExpenseCategory.' + a.category | translate) : '', percent: (a.usagePercent | pct) } }}
+          </li>
+        }
+      </ul>
+    }
+
+    <div class="mkt-grid-main">
+      <div class="mkt-card">
+        <div class="mkt-card__head">
+          <h3 class="mkt-card__title">{{ 'marketing.budget.byCategory' | translate }}</h3>
+          @if (m?.isSet) { <app-mkt-budget-meter class="bd-total-meter" [spent]="m!.approvedSpent" [budget]="m!.totalBudget" [pending]="m!.pendingAmount" [level]="m!.level" [usagePercent]="m!.usagePercent" [showLabels]="false" /> }
+        </div>
+        <div class="mkt-card__body">
+          <ul class="bd-cats">
+            @for (c of m?.categories ?? []; track c.category) {
+              <li>
+                <div class="bd-cats__head">
+                  <span class="bd-cats__name"><i [class]="categoryIcons[c.category]" aria-hidden="true"></i> {{ 'marketing.enums.ExpenseCategory.' + c.category | translate }}</span>
+                  <span class="mkt-muted mkt-nowrap">{{ c.approvedSpent | money }} / {{ c.budget ? (c.budget | money) : '—' }}</span>
+                </div>
+                <app-mkt-budget-meter [spent]="c.approvedSpent" [budget]="c.budget" [pending]="c.pendingAmount" [level]="c.level" [usagePercent]="c.usagePercent" [showLabels]="false" />
+              </li>
+            }
+          </ul>
+        </div>
+      </div>
+
+      <div class="bd-side">
+        <div class="mkt-card">
+          <div class="mkt-card__head"><h3 class="mkt-card__title">{{ 'marketing.budget.year' | translate: { year: period().year } }}</h3></div>
+          <div class="mkt-card__body">
+            <div class="bd-year" role="list">
+              @for (r of yearRows(); track r.month) {
+                <button type="button" class="bd-year__col" role="listitem" [class.is-active]="r.month === period().month" [attr.data-level]="r.level" (click)="pickMonth(r)"
+                        [attr.title]="(r.approvedSpent | money) + ' / ' + (r.totalBudget | money)">
+                  <span class="bd-year__bars">
+                    <span class="bd-year__budget" [style.height.%]="barHeight(r.totalBudget)"></span>
+                    <span class="bd-year__spent" [style.height.%]="barHeight(r.approvedSpent)"></span>
+                  </span>
+                  <small>{{ shortMonth(r.month) }}</small>
+                </button>
+              }
+            </div>
+            <div class="bd-year__legend"><span><i class="is-budget"></i> {{ 'marketing.common.budget' | translate }}</span><span><i class="is-spent"></i> {{ 'marketing.budget.kpi.spent' | translate }}</span></div>
+          </div>
+        </div>
+
+        <div class="mkt-card">
+          <div class="mkt-card__head"><h3 class="mkt-card__title">{{ 'marketing.budget.byCampaign' | translate }}</h3></div>
+          <div class="mkt-card__body">
+            @for (c of m?.byCampaign ?? []; track c.campaignId) {
+              <a class="bd-campaign" [routerLink]="['/marketing/campaigns', c.campaignId]">
+                <span appClampText="1">{{ c.campaignName }}</span>
+                <b class="mkt-nowrap">{{ c.approvedSpent | money }}</b>
+              </a>
+            } @empty {
+              <p class="mkt-muted m-0">{{ 'marketing.budget.noCampaignSpend' | translate }}</p>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mkt-card">
+      <div class="mkt-tabs" role="tablist">
+        @for (t of tabs; track t) {
+          <button type="button" role="tab" class="mkt-tab" [class.is-active]="tab() === t" [attr.aria-selected]="tab() === t" (click)="setTab(t)">
+            {{ (t === 'all' ? 'marketing.common.all' : 'marketing.enums.ExpenseStatus.' + t) | translate }}
+            @if (t === 'Pending' && m?.pendingCount) { <b class="mkt-tab__count">{{ m!.pendingCount }}</b> }
+          </button>
+        }
+      </div>
+      <div class="mkt-toolbar">
+        <label class="mkt-search">
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+          <input type="search" class="form-control form-control-sm" [placeholder]="'marketing.budget.searchPlaceholder' | translate" [ngModel]="search()" (ngModelChange)="search.set($event); refilter()" />
+        </label>
+        <select class="form-select form-select-sm" [ngModel]="category()" (ngModelChange)="category.set($event); refilter()" [attr.aria-label]="'marketing.common.category' | translate">
+          <option value="">{{ 'marketing.budget.allCategories' | translate }}</option>
+          @for (c of categories; track c) { <option [value]="c">{{ 'marketing.enums.ExpenseCategory.' + c | translate }}</option> }
+        </select>
+        @if (hasFilters()) { <button type="button" class="btn btn-sm btn-link" (click)="clearFilters()">{{ 'marketing.common.clearFilters' | translate }}</button> }
+        <span class="mkt-spacer"></span>
+        @if (canExport()) {
+          <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="exporting()" (click)="export()">
+            <i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i> {{ 'marketing.budget.export' | translate }}
+          </button>
+        }
+      </div>
+      <div class="mkt-card__body mkt-card__body--flush">
+        @if (!loading() && !expenses().length) {
+          <app-empty-state icon="fa-solid fa-receipt" [compact]="true" [title]="'marketing.budget.emptyTitle' | translate"
+                           [message]="(hasFilters() ? 'marketing.common.noResults' : 'marketing.budget.emptyMessage') | translate" />
+        } @else {
+          <table class="table mkt-table" appResponsiveTable [class.is-loading]="loading()">
+            <thead>
+              <tr>
+                <th>{{ 'marketing.common.title' | translate }}</th>
+                <th>{{ 'marketing.common.category' | translate }}</th>
+                <th class="num">{{ 'marketing.budget.amount' | translate }}</th>
+                <th>{{ 'marketing.budget.date' | translate }}</th>
+                <th>{{ 'marketing.common.status' | translate }}</th>
+                <th>{{ 'marketing.budget.createdBy' | translate }}</th>
+                <th class="rt-actions">{{ 'marketing.common.actions' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (e of expenses(); track e.id) {
+                <tr>
+                  <td>
+                    <div class="mkt-cell-main">
+                      <strong appClampText="1">{{ e.title }}</strong>
+                      <small>
+                        @if (e.campaignName) { <i class="fa-solid fa-bullhorn" aria-hidden="true"></i> {{ e.campaignName }} }
+                        @if (e.projectName) { · {{ e.projectName }} }
+                        @if (e.vendor) { · {{ e.vendor }} }
+                      </small>
+                      @if (e.rejectionReason) { <small class="mkt-danger-text">{{ e.rejectionReason }}</small> }
+                    </div>
+                  </td>
+                  <td><span class="mkt-nowrap"><i [class]="categoryIcons[e.category]" aria-hidden="true"></i> {{ 'marketing.enums.ExpenseCategory.' + e.category | translate }}</span></td>
+                  <td class="num mkt-nowrap"><b>{{ e.amount | money }}</b></td>
+                  <td class="mkt-nowrap">{{ e.date | cairoDate: 'date' }}</td>
+                  <td><app-mkt-status-chip enum="ExpenseStatus" [value]="e.status" /></td>
+                  <td>
+                    @if (e.createdBy; as u) { <span class="mkt-person"><app-user-avatar [name]="u.fullName" [imageUrl]="u.imageUrl" [userId]="u.id" size="xs" /> {{ u.fullName }}</span> }
+                  </td>
+                  <td class="rt-actions">
+                    <div class="btn-row">
+                      @if (e.receipt) {
+                        <a class="btn btn-sm btn-light" [href]="e.receipt.url" target="_blank" rel="noopener" [attr.aria-label]="'marketing.budget.receipt' | translate"><i class="fa-solid fa-paperclip" aria-hidden="true"></i></a>
+                      }
+                      @if (e.permissions.canReview) {
+                        <button type="button" class="btn btn-sm btn-outline-success" [disabled]="busyId() === e.id" (click)="approve(e)" [attr.aria-label]="'marketing.budget.expense.approve' | translate">
+                          <i class="fa-solid fa-check" aria-hidden="true"></i>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="busyId() === e.id" (click)="openReject(e)" [attr.aria-label]="'marketing.budget.expense.reject' | translate">
+                          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                        </button>
+                      }
+                      @if (e.permissions.canEdit) {
+                        <button type="button" class="btn btn-sm btn-light" (click)="openExpense(e)" [attr.aria-label]="'marketing.common.edit' | translate"><i class="fa-regular fa-pen-to-square" aria-hidden="true"></i></button>
+                      }
+                      @if (e.permissions.canDelete) {
+                        <button type="button" class="btn btn-sm btn-light text-danger" (click)="remove(e)" [attr.aria-label]="'marketing.common.delete' | translate"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <div class="mkt-card__foot">
+            <app-pagination [pageIndex]="pageIndex()" [pageSize]="pageSize()" [count]="count()" (pageChange)="onPage($event)" (pageSizeChange)="onPageSize($event)" />
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>
+
+<app-mkt-expense-form-dialog [open]="expenseOpen()" [expense]="editingExpense()" (saved)="onExpenseSaved()" (closed)="expenseOpen.set(false)" />
+
+<!-- reject -->
+<app-modal [open]="rejecting() !== null" size="sm" icon="fa-solid fa-xmark" iconTone="danger" [title]="'marketing.budget.expense.reject' | translate" (closed)="rejecting.set(null)">
+  <p class="mkt-muted">{{ rejecting()?.title }} — {{ (rejecting()?.amount ?? 0) | money }}</p>
+  <label class="form-label" for="bd-reason">{{ 'marketing.budget.expense.rejectReason' | translate }} <span class="text-danger">*</span></label>
+  <textarea id="bd-reason" class="form-control" rows="3" maxlength="500" [class.is-invalid]="rejectError()" [ngModel]="rejectReason()" (ngModelChange)="rejectReason.set($event); rejectError.set(null)"></textarea>
+  @if (rejectError(); as e) { <div class="mkt-field-error">{{ e }}</div> }
+  <ng-container modal-footer>
+    <div class="btn-row">
+      <button type="button" class="btn btn-light" (click)="rejecting.set(null)">{{ 'marketing.common.cancel' | translate }}</button>
+      <button type="button" class="btn btn-danger" [disabled]="saving()" (click)="confirmReject()">{{ 'marketing.budget.expense.reject' | translate }}</button>
+    </div>
+  </ng-container>
+</app-modal>
+
+<!-- month budget -->
+<app-modal [open]="budgetOpen()" size="md" icon="fa-solid fa-sliders" [title]="'marketing.budget.setup.title' | translate: { month: monthLabel() }" (closed)="budgetOpen.set(false)">
+  <form (ngSubmit)="saveBudget()">
+    <label class="form-label" for="bd-total">{{ 'marketing.budget.setup.total' | translate }}</label>
+    <input id="bd-total" class="form-control form-control-lg mb-1" name="total" type="number" min="0" step="100" [class.is-invalid]="budgetErrors()['totalBudget']" [ngModel]="bTotal()" (ngModelChange)="bTotal.set($event)" />
+    @if (budgetErrors()['totalBudget']; as e) { <div class="mkt-field-error">{{ e[0] }}</div> }
+
+    <h4 class="bd-setup__sub">{{ 'marketing.budget.setup.split' | translate }}</h4>
+    <div class="bd-setup__grid">
+      @for (c of categories; track c) {
+        <label class="bd-setup__row">
+          <span><i [class]="categoryIcons[c]" aria-hidden="true"></i> {{ 'marketing.enums.ExpenseCategory.' + c | translate }}</span>
+          <input class="form-control form-control-sm" type="number" min="0" step="100" [name]="'cat-' + c" placeholder="0" [ngModel]="bCategories()[c]" (ngModelChange)="setCategoryBudget(c, $event)" />
+        </label>
+      }
+    </div>
+    <div class="bd-setup__sum" [class.mkt-danger-text]="unallocated() < 0">
+      @if (unallocated() < 0) { {{ 'marketing.budget.setup.exceeds' | translate }} ({{ -unallocated() | money }}) }
+      @else { {{ 'marketing.budget.setup.unallocated' | translate }}: <b>{{ unallocated() | money }}</b> }
+    </div>
+    @if (budgetErrors()['categories']; as e) { <div class="mkt-field-error">{{ e[0] }}</div> }
+  </form>
+  <ng-container modal-footer>
+    <div class="btn-row">
+      <button type="button" class="btn btn-light" (click)="budgetOpen.set(false)">{{ 'marketing.common.cancel' | translate }}</button>
+      <button type="button" class="btn btn-primary" [disabled]="saving() || unallocated() < 0" (click)="saveBudget()">{{ 'marketing.common.save' | translate }}</button>
+    </div>
+  </ng-container>
+</app-modal>

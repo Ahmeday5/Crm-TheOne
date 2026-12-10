@@ -133,7 +133,10 @@ export class ContractsManagementComponent implements OnInit {
 
   readonly tabs = CONTRACT_TABS;
   /** The sales-rep filter is Admin-only (a rep only ever sees their own contracts). */
-  readonly isAdmin = computed(() => this.auth.currentRole() === 'Admin');
+  /** Admin or the sales manager — every contract + the sales-rep filter. */
+  readonly isAdmin = computed(() => this.auth.seesAllOf('Sales'));
+  /** Deleting a contract stays Admin-only (the server refuses everyone else). */
+  readonly canDelete = computed(() => this.auth.isAdmin());
   readonly salesTeam = signal<SalesPerson[]>([]);
   readonly pageSizeOptions = PAGE_SIZE_OPTIONS;
 

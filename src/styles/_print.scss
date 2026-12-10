@@ -1,7 +1,8 @@
 /*
  * Print isolation.
  *
- * The price-quotation contract (`.contract-sheet`) must print on its own —
+ * The price-quotation contract (`.contract-sheet`) and Marketing Hub report
+ * print views (`.mkt-print-sheet`) must print on their own —
  * no sidebar, header, toolbar, or app chrome. Scoped component styles can't
  * reach `body`, so the reveal rule lives here, globally.
  */
@@ -16,11 +17,14 @@
   }
 
   .contract-sheet,
-  .contract-sheet * {
+  .contract-sheet *,
+  .mkt-print-sheet,
+  .mkt-print-sheet * {
     visibility: visible !important;
   }
 
-  .contract-sheet {
+  .contract-sheet,
+  .mkt-print-sheet {
     position: absolute;
     inset-block-start: 0;
     inset-inline: 0;

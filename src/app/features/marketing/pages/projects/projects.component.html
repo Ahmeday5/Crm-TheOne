@@ -1,0 +1,86 @@
+<div class="mkt-page">
+  <app-page-header [title]="'marketing.projects.title' | translate" [subtitle]="'marketing.projects.subtitle' | translate" icon="fa-solid fa-diagram-project">
+    <app-mock-ribbon area="marketingWork" />
+    <app-refresh-button [loading]="loading()" (refresh)="reload()" />
+    @if (canManage()) {
+      <button type="button" class="btn btn-primary" (click)="formOpen.set(true)">
+        <i class="fa-solid fa-plus" aria-hidden="true"></i> {{ 'marketing.projects.new' | translate }}
+      </button>
+    }
+  </app-page-header>
+
+  @let s = summary();
+  <section class="mkt-kpis">
+    <app-mkt-kpi [label]="'marketing.projects.kpi.total' | translate" [value]="s?.total" icon="fa-solid fa-diagram-project" [loading]="!s" />
+    <app-mkt-kpi [label]="'marketing.projects.kpi.active' | translate" [value]="s?.active" icon="fa-solid fa-bolt" tone="success" [loading]="!s" />
+    <app-mkt-kpi [label]="'marketing.projects.kpi.totalBudget' | translate" [value]="s?.totalBudget" format="money" icon="fa-solid fa-wallet" tone="info" [loading]="!s" />
+    <app-mkt-kpi [label]="'marketing.projects.kpi.totalSpent' | translate" [value]="s?.totalSpent" format="money" icon="fa-solid fa-coins" tone="warning" [loading]="!s" />
+  </section>
+
+  <div class="mkt-card">
+    <div class="mkt-toolbar">
+      <label class="mkt-search">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <input type="search" class="form-control form-control-sm" [placeholder]="'marketing.projects.searchPlaceholder' | translate"
+               [ngModel]="search()" (ngModelChange)="search.set($event); refilter()" />
+      </label>
+      <select class="form-select form-select-sm" [ngModel]="status()" (ngModelChange)="status.set($event); refilter()" [attr.aria-label]="'marketing.common.status' | translate">
+        <option value="">{{ 'marketing.projects.allStatuses' | translate }}</option>
+        @for (st of statuses; track st) { <option [value]="st">{{ 'marketing.enums.MarketingProjectStatus.' + st | translate }}</option> }
+      </select>
+      <app-mkt-user-picker class="mkt-projects__manager" [small]="true" placeholder="marketing.projects.allManagers"
+                           [ngModel]="managerId()" (ngModelChange)="managerId.set($event || null); refilter()" />
+      @if (hasFilters()) {
+        <button type="button" class="btn btn-sm btn-link" (click)="clearFilters()">{{ 'marketing.common.clearFilters' | translate }}</button>
+      }
+    </div>
+
+    <div class="mkt-card__body">
+      @if (error(); as e) {
+        <app-load-error [message]="e" [loading]="loading()" (retry)="reload()" />
+      } @else if (!loading() && !rows().length) {
+        <app-empty-state icon="fa-solid fa-diagram-project" [title]="'marketing.projects.emptyTitle' | translate"
+                         [message]="(hasFilters() ? 'marketing.common.noResults' : 'marketing.projects.emptyMessage') | translate" />
+      } @else {
+        <div class="mkt-projects__grid" [class.is-loading]="loading()">
+          @for (p of rows(); track p.id) {
+            <article class="mkt-projects__card" tabindex="0" (click)="open(p)" (keydown.enter)="open(p)">
+              <header class="mkt-projects__head">
+                <h3 class="mkt-projects__name" appClampText="1">{{ p.name }}</h3>
+                <app-mkt-status-chip enum="MarketingProjectStatus" [value]="p.status" />
+              </header>
+              @if (p.description) { <p class="mkt-projects__desc" appClampText="2">{{ p.description }}</p> }
+
+              <div class="mkt-projects__progress">
+                <div class="mkt-projects__row"><span>{{ 'marketing.projects.progress' | translate }}</span><b>{{ p.progressPercent }}%</b></div>
+                <div class="mkt-progress" [attr.data-tone]="p.progressPercent >= 100 ? 'success' : null"><span [style.width.%]="p.progressPercent"></span></div>
+              </div>
+
+              @if (p.budget > 0) {
+                <app-mkt-budget-meter [spent]="p.spent" [budget]="p.budget" [level]="budgetLevelOf(p.spent, p.budget)" />
+              }
+
+              <footer class="mkt-projects__foot">
+                @if (p.manager; as m) {
+                  <span class="mkt-person"><app-user-avatar [name]="m.fullName" [imageUrl]="m.imageUrl" [userId]="m.id" size="xs" /> {{ m.fullName }}</span>
+                }
+                <span class="mkt-nowrap"><i class="fa-regular fa-calendar" aria-hidden="true"></i> {{ p.startDate | cairoDate: 'date' }} – {{ p.endDate | cairoDate: 'date' }}</span>
+                <span class="mkt-nowrap"><i class="fa-solid fa-list-check" aria-hidden="true"></i> {{ 'marketing.projects.openOf' | translate: { open: p.openTasksCount, total: p.tasksCount } }}</span>
+                @if (p.overdueTasksCount) {
+                  <span class="mkt-badge" data-tone="danger">{{ p.overdueTasksCount }} {{ 'marketing.common.overdue' | translate }}</span>
+                }
+              </footer>
+            </article>
+          }
+        </div>
+      }
+    </div>
+    @if (count() > pageSize()) {
+      <div class="mkt-card__foot">
+        <app-pagination [pageIndex]="pageIndex()" [pageSize]="pageSize()" [count]="count()" [showPageSize]="false" (pageChange)="onPage($event)" />
+      </div>
+    }
+  </div>
+</div>
+
+<app-mkt-project-form-dialog [open]="formOpen()" (saved)="onSaved($event)" (closed)="formOpen.set(false)" />

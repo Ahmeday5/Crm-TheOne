@@ -1,0 +1,187 @@
+:host { display: block; }
+
+:host-context([dir='ltr']) .lb-back { transform: scaleX(-1); }
+
+.lb-dirty {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline-start: 0.25rem;
+  border-radius: 50%;
+  background: var(--warning);
+  vertical-align: middle;
+}
+
+.lb-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+  transition: opacity 0.2s ease;
+
+  &.is-loading { opacity: 0.55; pointer-events: none; }
+
+  @media (max-width: 1099.98px) { grid-template-columns: minmax(0, 1fr); }
+}
+
+.lb-steps { padding: 0 0.5rem; border-bottom: 1px solid var(--border); overflow-x: auto; }
+
+.lb-step-n {
+  display: inline-grid;
+  place-items: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  margin-inline-end: 0.25rem;
+  border-radius: 50%;
+  background: var(--surface-2);
+  font-size: var(--fs-xs);
+
+  .is-active & { background: var(--brand-500); color: #fff; }
+}
+
+.lb-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  margin-bottom: 0.25rem;
+}
+
+.lb-switches { display: grid; gap: 0.5rem; }
+
+.lb-domain-input { display: flex; gap: 0.5rem; }
+
+.lb-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.5rem; }
+
+.lb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.35rem 0.15rem 0.65rem;
+  border-radius: var(--radius-pill);
+  background: var(--brand-soft);
+  color: var(--brand-700);
+  font-size: var(--fs-sm);
+
+  button {
+    display: inline-grid;
+    place-items: center;
+    width: 1.2rem;
+    height: 1.2rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+
+    &:hover { background: var(--brand-500); color: #fff; }
+  }
+}
+
+.lb-fields {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.lb-field {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+  &.is-open { border-color: var(--brand-500); box-shadow: var(--shadow-sm); }
+  &.has-error { border-color: var(--danger); }
+
+  &__head { display: flex; align-items: center; gap: 0.25rem; padding-inline-end: 0.35rem; }
+
+  &__toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex: 1;
+    min-width: 0;
+    padding: 0.6rem 0.75rem;
+    border: 0;
+    background: none;
+    color: inherit;
+    text-align: start;
+    cursor: pointer;
+
+    &:focus-visible { outline: 2px solid var(--brand-500); outline-offset: -2px; border-radius: var(--radius-md); }
+  }
+
+  &__icon { width: 1.25rem; color: var(--brand-500); text-align: center; }
+  &__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--fw-600); }
+  &__tools { display: flex; flex: none; }
+
+  &__body {
+    padding: 0.75rem;
+    border-top: 1px solid var(--border);
+    animation: lb-open 0.18s ease;
+  }
+}
+
+.btn-icon {
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  color: var(--text-3);
+
+  &:hover:not(:disabled) { background: var(--surface-2); color: var(--text-1); }
+}
+
+.lb-add {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px dashed var(--border-strong, var(--border));
+  border-radius: var(--radius-md);
+
+  &__types { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+}
+
+.lb-color {
+  display: flex;
+  gap: 0.5rem;
+
+  .form-control-color { flex: none; width: 3rem; padding: 0.2rem; }
+}
+
+.lb-nav { display: flex; justify-content: space-between; gap: 0.5rem; }
+
+.lb-preview {
+  position: sticky;
+  top: 5rem;
+
+  @media (max-width: 1099.98px) { position: static; }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+    color: var(--text-2);
+    font-weight: var(--fw-600);
+    font-size: var(--fs-sm);
+  }
+
+  &__frame {
+    padding: 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface-2);
+    max-height: calc(100vh - 9rem);
+    overflow: auto;
+
+    @media (max-width: 1099.98px) { max-height: none; }
+  }
+}
+
+@keyframes lb-open {
+  from { opacity: 0; transform: translateY(-4px); }
+}

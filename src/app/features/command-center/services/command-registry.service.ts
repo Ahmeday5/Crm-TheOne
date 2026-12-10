@@ -18,6 +18,7 @@ import { AppCommand, IndexedCommand } from '../models/command.models';
 import { normalizeSearch } from '../utils/command-search.util';
 import { CommandCenterUiService } from './command-center-ui.service';
 import { TourService } from './tour.service';
+import { roleAllowed } from '../../../core/utils/role-access.util';
 
 const RECENT_KEY = 'crm.commands.recent';
 const RECENT_MAX = 5;
@@ -27,7 +28,7 @@ const PAGE_KEYWORDS: Record<string, string[]> = {
   '/': ['home', 'admin', 'dashboard', 'الرئيسيه', 'لوحه'],
   '/leads/sales-pipeline': ['kanban', 'pipeline', 'board', 'كانبان', 'مسار', 'مراحل'],
   '/leads/sales-leadsCustomer': ['customers', 'clients', 'عملاء', 'زباين'],
-  '/leads/marketing-leadsCustomer': ['leads', 'prospects', 'محتملين'],
+  '/marketing/leads': ['leads', 'prospects', 'محتملين'],
   '/price-offers': ['quotes', 'quotation', 'offers', 'عروض', 'اسعار'],
   '/whatsapp': ['whatsapp', 'wa', 'واتس', 'واتساب', 'chat'],
   '/team-chat': ['chat', 'messages', 'internal', 'دردشه', 'شات', 'رسائل'],
@@ -65,7 +66,7 @@ export class CommandRegistryService {
   readonly commands = computed<AppCommand[]>(() => {
     const role = this.auth.currentRole();
     if (!role) return [];
-    const allowed = (c: AppCommand) => !c.roles || c.roles.includes(role);
+    const allowed = (c: AppCommand) => !c.roles || roleAllowed(role, c.roles);
     return [...this.pageCommands(role), ...this.actionCommands()].filter(allowed);
   });
 
@@ -179,7 +180,7 @@ export class CommandRegistryService {
         icon: 'fa-solid fa-house',
         keywords: ['home', 'dashboard', 'الرئيسيه'],
         shortcut: ['G', 'H'],
-        run: () => this.router.navigateByUrl(ROLE_HOME[this.auth.currentRole() ?? 'Admin']),
+        run: () => this.router.navigateByUrl(ROLE_HOME[this.auth.department() ?? 'Admin']),
       },
       {
         id: 'action.toggle-theme',

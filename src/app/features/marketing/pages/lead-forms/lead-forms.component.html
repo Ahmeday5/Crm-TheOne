@@ -1,0 +1,136 @@
+<div class="mkt-page">
+  <app-page-header [title]="'marketing.leadForms.title' | translate" [subtitle]="'marketing.leadForms.subtitle' | translate" icon="fa-solid fa-file-signature">
+    <app-mock-ribbon area="marketingLeadForms" />
+    <app-refresh-button [loading]="loading()" (refresh)="reload()" />
+    <a class="btn btn-primary" routerLink="/marketing/lead-forms/new"><i class="fa-solid fa-plus" aria-hidden="true"></i> {{ 'marketing.leadForms.new' | translate }}</a>
+  </app-page-header>
+
+  <div class="mkt-toolbar lf-toolbar">
+    <div class="mkt-seg" role="group">
+      @for (a of ['all', 'active', 'inactive']; track a) {
+        <button type="button" [class.is-active]="active() === a" (click)="active.set($any(a))">
+          {{ 'marketing.leadForms.filter.' + a | translate }} <span class="mkt-muted">{{ $any(counts())[a] }}</span>
+        </button>
+      }
+    </div>
+    <label class="mkt-search">
+      <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+      <input type="search" class="form-control form-control-sm" [placeholder]="'marketing.leadForms.searchPlaceholder' | translate" [ngModel]="search()" (ngModelChange)="setSearch($event)" />
+    </label>
+  </div>
+
+  @if (error(); as e) {
+    <app-load-error [message]="e" [loading]="loading()" (retry)="reload()" />
+  } @else if (!loading() && !visible().length) {
+    <div class="mkt-card">
+      <app-empty-state icon="fa-solid fa-file-signature" [title]="(items().length ? 'marketing.common.noResults' : 'marketing.leadForms.emptyTitle') | translate"
+                       [message]="items().length ? '' : ('marketing.leadForms.emptyMessage' | translate)" />
+    </div>
+  } @else {
+    <div class="lf-grid" [class.is-loading]="loading()">
+      @for (f of visible(); track f.id) {
+        <article class="mkt-card lf-card" [class.is-off]="!f.isActive" [class.is-busy]="busyId() === f.id">
+          <header class="lf-card__head">
+            <div class="lf-card__title">
+              <a [routerLink]="['/marketing/lead-forms', f.id]" appClampText="1">{{ f.name }}</a>
+              @if (f.description) { <small appClampText="2">{{ f.description }}</small> }
+            </div>
+            <label class="form-check form-switch m-0" [attr.title]="(f.isActive ? 'marketing.leadForms.active' : 'marketing.leadForms.inactive') | translate">
+              <input class="form-check-input" type="checkbox" role="switch" [checked]="f.isActive" [disabled]="busyId() === f.id"
+                     (change)="toggleActive(f, $any($event.target).checked)" [attr.aria-label]="'marketing.leadForms.active' | translate" />
+            </label>
+            <app-row-menu [items]="menuFor(f)" (select)="onMenu(f, $event)" />
+          </header>
+
+          <div class="lf-card__meta">
+            @if (campaignOf(f); as c) { <span class="mkt-badge" data-tone="brand"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i> {{ c }}</span> }
+            @if (f.channelSourceName) { <span class="mkt-badge" data-tone="info">{{ f.channelSourceName }}</span> }
+            <span class="mkt-badge" data-tone="muted">{{ 'marketing.leadForms.fieldsCount' | translate: { n: f.fields.length } }}</span>
+            @if (f.assignToSalesTeam) { <span class="mkt-badge" data-tone="success"><i class="fa-solid fa-user-tie" aria-hidden="true"></i> {{ 'marketing.leadForms.autoAssign' | translate }}</span> }
+          </div>
+
+          <div class="lf-card__stats">
+            <div><b>{{ f.submissionsCount }}</b><small>{{ 'marketing.leadForms.submissions' | translate }}</small></div>
+            <div>
+              <b class="lf-card__last">{{ f.lastSubmissionAt ? (f.lastSubmissionAt | timeAgo) : '—' }}</b>
+              <small>{{ 'marketing.leadForms.lastSubmission' | translate }}</small>
+            </div>
+          </div>
+
+          <footer class="lf-card__foot btn-row">
+            <button type="button" class="btn btn-sm btn-light" (click)="openSubmissions(f)"><i class="fa-solid fa-inbox" aria-hidden="true"></i> {{ 'marketing.leadForms.viewSubmissions' | translate }}</button>
+            <button type="button" class="btn btn-sm btn-light" [disabled]="!f.isActive" (click)="openEmbed(f)"><i class="fa-solid fa-code" aria-hidden="true"></i> {{ 'marketing.leadForms.embed' | translate }}</button>
+          </footer>
+        </article>
+      }
+    </div>
+  }
+</div>
+
+<!-- embed code -->
+<app-modal [open]="embedFor() !== null" size="lg" icon="fa-solid fa-code" [title]="'marketing.leadForms.embedTitle' | translate" (closed)="embedFor.set(null)">
+  <div class="mkt-seg mb-3" role="group">
+    @for (m of ['script', 'iframe', 'link']; track m) {
+      <button type="button" [class.is-active]="embedMode() === m" (click)="embedMode.set($any(m))">{{ 'marketing.leadForms.embedModes.' + m | translate }}</button>
+    }
+  </div>
+  <p class="mkt-muted small">{{ 'marketing.leadForms.embedHints.' + embedMode() | translate }}</p>
+  <pre class="lf-code" dir="ltr"><code>{{ embedCode() }}</code></pre>
+  @if (embedFor()?.allowedDomains?.length) {
+    <p class="small mkt-muted mb-0"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> {{ 'marketing.leadForms.domainsNote' | translate: { domains: embedFor()!.allowedDomains.join('، ') } }}</p>
+  }
+  <ng-container modal-footer>
+    <div class="btn-row">
+      <button type="button" class="btn btn-light" (click)="embedFor.set(null)">{{ 'marketing.common.close' | translate }}</button>
+      <app-copy-button [value]="embedCode()" [label]="'marketing.leadForms.copy' | translate" (copied)="onCopied()" />
+    </div>
+  </ng-container>
+</app-modal>
+
+<!-- submissions -->
+<app-slide-panel [open]="subsFor() !== null" size="lg" icon="fa-solid fa-inbox" [title]="subsFor()?.name ?? ''" (closed)="subsFor.set(null)">
+  <div class="mkt-seg mb-3" role="group">
+    <button type="button" [class.is-active]="subsStatus() === null" (click)="setSubsStatus(null)">{{ 'marketing.leadForms.filter.all' | translate }}</button>
+    @for (s of submissionStatuses; track s) {
+      <button type="button" [class.is-active]="subsStatus() === s" (click)="setSubsStatus(s)">{{ 'marketing.leadForms.subStatus.' + s | translate }}</button>
+    }
+  </div>
+  @if (!subsLoading() && !subs().length) {
+    <app-empty-state icon="fa-solid fa-inbox" [compact]="true" [title]="'marketing.leadForms.noSubmissions' | translate" />
+  } @else {
+    <ul class="lf-subs" [class.is-loading]="subsLoading()">
+      @for (s of subs(); track s.id) {
+        <li class="lf-sub" [class.is-open]="openSub() === s.id">
+          <button type="button" class="lf-sub__head" (click)="openSub.set(openSub() === s.id ? null : s.id)" [attr.aria-expanded]="openSub() === s.id">
+            <span class="mkt-badge" [attr.data-tone]="statusTone[s.status]">{{ 'marketing.leadForms.subStatus.' + s.status | translate }}</span>
+            <span class="lf-sub__who">
+              <strong appClampText="1">{{ s.customerName ?? '—' }}</strong>
+              @if (s.phone) { <small dir="ltr">{{ s.phone }}</small> }
+            </span>
+            <small class="mkt-muted mkt-nowrap">{{ s.submittedAt | cairoDate: 'datetime' }}</small>
+            <i class="fa-solid fa-chevron-down lf-sub__chev" aria-hidden="true"></i>
+          </button>
+          @if (openSub() === s.id) {
+            <div class="lf-sub__body">
+              <dl class="mkt-dl">
+                @for (v of valueEntries(s); track v.key) {
+                  <dt>{{ v.label }}</dt><dd>{{ v.value || '—' }}</dd>
+                }
+                @if (utmText(s)) { <dt>UTM</dt><dd dir="ltr">{{ utmText(s) }}</dd> }
+                @if (s.pageUrl) { <dt>{{ 'marketing.leadForms.page' | translate }}</dt><dd dir="ltr" appClampText="1">{{ s.pageUrl }}</dd> }
+              </dl>
+              @if (s.customerId && s.status !== 'Rejected') {
+                <a class="btn btn-sm btn-light" routerLink="/marketing/leads" [queryParams]="{ id: s.duplicateOfCustomerId ?? s.customerId }" (click)="subsFor.set(null)">
+                  <i class="fa-solid fa-address-card" aria-hidden="true"></i> {{ 'marketing.leadForms.openCustomer' | translate }}
+                </a>
+              }
+            </div>
+          }
+        </li>
+      }
+    </ul>
+    @if (subsCount() > 20) {
+      <app-pagination [pageIndex]="subsPage()" [pageSize]="20" [count]="subsCount()" [showPageSize]="false" [disabled]="subsLoading()" (pageChange)="onSubsPage($event)" />
+    }
+  }
+</app-slide-panel>
