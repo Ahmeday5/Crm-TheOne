@@ -72,6 +72,8 @@ const salesTransfers: TranslationFile<'salesTransfers'> = {
       selectedCount: 'متعلَّم عليهم',
       clearSelection: 'إلغاء التحديد',
       selectPage: 'تحديد الصفحة كلها',
+      selectAll: 'تحديد كل العملاء في كل الصفحات',
+      selectAllCapped: 'اتحدد أول {n} عميل بس (ده أقصى عدد في التحويل الواحد)',
       blockedTip: 'العميل ده كان مع المستلم قبل كده، فمش هيتحوّله تاني.',
       noCandidates: 'مفيش عملاء ينفع يتحوّلوا بالاختيارات دي.',
       note: 'ملاحظة',
