@@ -160,8 +160,12 @@
           <thead>
             <tr>
               <th class="tw-check-col">
-                <input type="checkbox" class="form-check-input" [checked]="allOnPageSelected()" [indeterminate]="someOnPageSelected()"
-                       [disabled]="!selectableOnPage().length" (change)="togglePage()" [attr.aria-label]="'salesTransfers.wizard.selectPage' | translate" />
+                @if (selectingAll()) {
+                  <span class="spinner-border spinner-border-sm text-primary" role="status"></span>
+                } @else {
+                  <input type="checkbox" class="form-check-input" [checked]="allSelected()" [indeterminate]="someSelected()"
+                         [disabled]="!selectableOnPage().length" (change)="toggleAll()" [attr.aria-label]="'salesTransfers.wizard.selectAll' | translate" />
+                }
               </th>
               <th>{{ 'salesTransfers.table.customer' | translate }}</th>
               <th>{{ 'salesTransfers.table.status' | translate }}</th>

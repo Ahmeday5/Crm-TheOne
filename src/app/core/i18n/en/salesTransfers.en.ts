@@ -72,6 +72,8 @@ const salesTransfers: TranslationFile<'salesTransfers'> = {
       selectedCount: 'selected',
       clearSelection: 'Clear selection',
       selectPage: 'Select page',
+      selectAll: 'Select all customers on every page',
+      selectAllCapped: 'Only the first {n} customers were selected (the per-transfer limit)',
       blockedTip: "This customer was with the receiver before, so it won't go back.",
       noCandidates: 'No customers can be moved with these choices.',
       note: 'Note',

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { EMPTY, Subject, catchError, debounceTime, finalize, switchMap } from 'rxjs';
+import { EMPTY, Observable, Subject, catchError, debounceTime, finalize, forkJoin, map, of, switchMap } from 'rxjs';
 import { TRANSLATIONS, TranslationParams, interpolate, resolveKey } from '../../../../core/i18n';
 import { DialogService } from '../../../../core/services/dialog.service';
 import { LanguageService } from '../../../../core/services/language.service';
@@ -97,6 +97,10 @@ export class TransferWizardComponent implements OnInit {
   protected readonly loading = signal(false);
   /** Picked rows, kept across pages (id → row, for the chips + count). */
   protected readonly selected = signal<ReadonlyMap<number, TransferCandidate>>(new Map());
+  /** Fetching every page for the header "select all" checkbox. */
+  protected readonly selectingAll = signal(false);
+  /** How many selectable rows the last "select all" found for the current filters. */
+  private readonly allSelectableTotal = signal<number | null>(null);
 
   // ── submit ──
   protected readonly submitting = signal(false);
@@ -114,15 +118,14 @@ export class TransferWizardComponent implements OnInit {
   protected readonly rows = computed(() => this.candidates()?.customers.data ?? []);
   protected readonly total = computed(() => this.candidates()?.customers.count ?? 0);
   protected readonly selectableOnPage = computed(() => this.rows().filter((r) => !r.previouslyWithTarget));
-  protected readonly allOnPageSelected = computed(() => {
-    const rows = this.selectableOnPage();
-    const sel = this.selected();
-    return rows.length > 0 && rows.every((r) => sel.has(r.id));
+  /** Header checkbox: every selectable customer across all pages is picked. */
+  protected readonly allSelected = computed(() => {
+    const size = this.selected().size;
+    if (!size) return false;
+    const total = this.allSelectableTotal() ?? (this.search().trim() ? null : this.eligible());
+    return total != null && size >= total;
   });
-  protected readonly someOnPageSelected = computed(() => {
-    const sel = this.selected();
-    return this.selectableOnPage().some((r) => sel.has(r.id)) && !this.allOnPageSelected();
-  });
+  protected readonly someSelected = computed(() => this.selected().size > 0 && !this.allSelected());
 
   /** Exactly how many the server will move (before per-row skips). */
   protected readonly willMove = computed(() => {
@@ -163,7 +166,7 @@ export class TransferWizardComponent implements OnInit {
         this.fromId();
         this.toId();
         untracked(() => {
-          this.selected.set(new Map());
+          this.clearSelection();
           this.page.set(1);
           this.clearFailure();
           this.reload();
@@ -234,7 +237,7 @@ export class TransferWizardComponent implements OnInit {
 
   protected toggleStatus(status: TransferStatus): void {
     this.statuses.update((list) => (list.includes(status) ? list.filter((s) => s !== status) : [...list, status]));
-    this.selected.set(new Map());
+    this.clearSelection();
     this.page.set(1);
     this.reload();
   }
@@ -245,6 +248,7 @@ export class TransferWizardComponent implements OnInit {
 
   protected onSearch(value: string): void {
     this.search.set(value);
+    this.allSelectableTotal.set(null);
     this.page.set(1);
     this.reload();
   }
@@ -270,22 +274,58 @@ export class TransferWizardComponent implements OnInit {
     });
   }
 
-  /** "Select all" covers this page only — the whole list is `mode: All`. */
-  protected togglePage(): void {
-    const rows = this.selectableOnPage();
-    const all = this.allOnPageSelected();
-    this.selected.update((m) => {
-      const next = new Map(m);
-      for (const r of rows) {
-        if (all) next.delete(r.id);
-        else next.set(r.id, r);
-      }
-      return next;
-    });
+  /**
+   * Header checkbox: picks every selectable customer on every page (current
+   * statuses + search), fetched in max-size pages. Clicking again clears.
+   */
+  protected toggleAll(): void {
+    if (this.selectingAll()) return;
+    if (this.allSelected()) {
+      this.clearSelection();
+      return;
+    }
+    const from = this.fromId();
+    if (!from) return;
+
+    const query = {
+      fromUserId: from,
+      toUserId: this.toId(),
+      statuses: [...this.statuses()],
+      search: this.search().trim() || null,
+      pageSize: CANDIDATES_MAX_PAGE_SIZE,
+    };
+    const fetchPage = (pageIndex: number) => this.api.candidates({ ...query, pageIndex }).pipe(map((c) => c.customers.data));
+
+    this.selectingAll.set(true);
+    this.api
+      .candidates({ ...query, pageIndex: 1 })
+      .pipe(
+        switchMap((first): Observable<TransferCandidate[]> => {
+          const pages = Math.ceil(first.customers.count / CANDIDATES_MAX_PAGE_SIZE);
+          if (pages <= 1) return of(first.customers.data);
+          const rest = Array.from({ length: pages - 1 }, (_, i) => fetchPage(i + 2));
+          return forkJoin(rest).pipe(map((more) => first.customers.data.concat(...more)));
+        }),
+        finalize(() => this.selectingAll.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (all) => {
+          let picks = all.filter((r) => !r.previouslyWithTarget);
+          if (picks.length > TRANSFER_SELECTED_MAX) {
+            this.toast.warning(this.t('salesTransfers.wizard.selectAllCapped', { n: TRANSFER_SELECTED_MAX }));
+            picks = picks.slice(0, TRANSFER_SELECTED_MAX);
+          }
+          this.selected.set(new Map(picks.map((r) => [r.id, r])));
+          this.allSelectableTotal.set(picks.length);
+        },
+        error: () => this.toast.error(this.t('salesTransfers.errors.generic')),
+      });
   }
 
   protected clearSelection(): void {
     this.selected.set(new Map());
+    this.allSelectableTotal.set(null);
   }
 
   // ── submit ──
@@ -323,7 +363,7 @@ export class TransferWizardComponent implements OnInit {
       )
       .subscribe({
         next: (result) => {
-          this.selected.set(new Map());
+          this.clearSelection();
           this.note.set('');
           this.reload();
           this.completed.emit(result);
