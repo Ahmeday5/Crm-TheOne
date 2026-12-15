@@ -96,8 +96,19 @@ export interface TaskRecord extends Row {
   requestId: number | null;
   ideaId: number | null;
   attachmentIds: number[];
+  /** §B.3 — the worker's reply thread (note + files). */
+  comments?: TaskCommentRecord[];
   createdAt: string;
   updatedAt: string | null;
+}
+
+export interface TaskCommentRecord {
+  id: number;
+  byId: string;
+  text: string | null;
+  isDelivery: boolean;
+  attachmentIds: number[];
+  at: string;
 }
 
 export interface CategoryRecord extends Row {

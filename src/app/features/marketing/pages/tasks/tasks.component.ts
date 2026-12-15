@@ -17,6 +17,7 @@ import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
 import { MktKpiComponent } from '../../components/kpi-tile/kpi-tile.component';
 import { MktStatusChipComponent } from '../../components/status-chip/status-chip.component';
 import { MktTaskFormDialogComponent } from '../../components/task-form-dialog/task-form-dialog.component';
+import { MktTaskDetailDialogComponent } from '../../components/task-detail-dialog/task-detail-dialog.component';
 import { MktUserPickerComponent } from '../../components/user-picker/user-picker.component';
 import { MarketingWorkService } from '../../data/work.gateway';
 import {
@@ -61,6 +62,7 @@ const EMPTY_SUMMARY: TasksSummary = { open: 0, inProgress: 0, overdue: 0, comple
     MktKpiComponent,
     MktStatusChipComponent,
     MktTaskFormDialogComponent,
+    MktTaskDetailDialogComponent,
     MktUserPickerComponent,
   ],
   templateUrl: './tasks.component.html',
@@ -109,6 +111,7 @@ export class MarketingTasksComponent implements OnInit {
   // dialog
   readonly formOpen = signal(false);
   readonly editing = signal<MarketingTask | null>(null);
+  readonly detailId = signal<number | null>(null);
 
   // drag & drop
   readonly dragId = signal<number | null>(null);
@@ -218,7 +221,18 @@ export class MarketingTasksComponent implements OnInit {
     this.formOpen.set(true);
   }
 
+  /** Open the detail + reply thread (§B.3). Editing is reached from inside it. */
   openTask(task: MarketingTask): void {
+    this.detailId.set(task.id);
+  }
+
+  closeDetail(): void {
+    this.detailId.set(null);
+  }
+
+  /** Edit requested from the detail dialog. */
+  editTask(task: MarketingTask): void {
+    this.detailId.set(null);
     this.editing.set(task);
     this.formOpen.set(true);
   }

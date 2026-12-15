@@ -78,8 +78,8 @@
                   [ngModel]="roleFilter()"
                   (ngModelChange)="onRoleFilterChange($event)">
             <option value="all">{{ 'settings.users.filters.allRoles' | translate }}</option>
-            @for (r of roles(); track r) {
-              <option [value]="r">{{ roleLabelFor(r) }}</option>
+            @for (r of roles(); track r.id) {
+              <option [value]="r.name">{{ roleLabelFor(r.name) }}</option>
             }
           </select>
         </div>

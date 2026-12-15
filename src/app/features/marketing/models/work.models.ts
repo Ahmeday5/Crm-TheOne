@@ -10,6 +10,17 @@ import {
 
 // ─── §18 tasks ───
 
+/** A worker's reply on a task — note and/or files. `isDelivery` marks a
+ * delivery reply (status moved to InReview/Completed), shown with a badge. */
+export interface TaskComment {
+  id: number;
+  by: UserRef | null;
+  text: string | null;
+  isDelivery: boolean;
+  attachments: Attachment[];
+  at: string;
+}
+
 export interface MarketingTask {
   id: number;
   title: string;
@@ -34,9 +45,17 @@ export interface MarketingTask {
   requestCode: string | null;
   ideaId: number | null;
   attachments: Attachment[];
-  permissions: { canEdit: boolean; canDelete: boolean; canChangeStatus: boolean };
+  permissions: { canEdit: boolean; canDelete: boolean; canChangeStatus: boolean; canComment: boolean };
+  /** Detail only — the reply thread (§B.3). */
+  comments?: TaskComment[];
   createdAt: string;
   updatedAt: string | null;
+}
+
+/** Body of `POST Marketing/tasks/{id}/comments` — text and/or files, one required. */
+export interface TaskCommentInput {
+  text: string | null;
+  attachmentIds: number[];
 }
 
 export type TaskSort = 'DueAsc' | 'Newest' | 'PriorityDesc' | 'UpdatedDesc';

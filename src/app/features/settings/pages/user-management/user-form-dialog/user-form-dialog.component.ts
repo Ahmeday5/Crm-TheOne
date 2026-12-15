@@ -20,6 +20,8 @@ import {
 } from '@angular/forms';
 import { ALL_ROLES, roleLabel } from '../../../../../core/constants/roles.const';
 import { UserRole } from '../../../../../core/models/auth.model';
+import { AppRoleSummary } from '../../../../../core/models/rbac.model';
+import { RbacService } from '../../../../../core/data/rbac.gateway';
 import { isManagerRole } from '../../../../../core/utils/role-access.util';
 import { TRANSLATIONS, resolveKey } from '../../../../../core/i18n';
 import { ApiError } from '../../../../../core/models/api-response.model';
@@ -57,15 +59,26 @@ export class UserFormDialogComponent implements OnChanges, OnInit {
   /** User cancelled / clicked the backdrop. */
   @Output() cancel = new EventEmitter<void>();
 
-  /** Roles from the API, falling back to the bundled list until they load. */
-  private readonly apiRoles = signal<string[]>([]);
-  readonly roles = computed<string[]>(() => {
+  /**
+   * Roles come from the RBAC service (system + admin-created custom roles),
+   * falling back to the bundled list until they load. Each option's value is
+   * the role's technical `name` (what the user's `role` string stores); the
+   * `roleId` is used after save to bind the user to the role in RBAC.
+   */
+  private readonly apiRoles = signal<AppRoleSummary[]>([]);
+  readonly roles = computed<AppRoleSummary[]>(() => {
     const fromApi = this.apiRoles();
-    return fromApi.length ? fromApi : [...ALL_ROLES];
+    if (fromApi.length) return fromApi;
+    // bundled fallback (system roles only) as pseudo-summaries
+    return ALL_ROLES.filter((r) => r !== 'Client').map((r) => ({
+      id: `sys-${r}`, name: r, displayNameAr: roleLabel(r as UserRole, 'ar'), displayNameEn: roleLabel(r as UserRole, 'en'),
+      isSystem: true, isManager: isManagerRole(r), department: null, usersCount: 0, permissionsCount: 0,
+    }));
   });
-  /** Staff roles first, then the department managers in their own group. */
-  readonly staffRoles = computed(() => this.roles().filter((r) => !isManagerRole(r)));
-  readonly managerRoles = computed(() => this.roles().filter((r) => isManagerRole(r)));
+  /** Staff system roles, department managers, and custom roles — three groups. */
+  readonly staffRoles = computed(() => this.roles().filter((r) => r.isSystem && !isManagerRole(r.name)));
+  readonly managerRoles = computed(() => this.roles().filter((r) => r.isSystem && isManagerRole(r.name)));
+  readonly customRoles = computed(() => this.roles().filter((r) => !r.isSystem));
 
   readonly submitting = signal(false);
   readonly errorMessage = signal<string | null>(null);
@@ -75,6 +88,7 @@ export class UserFormDialogComponent implements OnChanges, OnInit {
   private readonly toast = inject(ToastService);
   private readonly lang = inject(LanguageService);
   private readonly marketingCore = inject(MarketingCoreService);
+  private readonly rbac = inject(RbacService);
 
   /** Marketing job titles offered next to the "Marketing" role (the manager's title is fixed by its role). */
   readonly marketingTitles: readonly MarketingTitle[] = MARKETING_TITLES.filter((t) => t !== 'MarketingManager');
@@ -103,9 +117,16 @@ export class UserFormDialogComponent implements OnChanges, OnInit {
 
   ngOnInit(): void {
     this.form.controls.role.valueChanges.subscribe((r) => this.role.set(r));
-    this.users.roles().subscribe({
+    // System + admin-created custom roles (RBAC). Falls back to the bundled list on error.
+    this.rbac.gateway.roles().subscribe({
       next: (roles) => this.apiRoles.set(roles ?? []),
+      error: () => undefined,
     });
+  }
+
+  /** The role id for the role name currently selected — used to bind the user in RBAC. */
+  private roleIdFor(name: string): string | null {
+    return this.roles().find((r) => r.name === name)?.id ?? null;
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -172,7 +193,14 @@ export class UserFormDialogComponent implements OnChanges, OnInit {
       };
       this.users
         .add(payload)
-        .pipe(switchMap((res) => this.applyTitle(this.idFrom(res, payload.email), payload.email, v.role, v.marketingTitle)))
+        .pipe(
+          switchMap((res) => {
+            const id = this.idFrom(res, payload.email);
+            return this.applyRbacRole(id, payload.email, v.role).pipe(
+              switchMap(() => this.applyTitle(id, payload.email, v.role, v.marketingTitle)),
+            );
+          }),
+        )
         .subscribe({
         next: (titleOk) => {
           this.submitting.set(false);
@@ -202,7 +230,10 @@ export class UserFormDialogComponent implements OnChanges, OnInit {
     const titleChanged = v.marketingTitle !== this.initialTitle;
     this.users
       .update(userId, payload)
-      .pipe(switchMap(() => (titleChanged ? this.applyTitle(userId, payload.email, v.role, v.marketingTitle) : of(true))))
+      .pipe(
+        switchMap(() => this.applyRbacRole(userId, payload.email, v.role)),
+        switchMap(() => (titleChanged ? this.applyTitle(userId, payload.email, v.role, v.marketingTitle) : of(true))),
+      )
       .subscribe({
       next: (titleOk) => {
         this.submitting.set(false);
@@ -233,6 +264,23 @@ export class UserFormDialogComponent implements OnChanges, OnInit {
     );
   }
 
+  /**
+   * Binds the user to their role in RBAC (`PUT Auth/users/{id}/role`) so
+   * `permissions/me` reflects the admin's choice — needed for custom roles,
+   * harmless for system roles. Never fails the save; a problem is logged only.
+   */
+  private applyRbacRole(userId: string | null, email: string, roleName: string): Observable<boolean> {
+    const roleId = this.roleIdFor(roleName);
+    if (!roleId) return of(true); // unknown (e.g. bundled fallback) — the `role` string already carries it
+    const id$ = userId
+      ? of(userId)
+      : this.users.list(true).pipe(map((all) => all.find((u) => u.email?.toLowerCase() === email.toLowerCase())?.userId ?? null));
+    return id$.pipe(
+      switchMap((id) => (id ? this.rbac.gateway.setUserRole(id, roleId).pipe(map(() => true)) : of(false))),
+      catchError(() => of(false)),
+    );
+  }
+
   /** The add endpoint may echo the new user (`userId` / `id`) — otherwise we look it up by email. */
   private idFrom(res: unknown, _email: string): string | null {
     const r = (res ?? {}) as { userId?: string; id?: string; data?: { userId?: string; id?: string } };
@@ -257,7 +305,9 @@ export class UserFormDialogComponent implements OnChanges, OnInit {
     return resolveKey(TRANSLATIONS[this.lang.lang()], key);
   }
 
-  roleLabelFor(role: string): string {
-    return roleLabel(role as UserRole, this.lang.lang());
+  roleLabelFor(role: AppRoleSummary): string {
+    // Custom roles carry their own display name; system roles use the i18n labels.
+    if (!role.isSystem) return this.lang.lang() === 'en' ? role.displayNameEn : role.displayNameAr;
+    return roleLabel(role.name as UserRole, this.lang.lang());
   }
 }

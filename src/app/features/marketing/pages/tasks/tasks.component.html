@@ -178,3 +178,8 @@
 </div>
 
 <app-mkt-task-form-dialog [open]="formOpen()" [task]="editing()" (saved)="onSaved()" (closed)="formOpen.set(false)" />
+
+@if (detailId(); as tid) {
+  <app-mkt-task-detail-dialog [open]="true" [taskId]="tid"
+                              (edit)="editTask($event)" (changed)="reload()" (closed)="closeDetail()" />
+}

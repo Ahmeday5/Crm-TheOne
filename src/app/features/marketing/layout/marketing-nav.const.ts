@@ -53,7 +53,7 @@ export const MARKETING_NAV: readonly HubNavGroup[] = [
     items: [
       { path: 'content', key: 'content', icon: 'fa-solid fa-pen-nib', access: ['content.view'], badge: 'content' },
       { path: 'calendar', key: 'calendar', icon: 'fa-regular fa-calendar-days', access: ['content.view'] },
-      { path: 'social', key: 'social', icon: 'fa-solid fa-hashtag', access: 'hub' },
+      { path: 'social', key: 'social', icon: 'fa-solid fa-hashtag', access: ['social.view', 'social.manage'] },
       { path: 'connections', key: 'connections', icon: 'fa-solid fa-plug', access: ['integrations.manage'] },
     ],
   },
@@ -61,8 +61,8 @@ export const MARKETING_NAV: readonly HubNavGroup[] = [
     key: 'team',
     icon: 'fa-solid fa-people-group',
     items: [
-      { path: 'tasks', key: 'tasks', icon: 'fa-solid fa-list-check', access: 'hub', badge: 'tasks' },
-      { path: 'projects', key: 'projects', icon: 'fa-solid fa-diagram-project', access: 'hub' },
+      { path: 'tasks', key: 'tasks', icon: 'fa-solid fa-list-check', access: ['tasks.view', 'tasks.viewAll', 'tasks.manage'], badge: 'tasks' },
+      { path: 'projects', key: 'projects', icon: 'fa-solid fa-diagram-project', access: ['projects.view', 'projects.manage'] },
       { path: 'team', key: 'team', icon: 'fa-solid fa-people-group', access: ['team.view'] },
     ],
   },
@@ -84,11 +84,11 @@ export const MARKETING_NAV: readonly HubNavGroup[] = [
     key: 'tools',
     icon: 'fa-solid fa-toolbox',
     items: [
-      { path: 'ideas', key: 'ideas', icon: 'fa-regular fa-lightbulb', access: ['ideas.create'] },
-      { path: 'automation', key: 'automation', icon: 'fa-solid fa-robot', access: 'hub' },
+      { path: 'ideas', key: 'ideas', icon: 'fa-regular fa-lightbulb', access: ['ideas.create', 'ideas.approve'] },
+      { path: 'automation', key: 'automation', icon: 'fa-solid fa-robot', access: ['automation.view', 'automation.manage'] },
       { path: 'assistant', key: 'assistant', icon: 'fa-solid fa-wand-magic-sparkles', access: ['ai.use'] },
       { path: 'permissions', key: 'permissions', icon: 'fa-solid fa-user-shield', access: 'hub' },
-      { path: 'settings', key: 'settings', icon: 'fa-solid fa-sliders', access: 'hub' },
+      { path: 'settings', key: 'settings', icon: 'fa-solid fa-sliders', access: ['settings.view', 'settings.manage'] },
     ],
   },
 ];

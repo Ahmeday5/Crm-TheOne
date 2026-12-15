@@ -1,0 +1,126 @@
+<div class="re-backdrop" (click)="onBackdrop($event)">
+  <div class="re-dialog" role="dialog" aria-modal="true">
+    <!-- header -->
+    <div class="re-head">
+      <div class="min-w-0">
+        <h5 class="fw-700 mb-0">{{ title() | translate }}</h5>
+        <small class="text-muted">{{ 'settings.roles.editor.hint' | translate }}</small>
+      </div>
+      <button type="button" class="btn-close-x" (click)="cancel.emit()" aria-label="close">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    @if (loading()) {
+      <div class="text-center py-5"><span class="spinner-border text-primary"></span></div>
+    } @else {
+      <div class="re-body">
+        <!-- identity -->
+        <div class="row g-3 mb-3">
+          <div class="col-12 col-md-6">
+            <label class="form-label small fw-600">{{ 'settings.roles.editor.nameAr' | translate }}</label>
+            <input class="form-control" [ngModel]="displayNameAr()" (ngModelChange)="displayNameAr.set($event)"
+                   [placeholder]="'settings.roles.editor.namePlaceholder' | translate" />
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label small fw-600">{{ 'settings.roles.editor.nameEn' | translate }}</label>
+            <input class="form-control" dir="ltr" [ngModel]="displayNameEn()" (ngModelChange)="displayNameEn.set($event)"
+                   [disabled]="isSystem()" placeholder="Content Lead" />
+          </div>
+
+          @if (!isSystem()) {
+            <div class="col-12 col-md-6">
+              <label class="form-label small fw-600">{{ 'settings.roles.editor.department' | translate }}</label>
+              <select class="form-select" [ngModel]="department()" (ngModelChange)="department.set($event || null)">
+                <option [ngValue]="null">{{ 'settings.roles.editor.noDepartment' | translate }}</option>
+                @for (d of departments; track d) {
+                  <option [ngValue]="d">{{ departmentLabel(d) }}</option>
+                }
+              </select>
+            </div>
+            <div class="col-12 col-md-6 d-flex align-items-end">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="re-mgr"
+                       [ngModel]="isManager()" (ngModelChange)="isManager.set($event)" />
+                <label class="form-check-label small" for="re-mgr">
+                  {{ 'settings.roles.editor.isManager' | translate }}
+                </label>
+              </div>
+            </div>
+          } @else {
+            <div class="col-12">
+              <div class="sys-note">
+                <i class="fa-solid fa-lock me-2"></i>
+                {{ 'settings.roles.editor.systemNote' | translate }}
+                <code class="ms-1">{{ roleName() }}</code>
+              </div>
+            </div>
+          }
+        </div>
+
+        @if (isAdminRole()) {
+          <div class="admin-note">
+            <i class="fa-solid fa-shield-halved me-2"></i>
+            {{ 'settings.roles.editor.adminNote' | translate }}
+          </div>
+        } @else {
+          <!-- permission grid -->
+          <div class="re-grid-head">
+            <span class="fw-700">{{ 'settings.roles.editor.permissions' | translate }}</span>
+            <span class="badge bg-primary-subtle text-primary">
+              {{ grantedCount() }} {{ 'settings.roles.editor.granted' | translate }}
+            </span>
+          </div>
+
+          @for (group of groups; track group.key) {
+            <div class="perm-group">
+              <div class="perm-group-head">
+                <span class="fw-700">{{ label(group.labelAr, group.labelEn) }}</span>
+                <div class="btn-group btn-group-sm ms-auto">
+                  <button type="button" class="btn btn-light" (click)="toggleGroup(group, true)">
+                    {{ 'settings.roles.editor.selectAll' | translate }}
+                  </button>
+                  <button type="button" class="btn btn-light" (click)="toggleGroup(group, false)">
+                    {{ 'settings.roles.editor.clear' | translate }}
+                  </button>
+                </div>
+              </div>
+
+              <!-- One row per resource; a chip per action that resource exposes
+                   (actions come from the catalog, so this scales to any set). -->
+              <ul class="perm-rows">
+                @for (r of group.resources; track r.key) {
+                  <li class="perm-row">
+                    <button type="button" class="res-name" (click)="toggleRow(r.key, r.actions)"
+                            [class.all-on]="rowAllOn(r.key, r.actions)">
+                      {{ label(r.labelAr, r.labelEn) }}
+                    </button>
+                    <div class="perm-chips">
+                      @for (a of r.actions; track a) {
+                        <label class="perm-chip" [class.on]="has(r.key, a)">
+                          <input type="checkbox" [checked]="has(r.key, a)" (change)="toggle(r.key, a)" />
+                          <span>{{ actionLabel(a) }}</span>
+                        </label>
+                      }
+                    </div>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+        }
+      </div>
+
+      <!-- footer -->
+      <div class="re-foot">
+        <button type="button" class="btn btn-light" (click)="cancel.emit()">
+          {{ 'common.cancel' | translate }}
+        </button>
+        <button type="button" class="btn btn-primary" [disabled]="submitting()" (click)="submit()">
+          @if (submitting()) { <span class="spinner-border spinner-border-sm me-2"></span> }
+          {{ 'common.save' | translate }}
+        </button>
+      </div>
+    }
+  </div>
+</div>

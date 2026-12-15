@@ -5,6 +5,7 @@ const sidebar: TranslationFile<'sidebar'> = {
     navLabel: 'القائمة الرئيسية',
     search: 'ابحث في القائمة...',
     clearSearch: 'مسح البحث',
+    back: 'رجوع',
     noResults: 'لا توجد صفحات مطابقة',
     collapse: 'تصغير القائمة',
     expand: 'تكبير القائمة',
@@ -29,7 +30,7 @@ const sidebar: TranslationFile<'sidebar'> = {
     groups: {
       dashboards: 'لوحات التحكم',
       marketing: 'التسويق',
-      sales: 'المبيعات',
+      sales: 'قسم المبيعات',
       contracts: 'العقود والمواعيد',
       support: 'الدعم الفني',
       development: 'المطورين',

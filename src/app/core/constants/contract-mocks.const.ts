@@ -37,6 +37,21 @@ export const CONTRACT_MOCKS = {
    */
   goalsV2: false,
 
+  /**
+   * Dynamic roles & permissions (RBAC) — `docs/backend-prompt-rbac-and-marketing-routing.md` §A:
+   * `Rbac/permissions/catalog`, `Rbac/permissions/me`, `Rbac/roles*`, `Auth/users/{id}/role`.
+   * While `true`, the catalog + a seed matrix that reproduces today's behaviour
+   * run from an in-memory store (`core/data/rbac-mock.store.ts`), so the admin
+   * roles screen and the global `*appCan` work end-to-end before the backend ships.
+   */
+  rbac: false,
+  /**
+   * Marketing request routing (requester picks an assignee) + task replies
+   * (file + comment, not just status) — `docs/backend-prompt-rbac-and-marketing-routing.md` §B.
+   * Shares the marketing mock DB; independent of `marketingWork` so it can flip alone.
+   */
+  marketingRequestsRouting: false,
+
   // ── Marketing Hub (`docs/backend-prompt-marketing-hub.md` §29) ──
   // One shared mock DB (`features/marketing/data/mock`) — synced across tabs.
   /** §3 permissions/titles, §4 settings, §5 media, §20.2 team members. */

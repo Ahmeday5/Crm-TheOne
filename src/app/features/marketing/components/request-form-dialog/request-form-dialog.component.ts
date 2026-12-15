@@ -9,12 +9,13 @@ import { Attachment, MarketingRequest, MarketingRequestType, PRIORITIES, Priorit
 import { MarketingFeedback } from '../../utils/marketing-feedback.service';
 import { fieldErrorsOf } from '../../utils/marketing-error.util';
 import { MktAttachmentsComponent } from '../attachments/attachments.component';
+import { MktUserPickerComponent } from '../user-picker/user-picker.component';
 
 /** Send / edit a request to marketing (§11) — open to every role with `requests.create`. */
 @Component({
   selector: 'app-mkt-request-form-dialog',
   standalone: true,
-  imports: [ReactiveFormsModule, ModalComponent, TranslatePipe, MktAttachmentsComponent],
+  imports: [ReactiveFormsModule, ModalComponent, TranslatePipe, MktAttachmentsComponent, MktUserPickerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-modal [open]="open()" size="lg" icon="fa-solid fa-paper-plane"
@@ -48,6 +49,14 @@ import { MktAttachmentsComponent } from '../attachments/attachments.component';
           <input id="rf-due" type="date" class="form-control" formControlName="dueDate" [min]="today" />
           @if (err('dueDate'); as e) { <div class="mkt-field-error">{{ e }}</div> }
         </div>
+        @if (!request()) {
+          <div>
+            <label class="form-label" for="rf-assignee">{{ 'marketing.requests.form.assignee' | translate }}</label>
+            <app-mkt-user-picker inputId="rf-assignee" formControlName="assigneeId"
+                                 [placeholder]="'marketing.requests.form.assigneeHint'" />
+            <small class="mkt-muted d-block mt-1">{{ 'marketing.requests.form.assigneeNote' | translate }}</small>
+          </div>
+        }
         <div class="span-2">
           <span class="form-label d-block">{{ 'marketing.requests.form.attachments' | translate }}</span>
           <app-mkt-attachments purpose="Request" [items]="attachments()" (itemsChange)="attachments.set($event)" [compact]="true" />
@@ -89,6 +98,7 @@ export class MktRequestFormDialogComponent {
     priority: ['Medium' as Priority],
     description: ['', Validators.required],
     dueDate: [''],
+    assigneeId: [null as string | null],
   });
 
   constructor() {
@@ -103,6 +113,7 @@ export class MktRequestFormDialogComponent {
           priority: r?.priority ?? 'Medium',
           description: r?.description ?? '',
           dueDate: r?.dueDate ?? '',
+          assigneeId: null,
         });
         this.attachments.set(r?.attachments ?? []);
       });
@@ -127,6 +138,7 @@ export class MktRequestFormDialogComponent {
       description: v.description.trim(),
       dueDate: v.dueDate || null,
       attachmentIds: this.attachments().map((a) => a.id),
+      assigneeId: this.request() ? undefined : v.assigneeId || null,
     };
     const r = this.request();
     this.saving.set(true);

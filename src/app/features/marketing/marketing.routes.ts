@@ -86,7 +86,7 @@ export const MARKETING_ROUTES: Routes = [
       {
         path: 'social',
         title: 'حسابات التواصل',
-        canActivate: [canMarketing('hub')],
+        canActivate: [canMarketing(['social.view', 'social.manage'])],
         loadComponent: () => import('./pages/social-accounts/social-accounts.component').then((m) => m.SocialAccountsComponent),
       },
       {
@@ -100,20 +100,20 @@ export const MARKETING_ROUTES: Routes = [
       {
         path: 'tasks',
         title: 'مهام التسويق',
-        canActivate: [canMarketing('hub')],
+        canActivate: [canMarketing(['tasks.view', 'tasks.viewAll', 'tasks.manage'])],
         loadComponent: () => import('./pages/tasks/tasks.component').then((m) => m.MarketingTasksComponent),
       },
       {
         path: 'projects',
         title: 'المشاريع التسويقية',
-        canActivate: [canMarketing('hub')],
+        canActivate: [canMarketing(['projects.view', 'projects.manage'])],
         loadComponent: () => import('./pages/projects/projects.component').then((m) => m.MarketingProjectsComponent),
       },
       {
         path: 'projects/:id',
         title: 'تفاصيل المشروع',
         data: recreateOnParamChange(),
-        canActivate: [canMarketing('hub')],
+        canActivate: [canMarketing(['projects.view', 'projects.manage'])],
         loadComponent: () => import('./pages/project-details/project-details.component').then((m) => m.MarketingProjectDetailsComponent),
       },
       {
@@ -161,7 +161,7 @@ export const MARKETING_ROUTES: Routes = [
       {
         path: 'automation',
         title: 'الأتمتة التسويقية',
-        canActivate: [canMarketing('hub')],
+        canActivate: [canMarketing(['automation.view', 'automation.manage'])],
         loadComponent: () => import('./pages/automation/automation.component').then((m) => m.AutomationComponent),
       },
       {
@@ -179,7 +179,7 @@ export const MARKETING_ROUTES: Routes = [
       {
         path: 'settings',
         title: 'إعدادات التسويق',
-        canActivate: [canMarketing('hub')],
+        canActivate: [canMarketing(['settings.view', 'settings.manage'])],
         loadComponent: () => import('./pages/settings/settings.component').then((m) => m.MarketingSettingsComponent),
       },
       { path: '**', redirectTo: 'overview' },

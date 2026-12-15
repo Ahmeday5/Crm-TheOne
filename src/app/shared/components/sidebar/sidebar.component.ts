@@ -36,6 +36,9 @@ const COLLAPSED_KEY = 'sidebarCollapsed';
 const OPEN_GROUPS_KEY = 'sidebarOpenGroups';
 const MOBILE_MAX_WIDTH = 992;
 
+/** Nav groups that open as their own sub-sidebar (drill-in) instead of a dropdown. */
+const DRILL_IN_GROUPS: ReadonlySet<string> = new Set(['sales']);
+
 /** Render-ready shapes — role/search filtering already applied. */
 interface LinkVM {
   kind: 'link';
@@ -84,7 +87,7 @@ export class SidebarComponent implements OnInit {
   private readonly sidebarService = inject(SidebarService);
   private readonly auth = inject(AuthService);
   private readonly company = inject(CompanySettingsService);
-  private readonly lang = inject(LanguageService).lang;
+  readonly lang = inject(LanguageService).lang;
   /** Per-item counters published by features (e.g. WhatsApp unread chats). */
   protected readonly badges = inject(NavBadgesService);
 
@@ -114,9 +117,31 @@ export class SidebarComponent implements OnInit {
     { initialValue: this.router.url },
   );
 
-  readonly sections = computed<SectionVM[]>(() =>
+  private readonly allSections = computed<SectionVM[]>(() =>
     this.buildSections(this.query().trim().toLowerCase(), this.lang()),
   );
+
+  /**
+   * Groups that open as their own sub-sidebar (drill-in) instead of a dropdown
+   * — like the marketing hub's side panel, but reusing this sidebar. The user
+   * taps the group, the list swaps to just that group's links + a back button.
+   */
+  private readonly drilledGroupId = signal<string | null>(null);
+
+  /** The drilled-in group's entry (its links), or null when at the top level. */
+  readonly drilledGroup = computed<GroupVM | null>(() => {
+    const id = this.drilledGroupId();
+    if (!id || this.query()) return null; // searching always shows the flat results
+    for (const section of this.allSections()) {
+      for (const entry of section.entries) {
+        if (entry.kind === 'group' && entry.group.id === id) return entry;
+      }
+    }
+    return null;
+  });
+
+  /** Sections shown now: everything at the top level, nothing while drilled in. */
+  readonly sections = computed<SectionVM[]>(() => (this.drilledGroup() ? [] : this.allSections()));
 
   /** Id of the group that contains the current page (if any). */
   readonly activeGroupId = computed(() => {
@@ -133,11 +158,16 @@ export class SidebarComponent implements OnInit {
 
   constructor() {
     // Navigating into a group opens it, so the active page is always visible.
+    // Drill-in groups (e.g. Sales) open as their own sub-sidebar instead.
     effect(() => {
       const id = this.activeGroupId();
       if (!id) return;
       untracked(() => {
-        if (!this.openGroups().has(id)) this.setGroupOpen(id, true);
+        if (DRILL_IN_GROUPS.has(id)) {
+          this.drilledGroupId.set(id);
+        } else if (!this.openGroups().has(id)) {
+          this.setGroupOpen(id, true);
+        }
       });
     });
   }
@@ -157,6 +187,8 @@ export class SidebarComponent implements OnInit {
 
   /** Searching force-expands every group so matches are visible. */
   isGroupOpen(id: string): boolean {
+    // Drill-in groups never unfold as a dropdown — they open as a sub-sidebar.
+    if (DRILL_IN_GROUPS.has(id)) return false;
     return !!this.query() || this.openGroups().has(id);
   }
 
@@ -168,10 +200,27 @@ export class SidebarComponent implements OnInit {
     // On the icon rail a group has nowhere to unfold — expand the sidebar first.
     if (this.isMini()) {
       this.setCollapsed(false);
+    }
+    // Drill-in groups (e.g. Sales) open as their own sub-sidebar.
+    if (DRILL_IN_GROUPS.has(id)) {
+      this.enterGroup(id);
+      return;
+    }
+    if (this.isMini()) {
       this.setGroupOpen(id, true);
       return;
     }
     this.setGroupOpen(id, !this.openGroups().has(id));
+  }
+
+  /** Open a group as its own sub-sidebar. */
+  enterGroup(id: string): void {
+    this.drilledGroupId.set(id);
+  }
+
+  /** Back to the full sidebar. */
+  exitGroup(): void {
+    this.drilledGroupId.set(null);
   }
 
   onSearch(value: string): void {

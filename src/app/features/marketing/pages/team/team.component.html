@@ -52,9 +52,9 @@
                   <div class="mkt-cell-main">
                     <strong appClampText="1">{{ m.user.fullName }}@if (m.user.id === meId()) { <small class="mkt-muted"> ({{ 'marketing.common.user.me' | translate }})</small> }</strong>
                     @if (isAdmin() && m.title !== 'MarketingManager') {
-                      <select class="form-select form-select-sm tm-title" [value]="m.title" [disabled]="titleBusy() === m.user.id"
+                      <select class="form-select form-select-sm tm-title" [disabled]="titleBusy() === m.user.id"
                               (change)="setTitle(m, $any($event.target).value)" [attr.aria-label]="'marketing.team.changeTitle' | translate">
-                        @for (t of titles; track t) { <option [value]="t">{{ 'marketing.enums.MarketingTitle.' + t | translate }}</option> }
+                        @for (t of titles; track t) { <option [value]="t" [selected]="t === m.title">{{ 'marketing.enums.MarketingTitle.' + t | translate }}</option> }
                       </select>
                     } @else {
                       <small>{{ 'marketing.enums.MarketingTitle.' + m.title | translate }}</small>

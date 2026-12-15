@@ -42,6 +42,26 @@
 
   <!-- Nav -->
   <nav class="sb-nav">
+    @if (drilledGroup(); as dg) {
+      <!-- Drill-in: this group as its own sub-sidebar (e.g. Sales) -->
+      <div class="sb-section sb-drill">
+        <button type="button" class="sb-back" (click)="exitGroup()">
+          <i class="fa-solid" [class.fa-arrow-right]="(lang() === 'ar')" [class.fa-arrow-left]="(lang() !== 'ar')" aria-hidden="true"></i>
+          <span>{{ 'sidebar.back' | translate }}</span>
+        </button>
+        <h6 class="sb-section-title sb-drill-title">
+          <span class="sb-ic"><i [class]="dg.group.icon"></i></span>
+          {{ dg.group.labelKey | translate }}
+        </h6>
+        <ul class="sb-list" role="list">
+          @for (child of dg.children; track child.path) {
+            <li [style.--i]="$index">
+              <ng-container *ngTemplateOutlet="linkTpl; context: { $implicit: child, nested: false }" />
+            </li>
+          }
+        </ul>
+      </div>
+    }
     @for (section of sections(); track $index) {
       <div class="sb-section">
         <h6 class="sb-section-title">{{ section.titleKey | translate }}</h6>

@@ -133,11 +133,13 @@
   <div class="mkt-form">
     @if (dialog() === 'accept') {
       <div class="span-2 mkt-alert"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> {{ 'marketing.requests.acceptHint' | translate }}</div>
-      <div>
-        <label class="form-label" for="rd-assignee">{{ 'marketing.common.assignee' | translate }} *</label>
-        <app-mkt-user-picker inputId="rd-assignee" [allowEmpty]="false" [ngModel]="assigneeId()" (ngModelChange)="assigneeId.set($event)" />
-        @if (fieldError('assigneeId'); as e) { <div class="mkt-field-error">{{ e }}</div> }
-      </div>
+      @if (acceptAsManager()) {
+        <div>
+          <label class="form-label" for="rd-assignee">{{ 'marketing.common.assignee' | translate }} *</label>
+          <app-mkt-user-picker inputId="rd-assignee" [allowEmpty]="false" [ngModel]="assigneeId()" (ngModelChange)="assigneeId.set($event)" />
+          @if (fieldError('assigneeId'); as e) { <div class="mkt-field-error">{{ e }}</div> }
+        </div>
+      }
       <div>
         <label class="form-label" for="rd-due">{{ 'marketing.common.dueDate' | translate }}</label>
         <input id="rd-due" type="date" class="form-control" [min]="today" [ngModel]="dueDate()" (ngModelChange)="dueDate.set($event)" />
