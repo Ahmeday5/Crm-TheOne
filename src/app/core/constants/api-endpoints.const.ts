@@ -26,6 +26,26 @@ export const API_ENDPOINTS = {
     delete: (id: string) => `Auth/delete-user/${encodeURIComponent(id)}`,
     /** Available role names for the role pickers (`["Marketing","Sales",…]`). */
     roles: 'Auth/roles',
+    /** PUT `{ roleId }` — assign/change a user's RBAC role (`docs/backend-prompt-rbac-and-marketing-routing.md` §A.11). */
+    setRole: (id: string) => `Auth/users/${encodeURIComponent(id)}/role`,
+  },
+  /**
+   * Dynamic roles & permissions (RBAC) — `docs/backend-prompt-rbac-and-marketing-routing.md` §A.
+   * Admin manages roles and their per-resource/per-action permissions; every
+   * signed-in user reads their own effective codes from `permissions/me`.
+   * Runs on the shared mock while `CONTRACT_MOCKS.rbac` is on.
+   */
+  rbac: {
+    /** GET — the full permission catalog (groups → resources → actions). Static, cacheable. §A.3 */
+    permissionsCatalog: 'Rbac/permissions/catalog',
+    /** GET — the caller's effective permissions (`{ roleName, isAdmin, permissions[] }`). §A.5 */
+    permissionsMe: 'Rbac/permissions/me',
+    /** GET list (with user counts) · POST create. §A.6/§A.8 */
+    roles: 'Rbac/roles',
+    /** GET one role with its codes · PUT replace · DELETE. §A.7/§A.9/§A.10 */
+    role: (id: string) => `Rbac/roles/${encodeURIComponent(id)}`,
+    /** GET paged — the users holding this role. */
+    roleUsers: (id: string) => `Rbac/roles/${encodeURIComponent(id)}/users`,
   },
   campaigns: {
     list: 'Campaigns/GetAllCampaigns',
@@ -283,6 +303,8 @@ export const API_ENDPOINTS = {
     task: (id: number | string) => `Marketing/tasks/${id}`,
     taskStatus: (id: number | string) => `Marketing/tasks/${id}/status`,
     taskAssignee: (id: number | string) => `Marketing/tasks/${id}/assignee`,
+    /** GET / POST `{ text?, attachmentIds? }` — a worker's reply with file + note (§B.3). */
+    taskComments: (id: number | string) => `Marketing/tasks/${id}/comments`,
     // §19 projects
     projects: 'Marketing/projects',
     projectsSummary: 'Marketing/projects/summary',

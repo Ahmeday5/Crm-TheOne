@@ -34,7 +34,7 @@ export interface MarketingRequest {
   acceptedAt: string | null;
   deliveredAt: string | null;
   updatedAt: string | null;
-  permissions: { canEdit: boolean; canCancel: boolean; canManage: boolean };
+  permissions: { canEdit: boolean; canCancel: boolean; canManage: boolean; canAccept: boolean };
   /** Detail only. */
   timeline?: RequestTimelineItem[];
 }
@@ -68,12 +68,19 @@ export interface RequestInput {
   priority: Priority;
   dueDate: string | null;
   attachmentIds: number[];
+  /**
+   * Optional target marketing staff chosen by the requester (§B.1). `null` =
+   * leave it to the marketing manager to assign on accept. Must be a marketing
+   * staff / Admin or the server answers 400 `invalid_assignee`.
+   */
+  assigneeId?: string | null;
 }
 
 export interface AcceptRequestInput {
-  assigneeId: string;
-  dueDate: string | null;
-  note: string | null;
+  /** Manager only; the chosen employee accepts for themselves and omits it. */
+  assigneeId?: string | null;
+  dueDate?: string | null;
+  note?: string | null;
 }
 
 export interface DeliverRequestInput {

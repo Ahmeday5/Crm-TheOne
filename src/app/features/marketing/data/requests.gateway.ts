@@ -89,7 +89,12 @@ class HttpRequestsGateway implements MarketingRequestsGateway {
   }
 
   accept(id: number, input: AcceptRequestInput): Observable<MarketingRequest> {
-    return this.action(id, 'accept', input);
+    // Only send keys that are set — the chosen employee omits assigneeId entirely.
+    const body: Record<string, unknown> = {};
+    if (input.assigneeId) body['assigneeId'] = input.assigneeId;
+    if (input.dueDate) body['dueDate'] = input.dueDate;
+    if (input.note) body['note'] = input.note;
+    return this.action(id, 'accept', body);
   }
 
   start(id: number): Observable<MarketingRequest> {
@@ -177,6 +182,15 @@ export class MockRequestsGateway implements MarketingRequestsGateway {
       this.db.write('requests', (s) => {
         this.db.require('requests.create', s);
         this.validate(input);
+        // §B.1 — the requester may target a marketing staff member directly.
+        let assigneeId: string | null = null;
+        if (input.assigneeId) {
+          const a = s.users.find((u) => u.id === input.assigneeId);
+          if (!a || (a.role !== 'Marketing' && a.role !== 'Admin')) {
+            fail(400, 'invalid_assignee', 'المسؤول لازم يكون من فريق التسويق');
+          }
+          assigneeId = input.assigneeId;
+        }
         const me = this.db.me(s);
         const id = this.db.nextId(s, 'requests');
         const year = cairoToday().slice(0, 4);
@@ -193,7 +207,7 @@ export class MockRequestsGateway implements MarketingRequestsGateway {
           status: 'New',
           requesterId: me.id,
           requesterRole: me.role,
-          assigneeId: null,
+          assigneeId,
           taskId: null,
           rejectionReason: null,
           cancellationReason: null,
@@ -237,12 +251,18 @@ export class MockRequestsGateway implements MarketingRequestsGateway {
   accept(id: number, input: AcceptRequestInput): Observable<MarketingRequest> {
     return mockReply(() =>
       this.db.write('requests', (s) => {
-        this.db.require('requests.manage', s);
         const r = this.findVisible(s, id);
-        this.transition(r, 'Accepted');
-        const assignee = s.users.find((u) => u.id === input.assigneeId);
-        if (!assignee || (assignee.role !== 'Marketing' && assignee.role !== 'Admin')) fail(400, 'invalid_assignee', 'المسؤول لازم يكون من فريق التسويق');
         const me = this.db.me(s);
+        const canManage = this.db.can('requests.manage', s);
+        // The manager, or the chosen employee accepting for themselves.
+        const isChosenEmployee = r.assigneeId === me.id;
+        if (!canManage && !isChosenEmployee) fail(403, 'forbidden', 'ليس لديك صلاحية لتنفيذ هذا الإجراء');
+        this.transition(r, 'Accepted');
+        // A non-manager can only accept their own assignment; they don't pass an assigneeId.
+        const assigneeId = canManage ? input.assigneeId || r.assigneeId : r.assigneeId;
+        if (!canManage && input.assigneeId && input.assigneeId !== me.id) fail(403, 'forbidden', 'ليس لديك صلاحية لتنفيذ هذا الإجراء');
+        const assignee = s.users.find((u) => u.id === assigneeId);
+        if (!assignee || (assignee.role !== 'Marketing' && assignee.role !== 'Admin')) fail(400, 'invalid_assignee', 'المسؤول لازم يكون من فريق التسويق');
         const now = nowIso();
         const dueDate = input.dueDate || r.dueDate;
         const taskId = this.db.nextId(s, 'tasks');
@@ -253,7 +273,7 @@ export class MockRequestsGateway implements MarketingRequestsGateway {
           type: REQUEST_TASK_TYPE[r.type],
           status: 'New',
           priority: r.priority,
-          assigneeId: input.assigneeId,
+          assigneeId,
           createdById: me.id,
           dueDate: normalizeDueDate(dueDate),
           startedAt: null,
@@ -267,7 +287,7 @@ export class MockRequestsGateway implements MarketingRequestsGateway {
           createdAt: now,
           updatedAt: null,
         });
-        Object.assign(r, { status: 'Accepted', assigneeId: input.assigneeId, taskId, acceptedAt: now, dueDate, updatedAt: now });
+        Object.assign(r, { status: 'Accepted', assigneeId, taskId, acceptedAt: now, dueDate, updatedAt: now });
         this.event(s, r, 'Accepted', me.id, input.note?.trim() || null);
         this.db.emit({ area: 'tasks', id: taskId, changeType: 'Created', at: now });
         return this.toDto(s, r, true);
@@ -409,11 +429,15 @@ export class MockRequestsGateway implements MarketingRequestsGateway {
   }
 
   private perms(s: MarketingMockState, r: RequestRecord): MarketingRequest['permissions'] {
-    const mine = r.requesterId === this.db.me(s).id;
+    const meId = this.db.me(s).id;
+    const mine = r.requesterId === meId;
+    const canManage = this.db.can('requests.manage', s);
     return {
       canEdit: mine && r.status === 'New',
       canCancel: mine && (r.status === 'New' || r.status === 'Accepted'),
-      canManage: this.db.can('requests.manage', s),
+      canManage,
+      // The manager, or the chosen employee accepting for themselves, on a New request.
+      canAccept: r.status === 'New' && (canManage || r.assigneeId === meId),
     };
   }
 

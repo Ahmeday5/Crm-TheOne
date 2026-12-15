@@ -98,7 +98,8 @@ export class RequestDetailsComponent implements OnInit {
     const r = this.request();
     const next = r ? REQUEST_TRANSITIONS[r.status] : [];
     return {
-      accept: !!r?.permissions.canManage && next.includes('Accepted'),
+      // The manager OR the chosen employee (canAccept) may accept.
+      accept: !!r?.permissions.canAccept,
       reject: !!r?.permissions.canManage && next.includes('Rejected'),
       start: this.isWorker() && r?.status === 'Accepted',
       deliver: this.isWorker() && next.includes('Delivered'),
@@ -106,6 +107,8 @@ export class RequestDetailsComponent implements OnInit {
       edit: !!r?.permissions.canEdit,
     };
   });
+  /** The accept dialog shows the employee picker only for a manager. */
+  readonly acceptAsManager = computed(() => !!this.request()?.permissions.canManage);
   readonly hasActions = computed(() => Object.values(this.can()).some(Boolean));
   readonly timeline = computed(() => [...(this.request()?.timeline ?? [])].reverse());
 
@@ -160,13 +163,22 @@ export class RequestDetailsComponent implements OnInit {
     const kind = this.dialog();
     const note = this.note().trim() || null;
     switch (kind) {
-      case 'accept':
-        if (!this.assigneeId()) {
-          this.fieldErrors.set({ assigneeId: [this.feedback.t('marketing.common.required')] });
-          return;
+      case 'accept': {
+        const r = this.request();
+        // Manager assigns (picker required when the request has no assignee yet);
+        // the chosen employee accepts for themselves and sends no assigneeId.
+        if (this.acceptAsManager()) {
+          const assigneeId = this.assigneeId() || r?.assignee?.id || null;
+          if (!assigneeId) {
+            this.fieldErrors.set({ assigneeId: [this.feedback.t('marketing.common.required')] });
+            return;
+          }
+          this.run(this.requests.gateway.accept(this.id, { assigneeId, dueDate: this.dueDate() || null, note }), 'marketing.requests.done.accepted');
+        } else {
+          this.run(this.requests.gateway.accept(this.id, { assigneeId: null, dueDate: this.dueDate() || null, note }), 'marketing.requests.done.accepted');
         }
-        this.run(this.requests.gateway.accept(this.id, { assigneeId: this.assigneeId()!, dueDate: this.dueDate() || null, note }), 'marketing.requests.done.accepted');
         break;
+      }
       case 'deliver':
         this.run(this.requests.gateway.deliver(this.id, { note, attachmentIds: this.deliverables().map((a) => a.id) }), 'marketing.requests.done.delivered');
         break;

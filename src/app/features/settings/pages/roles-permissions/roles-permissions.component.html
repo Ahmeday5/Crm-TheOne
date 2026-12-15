@@ -1,37 +1,91 @@
 <app-page-header [title]="'settings.tabs.roles' | translate"
                  [subtitle]="'settings.roles.subtitle' | translate"
-                 icon="fa-solid fa-shield-halved"></app-page-header>
+                 icon="fa-solid fa-shield-halved">
+  <button type="button" class="btn btn-primary" (click)="addRole()">
+    <i class="fa-solid fa-plus me-2"></i>{{ 'settings.roles.addRole' | translate }}
+  </button>
+</app-page-header>
+
+<app-mock-ribbon area="rbac" />
 
 @if (loading()) {
   <div class="text-center py-5"><span class="spinner-border text-primary" role="status"></span></div>
 } @else if (error()) {
   <app-load-error [loading]="loading()" (retry)="load()"></app-load-error>
 } @else {
+  <!-- custom roles first (what the admin manages most) -->
+  @if (customRoles().length) {
+    <h6 class="section-label">{{ 'settings.roles.customRoles' | translate }}</h6>
+    <div class="row g-3 mb-4">
+      @for (r of customRoles(); track r.id) {
+        <div class="col-12 col-md-6 col-xl-4">
+          <div class="card role-card h-100">
+            <div class="card-body">
+              <div class="d-flex align-items-center gap-3 mb-3">
+                <span class="icon-tile flex-shrink-0 tone-primary"><i class="fa-solid fa-user-shield"></i></span>
+                <div class="min-w-0">
+                  <h6 class="fw-700 mb-0 text-truncate">{{ roleLabel(r) }}</h6>
+                  <small class="text-muted d-block text-truncate">{{ r.name }}</small>
+                </div>
+              </div>
+              <div class="d-flex gap-2 mb-3">
+                <span class="badge bg-light text-muted">{{ r.permissionsCount }} {{ 'settings.roles.permissionsWord' | translate }}</span>
+                <span class="badge bg-light text-muted">{{ r.usersCount }} {{ 'settings.roles.usersWord' | translate }}</span>
+                @if (r.isManager) { <span class="badge bg-warning-subtle text-warning">{{ 'settings.roles.manager' | translate }}</span> }
+              </div>
+              <div class="d-flex gap-2">
+                <button type="button" class="btn btn-sm btn-light flex-grow-1" (click)="editRole(r)">
+                  <i class="fa-solid fa-pen me-1"></i>{{ 'common.edit' | translate }}
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-danger" (click)="removeRole(r)"
+                        [attr.aria-label]="'common.delete' | translate">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- system roles (editable codes, non-deletable) -->
+  <h6 class="section-label">{{ 'settings.roles.systemRoles' | translate }}</h6>
   <div class="row g-3">
-    @for (card of cards(); track card.name) {
+    @for (r of systemRoles(); track r.id) {
       <div class="col-12 col-md-6 col-xl-4">
         <div class="card role-card h-100">
           <div class="card-body">
             <div class="d-flex align-items-center gap-3 mb-3">
-              <span class="icon-tile flex-shrink-0 tone-{{ card.tone }}"><i [class]="card.icon"></i></span>
+              <span class="icon-tile flex-shrink-0 tone-{{ meta(r.name).tone }}"><i [class]="meta(r.name).icon"></i></span>
               <div class="min-w-0">
-                <h6 class="fw-700 mb-0 text-truncate">{{ card.label }}</h6>
-                <small class="text-muted d-block text-truncate">{{ card.name }}</small>
+                <h6 class="fw-700 mb-0 text-truncate">{{ roleLabel(r) }}</h6>
+                <small class="text-muted d-block text-truncate">{{ r.name }}</small>
               </div>
-              <span class="badge bg-light text-muted ms-auto flex-shrink-0">
-                {{ card.moduleKeys.length }} {{ 'settings.roles.modules' | translate }}
+              <span class="badge bg-secondary-subtle text-secondary ms-auto flex-shrink-0">
+                <i class="fa-solid fa-lock me-1"></i>{{ 'settings.roles.system' | translate }}
               </span>
             </div>
-
-            <p class="text-muted small mb-2">{{ 'settings.roles.accessTitle' | translate }}</p>
-            <div class="role-modules">
-              @for (key of card.moduleKeys; track key) {
-                <span class="role-chip">{{ key | translate }}</span>
-              }
+            <div class="d-flex gap-2 mb-3">
+              <span class="badge bg-light text-muted">{{ r.permissionsCount }} {{ 'settings.roles.permissionsWord' | translate }}</span>
+              <span class="badge bg-light text-muted">{{ r.usersCount }} {{ 'settings.roles.usersWord' | translate }}</span>
             </div>
+            <button type="button" class="btn btn-sm btn-light w-100" (click)="editRole(r)">
+              <i class="fa-solid fa-sliders me-1"></i>{{ 'settings.roles.editPermissions' | translate }}
+            </button>
           </div>
         </div>
       </div>
     }
   </div>
+}
+
+@if (editor(); as ed) {
+  <app-role-editor-dialog
+    [mode]="ed.mode"
+    [roleId]="ed.roleId"
+    [catalog]="catalog()!"
+    (saved)="onSaved()"
+    (cancel)="onCancel()">
+  </app-role-editor-dialog>
 }

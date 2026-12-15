@@ -21,6 +21,8 @@ import {
   RatingHistoryItem,
   RatingInput,
   TASK_STATUSES,
+  TaskComment,
+  TaskCommentInput,
   TaskInput,
   TasksBoard,
   TasksQuery,
@@ -42,8 +44,15 @@ export interface MarketingWorkGateway {
   createTask(input: TaskInput): Observable<MarketingTask>;
   updateTask(id: number, input: TaskInput): Observable<MarketingTask>;
   deleteTask(id: number): Observable<unknown>;
-  setTaskStatus(id: number, status: MarketingTaskStatus): Observable<MarketingTask>;
+  /**
+   * Moving to InReview/Completed may carry a delivery note + files (saved as a
+   * comment with `isDelivery:true`). The server ignores them for other statuses.
+   */
+  setTaskStatus(id: number, status: MarketingTaskStatus, delivery?: { note?: string | null; attachmentIds?: number[] }): Observable<MarketingTask>;
   setTaskAssignee(id: number, assigneeId: string | null): Observable<MarketingTask>;
+  /** The worker's reply thread on a task. */
+  taskComments(id: number): Observable<TaskComment[]>;
+  addTaskComment(id: number, input: TaskCommentInput): Observable<TaskComment>;
 
   projects(query: ProjectsQuery): Observable<PagedResult<MarketingProject>>;
   projectsSummary(): Observable<ProjectsSummary>;
@@ -110,12 +119,22 @@ class HttpWorkGateway implements MarketingWorkGateway {
     return this.api.delete(EP.task(id), { context: writeCtx() });
   }
 
-  setTaskStatus(id: number, status: MarketingTaskStatus): Observable<MarketingTask> {
-    return this.api.patch<MarketingTask>(EP.taskStatus(id), { status }, { context: writeCtx() }).pipe(map(normalizeTask));
+  setTaskStatus(id: number, status: MarketingTaskStatus, delivery?: { note?: string | null; attachmentIds?: number[] }): Observable<MarketingTask> {
+    const body = { status, note: delivery?.note ?? undefined, attachmentIds: delivery?.attachmentIds ?? undefined };
+    return this.api.patch<MarketingTask>(EP.taskStatus(id), body, { context: writeCtx() }).pipe(map(normalizeTask));
   }
 
   setTaskAssignee(id: number, assigneeId: string | null): Observable<MarketingTask> {
     return this.api.patch<MarketingTask>(EP.taskAssignee(id), { assigneeId }, { context: writeCtx() }).pipe(map(normalizeTask));
+  }
+
+  taskComments(id: number): Observable<TaskComment[]> {
+    return this.api.get<TaskComment[]>(EP.taskComments(id), { context: readCtx() })
+      .pipe(map((list) => arr(list).map(normalizeComment)));
+  }
+
+  addTaskComment(id: number, input: TaskCommentInput): Observable<TaskComment> {
+    return this.api.post<TaskComment>(EP.taskComments(id), input, { context: writeCtx() }).pipe(map(normalizeComment));
   }
 
   projects(query: ProjectsQuery): Observable<PagedResult<MarketingProject>> {
@@ -167,11 +186,16 @@ class HttpWorkGateway implements MarketingWorkGateway {
   }
 }
 
+function normalizeComment(c: TaskComment): TaskComment {
+  return { ...c, isDelivery: !!c.isDelivery, attachments: arr(c.attachments) };
+}
+
 function normalizeTask(t: MarketingTask): MarketingTask {
   return {
     ...t,
     attachments: arr(t.attachments),
-    permissions: t.permissions ?? { canEdit: false, canDelete: false, canChangeStatus: false },
+    comments: t.comments ? arr(t.comments).map(normalizeComment) : undefined,
+    permissions: t.permissions ?? { canEdit: false, canDelete: false, canChangeStatus: false, canComment: false },
   };
 }
 
@@ -235,7 +259,7 @@ export class MockWorkGateway implements MarketingWorkGateway {
       this.db.requireHub(s);
       const t = this.findTask(s, id);
       if (!this.inScope(s, t)) fail(403, 'forbidden', 'ليس لديك صلاحية لتنفيذ هذا الإجراء');
-      return this.toTask(s, t);
+      return this.toTask(s, t, true);
     });
   }
 
@@ -312,7 +336,7 @@ export class MockWorkGateway implements MarketingWorkGateway {
     );
   }
 
-  setTaskStatus(id: number, status: MarketingTaskStatus): Observable<MarketingTask> {
+  setTaskStatus(id: number, status: MarketingTaskStatus, delivery?: { note?: string | null; attachmentIds?: number[] }): Observable<MarketingTask> {
     return mockReply(() =>
       this.db.write('tasks', (s) => {
         const t = this.findTask(s, id);
@@ -326,6 +350,16 @@ export class MockWorkGateway implements MarketingWorkGateway {
         t.completedAt = status === 'Completed' ? nowIso() : null;
         t.status = status;
         t.updatedAt = nowIso();
+        // A delivery note/files on InReview/Completed are saved as a delivery comment.
+        const deliveryText = (delivery?.note ?? '').trim();
+        const deliveryFiles = [...(delivery?.attachmentIds ?? [])];
+        if ((status === 'InReview' || status === 'Completed') && (deliveryText || deliveryFiles.length)) {
+          t.comments = [...(t.comments ?? []), {
+            id: this.db.nextId(s, 'taskComments'), byId: me.id, text: deliveryText || null,
+            isDelivery: true, attachmentIds: deliveryFiles, at: nowIso(),
+          }];
+          if (deliveryFiles.length) t.attachmentIds = [...t.attachmentIds, ...deliveryFiles];
+        }
         if (status === 'Completed' && t.projectId) this.projectEvent(s, t.projectId, 'TaskCompleted', t.title, me.id, t.id);
         // §11.2 status link: task InProgress → its request InProgress (from Accepted).
         const request = t.requestId ? s.requests.find((r) => r.id === t.requestId && !r.isDeleted) : undefined;
@@ -349,6 +383,48 @@ export class MockWorkGateway implements MarketingWorkGateway {
         t.assigneeId = assigneeId;
         t.updatedAt = nowIso();
         return this.toTask(s, t);
+      }, { id }),
+    );
+  }
+
+  taskComments(id: number): Observable<TaskComment[]> {
+    return mockReply(() => {
+      const s = this.db.read();
+      this.db.requireHub(s);
+      const t = this.findTask(s, id);
+      if (!this.inScope(s, t)) fail(403, 'forbidden', 'ليس لديك صلاحية لتنفيذ هذا الإجراء');
+      return this.toComments(s, t);
+    });
+  }
+
+  addTaskComment(id: number, input: TaskCommentInput): Observable<TaskComment> {
+    return mockReply(() =>
+      this.db.write('tasks', (s) => {
+        const t = this.findTask(s, id);
+        if (!this.taskPerms(s, t).canComment) fail(403, 'forbidden', 'ليس لديك صلاحية لتنفيذ هذا الإجراء');
+        const text = (input.text ?? '').trim();
+        const attachmentIds = [...(input.attachmentIds ?? [])];
+        if (!text && attachmentIds.length === 0) fail(400, 'empty_comment', 'اكتب ملاحظة أو أرفق ملف');
+        const comment = {
+          id: this.db.nextId(s, 'taskComments'),
+          byId: this.db.me(s).id,
+          text: text || null,
+          isDelivery: false,
+          attachmentIds,
+          at: nowIso(),
+        };
+        t.comments = [...(t.comments ?? []), comment];
+        // the reply's files also land on the task, like a request delivery
+        if (attachmentIds.length) t.attachmentIds = [...t.attachmentIds, ...attachmentIds];
+        t.updatedAt = nowIso();
+        return {
+          id: comment.id,
+          by: this.db.userRef(s, comment.byId),
+          text: comment.text,
+          isDelivery: comment.isDelivery,
+          attachments: this.db.attachments(s, comment.attachmentIds),
+          at: comment.at,
+        };
       }, { id }),
     );
   }
@@ -648,14 +724,17 @@ export class MockWorkGateway implements MarketingWorkGateway {
     const manage = this.db.can('tasks.manage', s);
     const me = this.db.me(s).id;
     const mine = t.createdById === me;
+    const assigned = t.assigneeId === me;
     return {
       canEdit: manage || mine,
       canDelete: (manage || mine) && t.status === 'New',
-      canChangeStatus: manage || t.assigneeId === me,
+      canChangeStatus: manage || assigned,
+      // §B.3 — the assignee, creator, or a manager can reply with a note/file.
+      canComment: manage || mine || assigned,
     };
   }
 
-  private toTask(s: MarketingMockState, t: TaskRecord): MarketingTask {
+  private toTask(s: MarketingMockState, t: TaskRecord, detail = false): MarketingTask {
     const project = t.projectId ? s.projects.find((p) => p.id === t.projectId && !p.isDeleted) : undefined;
     const content = t.contentId ? s.content.find((c) => c.id === t.contentId && !c.isDeleted) : undefined;
     const request = t.requestId ? s.requests.find((r) => r.id === t.requestId) : undefined;
@@ -684,9 +763,21 @@ export class MockWorkGateway implements MarketingWorkGateway {
       ideaId: t.ideaId,
       attachments: this.db.attachments(s, t.attachmentIds),
       permissions: this.taskPerms(s, t),
+      comments: detail ? this.toComments(s, t) : undefined,
       createdAt: t.createdAt,
       updatedAt: t.updatedAt,
     };
+  }
+
+  private toComments(s: MarketingMockState, t: TaskRecord): TaskComment[] {
+    return (t.comments ?? []).map((c) => ({
+      id: c.id,
+      by: this.db.userRef(s, c.byId),
+      text: c.text,
+      isDelivery: !!c.isDelivery,
+      attachments: this.db.attachments(s, c.attachmentIds),
+      at: c.at,
+    }));
   }
 
   private validateTask(s: MarketingMockState, input: TaskInput): void {

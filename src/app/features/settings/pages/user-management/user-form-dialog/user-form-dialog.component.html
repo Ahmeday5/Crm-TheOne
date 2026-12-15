@@ -49,13 +49,20 @@
           <select class="form-select"
                   formControlName="role"
                   [class.is-invalid]="isInvalid(form.controls.role)">
-            @for (r of staffRoles(); track r) {
-              <option [value]="r">{{ roleLabelFor(r) }}</option>
+            @for (r of staffRoles(); track r.id) {
+              <option [value]="r.name">{{ roleLabelFor(r) }}</option>
             }
             @if (managerRoles().length) {
               <optgroup [label]="'settings.users.addDialog.managersGroup' | translate">
-                @for (r of managerRoles(); track r) {
-                  <option [value]="r">{{ roleLabelFor(r) }}</option>
+                @for (r of managerRoles(); track r.id) {
+                  <option [value]="r.name">{{ roleLabelFor(r) }}</option>
+                }
+              </optgroup>
+            }
+            @if (customRoles().length) {
+              <optgroup [label]="'settings.users.addDialog.customGroup' | translate">
+                @for (r of customRoles(); track r.id) {
+                  <option [value]="r.name">{{ roleLabelFor(r) }}</option>
                 }
               </optgroup>
             }

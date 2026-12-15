@@ -1,0 +1,142 @@
+.td-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.td-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+
+  .badge[data-status] { text-transform: none; }
+}
+
+.td-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  background: var(--surface-1, #f1f5f9);
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem 0.15rem 0.3rem;
+}
+
+.td-desc {
+  margin: 0;
+  color: var(--text-2, #475569);
+  white-space: pre-wrap;
+}
+
+.td-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.td-label {
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--text-2, #475569);
+}
+
+.td-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.td-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 14rem;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 0.5rem;
+  text-decoration: none;
+  color: var(--text-1, #0f172a);
+  background: var(--surface-0, #fff);
+
+  &:hover { border-color: var(--bs-primary, #4f46e5); }
+
+  img {
+    width: 2rem;
+    height: 2rem;
+    object-fit: cover;
+    border-radius: 0.3rem;
+  }
+
+  i { color: var(--text-2, #64748b); }
+
+  .td-file-name {
+    font-size: 0.8rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &.sm img { width: 1.6rem; height: 1.6rem; }
+}
+
+.td-thread {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.td-comment {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.td-comment-body {
+  flex: 1;
+  min-width: 0;
+  background: var(--surface-1, #f8fafc);
+  border: 1px solid var(--border, #eef2f6);
+  border-radius: 0.6rem;
+  padding: 0.5rem 0.75rem;
+
+  p { color: var(--text-1, #0f172a); white-space: pre-wrap; }
+}
+
+.td-comment-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.2rem;
+}
+
+.td-reply {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  border-top: 1px dashed var(--border, #e5e7eb);
+  padding-top: 0.75rem;
+}
+
+.td-delivery-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1065;
+  background: rgba(15, 23, 42, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.td-delivery {
+  background: var(--surface-0, #fff);
+  border-radius: 0.9rem;
+  width: 100%;
+  max-width: 480px;
+  padding: 1.25rem;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3);
+}

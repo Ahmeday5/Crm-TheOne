@@ -1,13 +1,47 @@
 :host { display: block; }
 
+.section-label {
+  font-weight: 700;
+  color: var(--text-2, #475569);
+  margin: 0.25rem 0 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  &::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border, #e5e7eb);
+  }
+}
+
 .role-card {
-  border: 1px solid var(--border);
+  border: 1px solid var(--border, #e5e7eb);
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 
   &:hover {
     transform: translateY(-2px);
     box-shadow: 0 8px 22px rgba(0, 0, 0, 0.07);
   }
+}
+
+.icon-tile {
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-md, 0.65rem);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  color: #fff;
+
+  &.tone-primary { background: var(--bs-primary, #4f46e5); }
+  &.tone-danger { background: var(--bs-danger, #ef4444); }
+  &.tone-success { background: var(--bs-success, #10b981); }
+  &.tone-info { background: var(--bs-info, #0ea5e9); }
+  &.tone-warning { background: var(--bs-warning, #f59e0b); }
+  &.tone-purple { background: #8b5cf6; }
 }
 
 .role-modules {

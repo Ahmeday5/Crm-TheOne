@@ -1,0 +1,137 @@
+<app-modal [open]="open()" size="lg" icon="fa-solid fa-list-check"
+           [title]="(task()?.title || 'marketing.tasks.detailTitle') | translate"
+           (closed)="closed.emit()">
+  @if (loading()) {
+    <div class="text-center py-5"><span class="spinner-border text-primary"></span></div>
+  }
+  @if (!loading() && task(); as t) {
+    <div class="td-wrap">
+      <!-- meta -->
+      <div class="td-meta">
+        <span class="badge" [attr.data-status]="t.status">{{ 'marketing.enums.MarketingTaskStatus.' + t.status | translate }}</span>
+        <span class="badge bg-light text-muted">{{ 'marketing.enums.Priority.' + t.priority | translate }}</span>
+        @if (t.assignee) {
+          <span class="td-chip"><app-user-avatar [name]="t.assignee.fullName" [imageUrl]="t.assignee.imageUrl" [userId]="t.assignee.id" size="xs" /> {{ t.assignee.fullName }}</span>
+        }
+        @if (t.requestCode) { <span class="badge bg-light text-muted"><i class="fa-solid fa-link me-1"></i>{{ t.requestCode }}</span> }
+      </div>
+
+      @if (t.description) { <p class="td-desc">{{ t.description }}</p> }
+
+      <!-- original attachments -->
+      @if (t.attachments.length) {
+        <div class="td-section">
+          <span class="td-label">{{ 'marketing.tasks.files' | translate }}</span>
+          <div class="td-files">
+            @for (a of t.attachments; track a.id) {
+              <a class="td-file" [href]="assetUrl(a.url)" target="_blank" rel="noopener">
+                @if (isImage(a)) { <img [src]="assetUrl(a.thumbnailUrl || a.url)" [alt]="a.fileName" /> }
+                @else { <i class="fa-solid fa-file"></i> }
+                <span class="td-file-name">{{ a.fileName }}</span>
+              </a>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- status actions -->
+      @if (canSetStatus()) {
+        <div class="td-section">
+          <span class="td-label">{{ 'marketing.tasks.changeStatus' | translate }}</span>
+          <div class="btn-row flex-wrap">
+            @for (s of statuses; track s) {
+              <button type="button" class="btn btn-sm"
+                      [class.btn-primary]="s === t.status" [class.btn-light]="s !== t.status"
+                      [disabled]="busy() || s === t.status" (click)="setStatus(s)">
+                {{ 'marketing.enums.MarketingTaskStatus.' + s | translate }}
+              </button>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- reply thread -->
+      <div class="td-section">
+        <span class="td-label">{{ 'marketing.tasks.replies' | translate }}</span>
+        @if (comments().length) {
+          <ul class="td-thread">
+            @for (c of comments(); track c.id) {
+              <li class="td-comment">
+                <app-user-avatar [name]="c.by?.fullName || ''" [imageUrl]="c.by?.imageUrl || null" [userId]="c.by?.id || null" size="xs" />
+                <div class="td-comment-body">
+                  <div class="td-comment-head">
+                    <strong>{{ c.by?.fullName }}</strong>
+                    @if (c.isDelivery) { <span class="badge bg-success-subtle text-success">{{ 'marketing.tasks.deliveryBadge' | translate }}</span> }
+                    <small class="text-muted ms-auto">{{ c.at | date: 'short' }}</small>
+                  </div>
+                  @if (c.text) { <p class="mb-1">{{ c.text }}</p> }
+                  @if (c.attachments.length) {
+                    <div class="td-files">
+                      @for (a of c.attachments; track a.id) {
+                        <a class="td-file sm" [href]="assetUrl(a.url)" target="_blank" rel="noopener">
+                          @if (isImage(a)) { <img [src]="assetUrl(a.thumbnailUrl || a.url)" [alt]="a.fileName" /> }
+                          @else { <i class="fa-solid fa-file"></i> }
+                          <span class="td-file-name">{{ a.fileName }}</span>
+                        </a>
+                      }
+                    </div>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="text-muted small mb-2">{{ 'marketing.tasks.noReplies' | translate }}</p>
+        }
+
+        <!-- reply box -->
+        @if (canReply()) {
+          <div class="td-reply">
+            <textarea class="form-control" rows="2" [ngModel]="replyText()" (ngModelChange)="replyText.set($event)"
+                      [placeholder]="'marketing.tasks.replyPlaceholder' | translate"></textarea>
+            <app-mkt-attachments purpose="Content" [items]="replyFiles()" (itemsChange)="replyFiles.set($event)" [compact]="true" />
+            <div class="d-flex justify-content-end">
+              <button type="button" class="btn btn-primary btn-sm" [disabled]="busy() || !hasReply()" (click)="sendReply()">
+                @if (busy()) { <span class="spinner-border spinner-border-sm me-2"></span> }
+                <i class="fa-solid fa-paper-plane me-1"></i>{{ 'marketing.tasks.sendReply' | translate }}
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  @if (!loading() && task(); as t) {
+    <ng-container modal-footer>
+      <div class="btn-row">
+        <button type="button" class="btn btn-light" (click)="closed.emit()">{{ 'marketing.common.close' | translate }}</button>
+        @if (t.permissions.canEdit) {
+          <button type="button" class="btn btn-outline-primary" (click)="edit.emit(t)">
+            <i class="fa-solid fa-pen me-1"></i>{{ 'marketing.common.edit' | translate }}
+          </button>
+        }
+      </div>
+    </ng-container>
+  }
+</app-modal>
+
+<!-- Delivery dialog: optional note + files when moving to review/done -->
+@if (deliveryFor(); as st) {
+  <div class="td-delivery-backdrop" (click)="cancelDelivery()">
+    <div class="td-delivery" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <h6 class="fw-700 mb-1">{{ 'marketing.tasks.delivery.title' | translate }}</h6>
+      <p class="text-muted small mb-3">{{ 'marketing.tasks.delivery.hint' | translate }}</p>
+      <textarea class="form-control mb-2" rows="3" [ngModel]="deliveryNote()" (ngModelChange)="deliveryNote.set($event)"
+                [placeholder]="'marketing.tasks.delivery.notePlaceholder' | translate"></textarea>
+      <app-mkt-attachments purpose="Task" [items]="deliveryFiles()" (itemsChange)="deliveryFiles.set($event)" [compact]="true" />
+      <div class="d-flex justify-content-end gap-2 mt-3">
+        <button type="button" class="btn btn-light btn-sm" (click)="cancelDelivery()">{{ 'marketing.common.cancel' | translate }}</button>
+        <button type="button" class="btn btn-success btn-sm" [disabled]="busy()" (click)="confirmDelivery()">
+          @if (busy()) { <span class="spinner-border spinner-border-sm me-2"></span> }
+          {{ 'marketing.tasks.delivery.confirm' | translate }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

@@ -9,6 +9,8 @@ import {
 import { FormsModule } from '@angular/forms';
 import { ALL_ROLES, roleLabel } from '../../../../core/constants/roles.const';
 import { isManagerRole } from '../../../../core/utils/role-access.util';
+import { AppRoleSummary } from '../../../../core/models/rbac.model';
+import { RbacService } from '../../../../core/data/rbac.gateway';
 import { TRANSLATIONS, resolveKey } from '../../../../core/i18n';
 import { ApiError } from '../../../../core/models/api-response.model';
 import { UserRole } from '../../../../core/models/auth.model';
@@ -29,7 +31,7 @@ import { UserAvatarComponent } from '../../../../shared/components/user-avatar/u
 import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
 import { UserFormDialogComponent } from './user-form-dialog/user-form-dialog.component';
 
-type RoleFilter = 'all' | UserRole;
+type RoleFilter = 'all' | UserRole | string;
 
 @Component({
   selector: 'app-user-management',
@@ -57,9 +59,15 @@ export class UserManagementComponent {
   private readonly toast = inject(ToastService);
   private readonly dialog = inject(DialogService);
   private readonly language = inject(LanguageService);
+  private readonly rbac = inject(RbacService);
 
-  /** Role options for the filter — from the API, falling back to the bundled list. */
-  readonly roles = signal<string[]>([...ALL_ROLES]);
+  /** Role options (system + custom) for the filter — from RBAC, falling back to the bundled list. */
+  readonly roles = signal<AppRoleSummary[]>(
+    ALL_ROLES.filter((r) => r !== 'Client').map((r) => ({
+      id: `sys-${r}`, name: r, displayNameAr: roleLabel(r as UserRole, 'ar'), displayNameEn: roleLabel(r as UserRole, 'en'),
+      isSystem: true, isManager: isManagerRole(r), department: null, usersCount: 0, permissionsCount: 0,
+    })),
+  );
 
   /** Loaded user list (full result from the API). */
   readonly all = signal<AppUser[]>([]);
@@ -113,10 +121,12 @@ export class UserManagementComponent {
 
   ngOnInit(): void {
     this.reload();
-    this.users.roles().subscribe({
+    // System + admin-created custom roles for the filter and role labels.
+    this.rbac.gateway.roles().subscribe({
       next: (roles) => {
         if (roles?.length) this.roles.set(roles);
       },
+      error: () => undefined,
     });
   }
 
@@ -221,7 +231,11 @@ export class UserManagementComponent {
   }
 
   roleLabelFor(role: string | null | undefined): string {
-    return roleLabel((role as UserRole) || null, this.language.lang());
+    if (!role) return '';
+    // Prefer the RBAC display name (covers custom roles); fall back to i18n labels.
+    const match = this.roles().find((r) => r.name === role);
+    if (match && !match.isSystem) return this.language.lang() === 'en' ? match.displayNameEn : match.displayNameAr;
+    return roleLabel(role as UserRole, this.language.lang());
   }
 
   // ─────────── export / print ───────────
