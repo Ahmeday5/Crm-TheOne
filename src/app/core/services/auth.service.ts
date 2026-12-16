@@ -24,7 +24,7 @@ import {
   withSkipAuth,
 } from '../http/http-context.tokens';
 import { getJwtExpiry } from '../utils/jwt.util';
-import { departmentOf, isAdminOrManager, isManagerRole, normalizeRole, roleAllowed, seesAllOf } from '../utils/role-access.util';
+import { customRoleOf, departmentOf, isAdminOrManager, isKnownRole, isManagerRole, normalizeRole, roleAllowed, seesAllOf } from '../utils/role-access.util';
 
 /** Refresh this many ms BEFORE the access token actually expires. */
 const REFRESH_BUFFER_MS = 60 * 1000;
@@ -125,8 +125,25 @@ export class AuthService {
         tap(() => this.httpCache.clear()),
         tap((data) => this.persistSession(data)),
         tap(() => this.hydrateProfile()),
-        map((data) => this.toUser(data)),
+        map(() => this.currentUserSignal()!),
       );
+  }
+
+  /**
+   * A custom (admin-made) role — the login answers its raw name, e.g.
+   * `GraphicDesigner` — means nothing to the role-keyed guards and menus. Once
+   * `Rbac/permissions/me` names its department, act as that department and
+   * keep the role name in `customRole`. Called by `AccessStore` on every load,
+   * so restored sessions resolve too. No-op for built-in roles.
+   */
+  adoptRbacRole(access: { roleName: string | null; department: string | null; isAdmin: boolean }): void {
+    const user = this.currentUserSignal();
+    if (!user || access.isAdmin || !access.roleName || isKnownRole(access.roleName)) return;
+    const role = isKnownRole(access.department) ? access.department : user.role;
+    if (role === user.role && user.customRole === access.roleName) return;
+    const next: User = { ...user, role, customRole: access.roleName };
+    this.storage.setJson(environment.userKey, next);
+    this.currentUserSignal.set(next);
   }
 
   /**
@@ -258,8 +275,14 @@ export class AuthService {
     this.storage.set(environment.refreshTokenKey, data.refreshToken);
 
     const existing = this.currentUserSignal();
+    const fresh = this.toUser(data);
+    // Token refresh repeats the raw custom role — keep the department resolved at login.
+    if (!isKnownRole(fresh.role) && existing?.userId === fresh.userId && isKnownRole(existing.role)) {
+      fresh.role = existing.role;
+      fresh.customRole = existing.customRole ?? fresh.customRole;
+    }
     const user: User = {
-      ...this.toUser(data),
+      ...fresh,
       fullName: existing?.fullName ?? null,
       phone: existing?.phone ?? null,
       // login / refresh-token carry `imageUrl`; keep the known one if omitted.
@@ -290,7 +313,12 @@ export class AuthService {
   }
 
   private toUser(data: AuthResponseData): User {
-    return { userId: data.userId, email: data.email, role: normalizeRole(data.role) ?? data.role };
+    return {
+      userId: data.userId,
+      email: data.email,
+      role: normalizeRole(data.role) ?? ((customRoleOf(data.role) ?? data.role) as UserRole),
+      customRole: customRoleOf(data.role),
+    };
   }
 
   private extractTokens(data: AuthResponseData): AuthTokens {

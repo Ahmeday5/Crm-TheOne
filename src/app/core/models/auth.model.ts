@@ -53,6 +53,13 @@ export interface User {
   userId: string;
   email: string;
   role: UserRole;
+  /**
+   * Admin-created RBAC role this user holds (e.g. `GraphicDesigner`), when it
+   * isn't one of the built-in roles. `role` then carries the role's department
+   * (what guards/menus understand) and this name marks the user as permission-
+   * driven: menus and guards follow `Rbac/permissions/me`, not the role name.
+   */
+  customRole?: string | null;
   fullName?: string | null;
   phone?: string | null;
   /** Server-relative profile image path — resolve with `resolveAssetUrl`. */

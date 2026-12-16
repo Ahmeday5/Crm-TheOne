@@ -19,11 +19,11 @@ import {
   NAV_SECTIONS,
   NavGroup,
   NavItem,
-  canSeeNavItem,
   isNavGroup,
   isNavItemActive,
 } from '../../../core/constants/nav-sections.const';
 import { TRANSLATIONS, resolveKey } from '../../../core/i18n';
+import { NavAccessService } from '../../../core/services/nav-access.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { CompanySettingsService } from '../../../core/services/company-settings.service';
 import { LanguageService } from '../../../core/services/language.service';
@@ -86,6 +86,7 @@ export class SidebarComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly sidebarService = inject(SidebarService);
   private readonly auth = inject(AuthService);
+  private readonly navAccess = inject(NavAccessService);
   private readonly company = inject(CompanySettingsService);
   readonly lang = inject(LanguageService).lang;
   /** Per-item counters published by features (e.g. WhatsApp unread chats). */
@@ -277,6 +278,7 @@ export class SidebarComponent implements OnInit {
   private buildSections(query: string, lang: 'ar' | 'en'): SectionVM[] {
     const role = this.auth.currentRole();
     if (!role) return [];
+    const canSee = this.navAccess.canSee();
     const dict = TRANSLATIONS[lang];
     const label = (key: string) => resolveKey(dict, key).toLowerCase();
     const matches = (key: string) => !query || label(key).includes(query);
@@ -285,12 +287,12 @@ export class SidebarComponent implements OnInit {
       const entries: EntryVM[] = [];
       for (const entry of section.items) {
         if (!isNavGroup(entry)) {
-          if (canSeeNavItem(entry, role) && matches(entry.labelKey)) {
+          if (canSee(entry) && matches(entry.labelKey)) {
             entries.push({ kind: 'link', item: entry });
           }
           continue;
         }
-        const allowed = entry.children.filter((c) => canSeeNavItem(c, role));
+        const allowed = entry.children.filter(canSee);
         // Searching for the group's own name shows the whole group.
         const children = matches(entry.labelKey)
           ? allowed

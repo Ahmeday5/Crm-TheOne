@@ -25,7 +25,9 @@ import { TeamMembersStore } from '../../state/team-members.store';
       }
     </select>
   `,
-  styles: `:host { display: block; min-width: 0; }`,
+  styles: `:host { display: block; min-width: 0; } :host([hidden]) { display: none; }`,
+  // Users who may not list the team (see TeamMembersStore) get no empty picker.
+  host: { '[hidden]': '!available()' },
 })
 export class MktUserPickerComponent implements ControlValueAccessor {
   private readonly store = inject(TeamMembersStore);
@@ -40,6 +42,7 @@ export class MktUserPickerComponent implements ControlValueAccessor {
 
   protected readonly current = signal<string | null>(null);
   protected readonly disabled = signal(false);
+  protected readonly available = this.store.available;
   protected readonly meId = computed(() => this.auth.currentUser()?.userId ?? null);
   protected readonly options = computed(() => {
     const only = this.only();

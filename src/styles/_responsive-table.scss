@@ -23,14 +23,12 @@
 
 $label-w: 38%;
 
-@include bp.down(md) {
-  /* The scroll wrappers only existed for wide tables — cards fit the screen. */
-  .table-responsive:has(> table.rt-table),
-  .crm-table-scroll:has(> table.rt-table) {
-    overflow: visible;
-  }
-
-  table.rt-table {
+/*
+ * The card layout itself, so it can be switched on by the viewport (phones,
+ * below) or by a container that is narrow on a wide screen (e.g. a page
+ * squeezed between the app sidebar and a section sidebar — see `.mh-page`).
+ */
+@mixin card-mode {
     display: block;
     width: 100%;
     border: 0;
@@ -170,10 +168,32 @@ $label-w: 38%;
     .crm-notes-cell { max-width: none; }
   }
 
+@include bp.down(md) {
+  /* The scroll wrappers only existed for wide tables — cards fit the screen. */
+  .table-responsive:has(> table.rt-table),
+  .crm-table-scroll:has(> table.rt-table) {
+    overflow: visible;
+  }
+
+  table.rt-table {
+    @include card-mode;
+  }
+
   /* Tables rendered inside a card body without padding should not
    * double up the outer chrome. */
   .card > .card-body.p-0 table.rt-table > tbody,
   .card > .table-responsive table.rt-table > tbody {
     background: var(--surface-1);
+  }
+}
+
+/*
+ * Section shells with their own sidebar (Marketing Hub) leave the page a
+ * narrow column on laptop screens: switch to cards by the column's width,
+ * not the viewport's, so a table never overflows it.
+ */
+@container mkt-page (max-width: 820px) {
+  table.rt-table {
+    @include card-mode;
   }
 }
