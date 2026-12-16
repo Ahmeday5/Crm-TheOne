@@ -2,12 +2,12 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import {
   NAV_SECTIONS,
-  canSeeNavItem,
+  NavItem,
   isNavGroup,
 } from '../../../core/constants/nav-sections.const';
-import { ROLE_HOME } from '../../../core/constants/role-home.const';
+import { LandingService } from '../../../core/services/landing.service';
+import { NavAccessService } from '../../../core/services/nav-access.service';
 import { TRANSLATIONS, resolveKey } from '../../../core/i18n';
-import { UserRole } from '../../../core/models/auth.model';
 import { PwaService } from '../../../core/pwa/pwa.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { LanguageService } from '../../../core/services/language.service';
@@ -18,7 +18,6 @@ import { AppCommand, IndexedCommand } from '../models/command.models';
 import { normalizeSearch } from '../utils/command-search.util';
 import { CommandCenterUiService } from './command-center-ui.service';
 import { TourService } from './tour.service';
-import { roleAllowed } from '../../../core/utils/role-access.util';
 
 const RECENT_KEY = 'crm.commands.recent';
 const RECENT_MAX = 5;
@@ -53,6 +52,8 @@ const PAGE_KEYWORDS: Record<string, string[]> = {
 export class CommandRegistryService {
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
+  private readonly navAccess = inject(NavAccessService);
+  private readonly landing = inject(LandingService);
   private readonly theme = inject(ThemeService);
   private readonly language = inject(LanguageService);
   private readonly push = inject(PushNotificationsService);
@@ -66,8 +67,10 @@ export class CommandRegistryService {
   readonly commands = computed<AppCommand[]>(() => {
     const role = this.auth.currentRole();
     if (!role) return [];
-    const allowed = (c: AppCommand) => !c.roles || roleAllowed(role, c.roles);
-    return [...this.pageCommands(role), ...this.actionCommands()].filter(allowed);
+    const canSee = this.navAccess.canSee();
+    // Pages follow the menus' rule; role-gated actions also need their page's codes for custom roles.
+    const allowed = (c: AppCommand) => !c.roles || this.navAccess.allows(c.roles, c.path);
+    return [...this.pageCommands(canSee), ...this.actionCommands()].filter(allowed);
   });
 
   /** Search index — normalised AR + EN labels, context and keywords. */
@@ -114,7 +117,7 @@ export class CommandRegistryService {
 
   // ─────────── catalogue ───────────
 
-  private pageCommands(role: UserRole): AppCommand[] {
+  private pageCommands(canSee: (item: NavItem) => boolean): AppCommand[] {
     const shortcutFor = (commandId: string) =>
       SHORTCUTS.find((s) => s.commandId === commandId)?.keys.map((k) => k.toUpperCase());
 
@@ -124,7 +127,7 @@ export class CommandRegistryService {
         const items = isNavGroup(entry) ? entry.children : [entry];
         const contextKey = isNavGroup(entry) ? entry.labelKey : section.titleKey;
         for (const item of items) {
-          if (!canSeeNavItem(item, role)) continue;
+          if (!canSee(item)) continue;
           const id = `page.${item.path}`;
           pages.push({
             id,
@@ -180,7 +183,7 @@ export class CommandRegistryService {
         icon: 'fa-solid fa-house',
         keywords: ['home', 'dashboard', 'الرئيسيه'],
         shortcut: ['G', 'H'],
-        run: () => this.router.navigateByUrl(ROLE_HOME[this.auth.department() ?? 'Admin']),
+        run: () => this.router.navigateByUrl(this.landing.home()),
       },
       {
         id: 'action.toggle-theme',

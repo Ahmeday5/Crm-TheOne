@@ -1,15 +1,14 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { switchMap } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ROLE_HOME } from '../../../../core/constants/role-home.const';
 import { TRANSLATIONS, resolveKey } from '../../../../core/i18n';
 import { ApiError } from '../../../../core/models/api-response.model';
-import { UserRole } from '../../../../core/models/auth.model';
-import { departmentOf } from '../../../../core/utils/role-access.util';
 import { AuthService } from '../../../../core/services/auth.service';
 import { BreakpointService } from '../../../../core/services/breakpoint.service';
 import { CompanySettingsService } from '../../../../core/services/company-settings.service';
+import { LandingService } from '../../../../core/services/landing.service';
 import { LanguageService } from '../../../../core/services/language.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { LanguageToggleComponent } from '../../../../shared/components/language-toggle/language-toggle.component';
@@ -55,6 +54,7 @@ export class LoginComponent {
   readonly capsLockOn = signal(false);
 
   private readonly auth = inject(AuthService);
+  private readonly landing = inject(LandingService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -106,14 +106,17 @@ export class LoginComponent {
         password: this.password,
         rememberMe: this.rememberMe,
       })
+      // The start page depends on the role's permissions (custom roles land on
+      // the first page they can open), so resolve it before leaving the form.
+      .pipe(switchMap(() => this.landing.home$()))
       .subscribe({
-        next: (user) => {
+        next: (home) => {
           this.submitting.set(false);
           this.succeeded.set(true);
           this.toast.success(this.t('auth.login.success'));
 
           const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
-          const go = () => this.router.navigateByUrl(returnUrl || homeForRole(user.role));
+          const go = () => this.router.navigateByUrl(returnUrl || home);
           if (prefersReducedMotion()) {
             go();
             return;
@@ -132,9 +135,4 @@ export class LoginComponent {
   private t(key: string): string {
     return resolveKey(TRANSLATIONS[this.language.lang()], key);
   }
-}
-
-/** Where each role lands right after a successful login. */
-function homeForRole(role: UserRole): string {
-  return ROLE_HOME[departmentOf(role)] ?? '/';
 }

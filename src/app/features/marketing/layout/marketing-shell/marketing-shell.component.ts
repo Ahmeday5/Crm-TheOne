@@ -3,11 +3,13 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth.service';
+import { AccessStore } from '../../../../core/services/access.store';
 import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
 import { MarketingAccessStore } from '../../state/marketing-access.store';
 import { MarketingBadgesLoader } from '../../state/marketing-badges.loader';
 import { MarketingBadgesStore } from '../../state/marketing-badges.store';
-import { HubAccess, HubNavGroup, MARKETING_NAV } from '../marketing-nav.const';
+import { HubNavGroup, MARKETING_NAV, canOpenHubItem } from '../marketing-nav.const';
+import { MarketingPermission } from '../../marketing.permissions';
 
 /**
  * `/marketing` frame: the hub's own sidebar (8 groups, permission-filtered,
@@ -25,6 +27,7 @@ import { HubAccess, HubNavGroup, MARKETING_NAV } from '../marketing-nav.const';
 export class MarketingShellComponent {
   private readonly access = inject(MarketingAccessStore);
   private readonly auth = inject(AuthService);
+  private readonly rbac = inject(AccessStore);
   private readonly router = inject(Router);
   protected readonly badges = inject(MarketingBadgesStore).all;
 
@@ -33,10 +36,16 @@ export class MarketingShellComponent {
 
   /** Groups with only the links this user may open. */
   protected readonly groups = computed<HubNavGroup[]>(() => {
-    this.access.permissions(); // re-filter when codes arrive
+    const codes = this.access.permissions(); // re-filters when the codes arrive
+    const custom = this.rbac.isCustomRole();
+    // A custom (admin-made) role: nothing until its own codes are known, then only those pages.
+    if (custom && !(this.access.ready() && this.rbac.ready())) return [];
     const dept = this.auth.department();
-    const isHub = dept === 'Admin' || dept === 'Marketing';
-    return MARKETING_NAV.map((g) => ({ ...g, items: g.items.filter((i) => this.allowed(i.access, isHub)) })).filter((g) => g.items.length);
+    const isHub = !custom && (dept === 'Admin' || dept === 'Marketing');
+    const holds = (c: MarketingPermission) => codes.has(c);
+    return MARKETING_NAV.map((g) => ({ ...g, items: g.items.filter((i) => canOpenHubItem(i.access, isHub, holds)) })).filter(
+      (g) => g.items.length,
+    );
   });
 
   constructor() {
@@ -55,10 +64,6 @@ export class MarketingShellComponent {
 
   protected toggleDrawer(): void {
     this.drawerOpen.update((v) => !v);
-  }
-
-  private allowed(access: HubAccess, isHub: boolean): boolean {
-    return access === 'hub' ? isHub : this.access.canAny(...access);
   }
 
   private syncLabel(): void {

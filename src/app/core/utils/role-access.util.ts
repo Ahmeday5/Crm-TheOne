@@ -58,6 +58,17 @@ export function roleAllowed(role: UserRole | null | undefined, allowed: readonly
 
 const KNOWN_ROLES: readonly UserRole[] = ['Admin', 'Developer', 'Sales', 'Marketing', 'Support', 'Client', ...MANAGER_ROLES];
 
+/** One of the ten built-in roles (anything else is an admin-created RBAC role). */
+export function isKnownRole(role: unknown): role is UserRole {
+  return typeof role === 'string' && KNOWN_ROLES.includes(role as UserRole);
+}
+
+/** The first role name in a login/JWT role value that isn't built-in — a custom RBAC role. */
+export function customRoleOf(raw: unknown): string | null {
+  const list = Array.isArray(raw) ? raw : [raw];
+  return (list.find((r) => typeof r === 'string' && r.trim() && !isKnownRole(r)) as string | undefined) ?? null;
+}
+
 /**
  * Reads a role from the login response or a JWT claim. A manager's token
  * carries two claims (`["SalesManager","Sales"]`) — the manager one wins.

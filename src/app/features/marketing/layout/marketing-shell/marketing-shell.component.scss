@@ -8,13 +8,17 @@
   gap: 1.25rem;
   align-items: start;
 
-  @include bp.down(lg) {
+  @include bp.down(xl) {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.75rem;
   }
 }
 
-.mh-page { min-width: 0; }
+.mh-page {
+  min-width: 0;
+  // Hub tables turn into cards by this column's width (styles/_responsive-table.scss).
+  container: mkt-page / inline-size;
+}
 
 // ── sidebar ──
 .mh-nav {
@@ -28,7 +32,7 @@
   background: var(--surface-0);
   overflow: hidden;
 
-  @include bp.down(lg) {
+  @include bp.down(xl) {
     position: fixed;
     inset-block: 0;
     inset-inline-start: 0;
@@ -43,7 +47,7 @@
     transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
     :host-context([dir='rtl']) & { --mh-hidden: 105%; }
   }
-  @include bp.up(lg) { grid-row: 1 / span 2; }
+  @include bp.up(xl) { grid-row: 1 / span 2; }
 
   &__head {
     display: flex; align-items: center; gap: 0.65rem;
@@ -106,7 +110,7 @@
 // ── phone bar + drawer scrim ──
 .mh-bar {
   display: none;
-  @include bp.down(lg) {
+  @include bp.down(xl) {
     display: flex; align-items: center; gap: 0.6rem;
     padding: 0.5rem 0.65rem; border: 1px solid var(--border); border-radius: var(--radius-lg);
     background: var(--surface-0);
@@ -127,7 +131,7 @@
 
 .mh-scrim {
   display: none;
-  @include bp.down(lg) {
+  @include bp.down(xl) {
     position: fixed; inset: 0; z-index: 1040; border: 0; padding: 0;
     background: rgb(15 23 42 / 0.45); opacity: 0; pointer-events: none; transition: opacity 200ms ease;
     display: block;

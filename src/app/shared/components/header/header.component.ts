@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { roleLabel } from '../../../core/constants/roles.const';
+import { AccessStore } from '../../../core/services/access.store';
 import { AuthService } from '../../../core/services/auth.service';
 import { CompanySettingsService } from '../../../core/services/company-settings.service';
 import { PushNotificationsService } from '../../../core/services/push-notifications.service';
@@ -33,6 +34,7 @@ export class HeaderComponent {
   private readonly tour = inject(TourService);
   private readonly commandUi = inject(CommandCenterUiService);
   private readonly pwa = inject(PwaService);
+  private readonly access = inject(AccessStore);
 
   /** Browser offered to install the PWA → show "Install app" in the menu. */
   readonly canInstall = this.pwa.canInstall;
@@ -53,8 +55,10 @@ export class HeaderComponent {
   readonly isAdmin = computed(() => this.auth.currentRole() === 'Admin');
 
   /** Localized role label (e.g. "مدير النظام") for the role under the email. */
-  readonly currentRoleLabel = computed(() =>
-    roleLabel(this.auth.currentRole(), this.language.lang()),
+  readonly currentRoleLabel = computed(
+    () =>
+      // A custom (admin-made) role shows its own name ("مصمم جرافيك"), not its department.
+      this.access.roleLabel(this.language.lang()) ?? roleLabel(this.auth.currentRole(), this.language.lang()),
   );
 
   /** Swap to the bundled logo if the remote brand image fails to load. */

@@ -1,11 +1,15 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
+import { CanActivateFn, Router, UrlTree } from '@angular/router';
+import { Observable, map } from 'rxjs';
 import { AuthService } from '../services/auth.service';
+import { AccessStore } from '../services/access.store';
+import { LandingService } from '../services/landing.service';
 import { ToastService } from '../services/toast.service';
 import { UserRole } from '../models/auth.model';
 import { ROUTE_ROLE_MAP } from '../constants/nav-sections.const';
 import { ROLE_HOME } from '../constants/role-home.const';
-import { departmentOf, roleAllowed } from '../utils/role-access.util';
+import { customRoleCanOpen } from '../constants/custom-role-access.const';
+import { isKnownRole, roleAllowed } from '../utils/role-access.util';
 
 /**
  * Generic role guard:
@@ -15,42 +19,57 @@ import { departmentOf, roleAllowed } from '../utils/role-access.util';
  *      (a department manager passes wherever their department does).
  *   3. Otherwise look up the URL's first segment in `ROUTE_ROLE_MAP`.
  *   4. If neither restricts the route, allow it.
+ *   5. A custom (admin-made) RBAC role must ALSO hold a permission code for the
+ *      page (`custom-role-access.const.ts`) — its department name alone opens nothing.
  *
- * On a role mismatch we redirect to the user's home (the dashboard for
- * their role) and toast a clear "no access" message — no silent failures.
+ * On a mismatch we redirect to the user's start page (`LandingService`) and
+ * toast "no access". The redirect never points back at the denied page — that
+ * loop is what froze the browser for custom roles.
  */
 export const roleGuard: CanActivateFn = (route, state) => {
   const auth = inject(AuthService);
   const router = inject(Router);
   const toast = inject(ToastService);
+  const access = inject(AccessStore);
+  const landing = inject(LandingService);
 
   if (!auth.isLoggedIn()) {
-    router.navigate(['/auth/login'], {
+    return router.createUrlTree(['/auth/login'], {
       queryParams: state.url && state.url !== '/' ? { returnUrl: state.url } : {},
     });
-    return false;
   }
 
   const role = auth.currentRole();
-  if (!role) {
-    router.navigate(['/auth/login']);
-    return false;
-  }
+  if (!role) return router.createUrlTree(['/auth/login']);
 
   // Clients are external: no staff page at all — their whole app is `/portal`.
-  if (role === 'Client') {
-    router.navigateByUrl(ROLE_HOME.Client);
-    return false;
-  }
+  if (role === 'Client') return router.parseUrl(ROLE_HOME.Client);
+
+  const deny = (): UrlTree => {
+    toast.warning('ليس لديك صلاحية للوصول إلى هذه الصفحة');
+    return router.parseUrl(landing.homeExcept(state.url));
+  };
 
   const allowed = (route.data?.['roles'] as UserRole[] | undefined) ?? rolesFromUrl(state.url);
-  if (!allowed?.length) return true;
+  if (allowed?.length && !roleAllowed(role, allowed)) {
+    // A custom role whose department isn't resolved yet still gets its codes checked below.
+    if (isKnownRole(role)) return deny();
+  }
 
-  if (roleAllowed(role, allowed)) return true;
+  // Built-in roles stop here; custom roles are checked against their codes.
+  const check = (): boolean | UrlTree => {
+    if (!access.isCustomRole()) return !allowed?.length || roleAllowed(role, allowed) ? true : deny();
+    const ok = customRoleCanOpen(
+      state.url,
+      (r) => access.canViewResource(r),
+      // `/marketing/*` pages run their own code guard (`canMarketing`).
+      () => true,
+    );
+    return ok ? true : deny();
+  };
 
-  toast.warning('ليس لديك صلاحية للوصول إلى هذه الصفحة');
-  router.navigateByUrl(ROLE_HOME[departmentOf(role)]);
-  return false;
+  if (access.ready()) return check();
+  return access.load().pipe(map(() => check())) as Observable<boolean | UrlTree>;
 };
 
 function firstSegment(url: string): string {

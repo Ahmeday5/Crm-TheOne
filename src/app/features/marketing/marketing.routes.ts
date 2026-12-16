@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { recreateOnParamChange } from '../../core/routing/param-aware-reuse.strategy';
-import { canMarketing } from './state/marketing.guard';
+import { canMarketing, marketingEntry } from './state/marketing.guard';
 
 /**
  * `/marketing/*` — the Marketing Hub. The parent is open to every staff role
@@ -12,7 +12,8 @@ export const MARKETING_ROUTES: Routes = [
     path: 'marketing',
     loadComponent: () => import('./layout/marketing-shell/marketing-shell.component').then((m) => m.MarketingShellComponent),
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'overview' },
+      // The first page this user may open (overview for hub roles, e.g. content for a designer).
+      { path: '', pathMatch: 'full', canActivate: [marketingEntry], children: [] },
       {
         path: 'overview',
         title: 'التسويق — نظرة عامة',
@@ -22,20 +23,20 @@ export const MARKETING_ROUTES: Routes = [
       {
         path: 'campaigns',
         title: 'الحملات الإعلانية',
-        canActivate: [canMarketing(['campaigns.view'])],
+        canActivate: [canMarketing(['campaigns.view', 'campaigns.manage'])],
         loadComponent: () => import('./pages/campaigns/campaigns.component').then((m) => m.MarketingCampaignsComponent),
       },
       {
         path: 'campaigns/:id',
         title: 'تفاصيل الحملة',
         data: recreateOnParamChange(),
-        canActivate: [canMarketing(['campaigns.view'])],
+        canActivate: [canMarketing(['campaigns.view', 'campaigns.manage'])],
         loadComponent: () => import('./pages/campaign-details/campaign-details.component').then((m) => m.CampaignDetailsComponent),
       },
       {
         path: 'performance',
         title: 'أداء الحملات',
-        canActivate: [canMarketing(['campaigns.view'])],
+        canActivate: [canMarketing(['campaigns.view', 'campaigns.manage'])],
         loadComponent: () => import('./pages/performance/performance.component').then((m) => m.CampaignPerformanceComponent),
       },
       {
@@ -47,7 +48,7 @@ export const MARKETING_ROUTES: Routes = [
       {
         path: 'lead-forms',
         title: 'فورم الموقع',
-        canActivate: [canMarketing(['leadForms.manage'])],
+        canActivate: [canMarketing(['leadForms.view', 'leadForms.manage'])],
         loadComponent: () => import('./pages/lead-forms/lead-forms.component').then((m) => m.LeadFormsComponent),
       },
       {
@@ -74,13 +75,13 @@ export const MARKETING_ROUTES: Routes = [
       {
         path: 'content',
         title: 'إدارة المحتوى',
-        canActivate: [canMarketing(['content.view'])],
+        canActivate: [canMarketing(['content.view', 'content.manage', 'content.approve', 'content.publish'])],
         loadComponent: () => import('./pages/content/content.component').then((m) => m.ContentComponent),
       },
       {
         path: 'calendar',
         title: 'تقويم المحتوى',
-        canActivate: [canMarketing(['content.view'])],
+        canActivate: [canMarketing(['content.view', 'calendar.manage'])],
         loadComponent: () => import('./pages/calendar/calendar.component').then((m) => m.ContentCalendarComponent),
       },
       {
@@ -119,13 +120,13 @@ export const MARKETING_ROUTES: Routes = [
       {
         path: 'team',
         title: 'فريق التسويق',
-        canActivate: [canMarketing(['team.view'])],
+        canActivate: [canMarketing(['team.view', 'team.rate'])],
         loadComponent: () => import('./pages/team/team.component').then((m) => m.MarketingTeamComponent),
       },
       {
         path: 'budget',
         title: 'الميزانية والمصروفات',
-        canActivate: [canMarketing(['budget.view'])],
+        canActivate: [canMarketing(['budget.view', 'budget.manage', 'budget.approve'])],
         loadComponent: () => import('./pages/budget/budget.component').then((m) => m.MarketingBudgetComponent),
       },
       {
@@ -149,13 +150,13 @@ export const MARKETING_ROUTES: Routes = [
       {
         path: 'competitors',
         title: 'تحليل المنافسين',
-        canActivate: [canMarketing(['reports.view'])],
+        canActivate: [canMarketing(['competitors.view', 'competitors.manage'])],
         loadComponent: () => import('./pages/competitors/competitors.component').then((m) => m.CompetitorsInsightsComponent),
       },
       {
         path: 'ideas',
         title: 'بنك الأفكار',
-        canActivate: [canMarketing(['ideas.create'])],
+        canActivate: [canMarketing(['ideas.create', 'ideas.approve'])],
         loadComponent: () => import('./pages/ideas/ideas.component').then((m) => m.IdeasBankComponent),
       },
       {
@@ -182,7 +183,7 @@ export const MARKETING_ROUTES: Routes = [
         canActivate: [canMarketing(['settings.view', 'settings.manage'])],
         loadComponent: () => import('./pages/settings/settings.component').then((m) => m.MarketingSettingsComponent),
       },
-      { path: '**', redirectTo: 'overview' },
+      { path: '**', canActivate: [marketingEntry], children: [] },
     ],
   },
   // ── old URLs → the hub (links in notifications / bookmarks keep working) ──

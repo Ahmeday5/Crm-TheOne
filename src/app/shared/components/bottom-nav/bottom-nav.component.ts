@@ -11,9 +11,11 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, fromEvent, map, startWith } from 'rxjs';
-import { ROLE_CHAT, ROLE_HOME, ROLE_WORKSPACE } from '../../../core/constants/role-home.const';
+import { ROLE_CHAT, ROLE_WORKSPACE } from '../../../core/constants/role-home.const';
 import { departmentOf } from '../../../core/utils/role-access.util';
 import { AuthService } from '../../../core/services/auth.service';
+import { LandingService } from '../../../core/services/landing.service';
+import { NavAccessService } from '../../../core/services/nav-access.service';
 import { NavBadgesService } from '../../../core/services/nav-badges.service';
 import { NotificationsPanelService } from '../../../core/services/notifications-panel.service';
 import { NotificationsStore } from '../../../core/services/notifications.store';
@@ -54,6 +56,8 @@ const KEYBOARD_RATIO = 0.75;
 })
 export class BottomNavComponent implements OnInit {
   private readonly auth = inject(AuthService);
+  private readonly navAccess = inject(NavAccessService);
+  private readonly landing = inject(LandingService);
   private readonly router = inject(Router);
   private readonly badges = inject(NavBadgesService);
   private readonly notifications = inject(NotificationsStore);
@@ -82,9 +86,13 @@ export class BottomNavComponent implements OnInit {
       path === '/' ? url === '/' : url === path || (prefix && url.startsWith(`${path}/`));
 
     const dept = departmentOf(role);
-    const home = ROLE_HOME[dept];
-    const work = ROLE_WORKSPACE[dept];
-    const chat = ROLE_CHAT[dept];
+    const home = this.landing.home();
+    // Shortcuts only to pages this user may open (custom roles: by their codes).
+    const opens = (path: string) => this.navAccess.allows(undefined, path);
+    const workDef = ROLE_WORKSPACE[dept];
+    const work = workDef && opens(workDef.path) ? workDef : null;
+    const chatDef = ROLE_CHAT[dept];
+    const chat = chatDef && opens(chatDef.path) ? chatDef : null;
     const panelOpen = this.panel.open();
     const menuOpen = this.sidebarOpen();
 
@@ -102,7 +110,7 @@ export class BottomNavComponent implements OnInit {
 
     return [
       { id: 'home', labelKey: 'bottomNav.home', icon: 'fa-solid fa-house', path: home, active: !panelOpen && !menuOpen && isOn(home) },
-      { id: 'work', ...work, active: !panelOpen && !menuOpen && isOn(work.path, true) },
+      ...(work ? [{ id: 'work', ...work, active: !panelOpen && !menuOpen && isOn(work.path, true) }] : []),
       ...chatItem,
       {
         id: 'notifications',

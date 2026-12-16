@@ -24,7 +24,7 @@ export class MarketingAccessStore {
   readonly title = computed<MarketingTitle | null>(() => this.access()?.title ?? null);
   readonly permissions = computed<ReadonlySet<MarketingPermission>>(() => {
     const a = this.access();
-    return new Set(a ? a.permissions : permissionsFor(this.auth.currentRole(), null));
+    return new Set(a ? a.permissions : this.defaults());
   });
   readonly ready = computed(() => this.access() !== null);
 
@@ -61,7 +61,7 @@ export class MarketingAccessStore {
           of<MyMarketingAccess>({
             role: this.auth.currentRole() ?? 'Marketing',
             title: null,
-            permissions: permissionsFor(this.auth.currentRole(), null),
+            permissions: this.defaults(),
           }),
         ),
         tap((a) => this.access.set(a)),
@@ -75,6 +75,12 @@ export class MarketingAccessStore {
   reload(): void {
     this.loaded$ = null;
     this.load().subscribe();
+  }
+
+  /** The role's default codes until/unless the server answers — none for a custom (admin-made) role. */
+  private defaults(): MarketingPermission[] {
+    if (this.auth.currentUser()?.customRole) return [];
+    return permissionsFor(this.auth.currentRole(), null);
   }
 
   has$(permission: MarketingPermission): Observable<boolean> {
