@@ -1,0 +1,35 @@
+/*
+ * Customer follow-up (`/customer-follow-up`) — the tone pill, shared by the
+ * table, the customer panel and the dialogs. Solid status tokens only.
+ */
+.ft-pill {
+  --tone: var(--text-2);
+  --tone-soft: var(--surface-2);
+
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radius-pill);
+  background: var(--tone-soft);
+  color: var(--tone);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-700);
+  line-height: 1.4;
+  white-space: nowrap;
+
+  &[data-tone='brand'] { --tone: var(--brand-500); --tone-soft: var(--brand-soft); }
+  &[data-tone='success'] { --tone: var(--success); --tone-soft: var(--success-soft); }
+  &[data-tone='info'] { --tone: var(--info); --tone-soft: var(--info-soft); }
+  &[data-tone='warning'] { --tone: var(--warning); --tone-soft: var(--warning-soft); }
+  &[data-tone='danger'] { --tone: var(--danger); --tone-soft: var(--danger-soft); }
+
+  &--action {
+    border: 0;
+    transition: background-color 0.15s ease, color 0.15s ease;
+
+    &:hover:not(:disabled) { background: var(--tone); color: #fff; }
+    &:focus-visible { outline: 2px solid var(--tone); outline-offset: 2px; }
+    .spinner-border { width: 0.8rem; height: 0.8rem; border-width: 2px; }
+  }
+}

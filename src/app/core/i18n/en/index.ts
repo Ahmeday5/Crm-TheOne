@@ -49,6 +49,7 @@ import roles from './roles.en';
 import salesTransfers from './salesTransfers.en';
 import contractExpiry from './contractExpiry.en';
 import salesOpsRoom from './salesOpsRoom.en';
+import customerFollowUp from './customerFollowUp.en';
 
 const en: Translations = {
   ...common,
@@ -101,6 +102,7 @@ const en: Translations = {
   ...salesTransfers,
   ...contractExpiry,
   ...salesOpsRoom,
+  ...customerFollowUp,
 };
 
 export default en;

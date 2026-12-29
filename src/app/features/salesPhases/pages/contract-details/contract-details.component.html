@@ -1,5 +1,5 @@
-<a class="cdt-back" routerLink="/contracts-management">
-  <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>{{ 'sales.contractDetails.back' | translate }}
+<a class="cdt-back" [routerLink]="back().path">
+  <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>{{ back().labelKey | translate }}
 </a>
 
 @if (loading() && !contract()) {
@@ -22,7 +22,7 @@
             <i class="fa-solid fa-rotate me-1"></i>{{ 'common.retry' | translate }}
           </button>
         }
-        <a class="btn btn-sm btn-light" routerLink="/contracts-management">{{ 'sales.contractDetails.back' | translate }}</a>
+        <a class="btn btn-sm btn-light" [routerLink]="back().path">{{ back().labelKey | translate }}</a>
       </div>
     </div>
   </div>

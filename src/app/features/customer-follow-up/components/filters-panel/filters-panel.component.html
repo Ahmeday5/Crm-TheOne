@@ -1,0 +1,105 @@
+<ng-template #multi let-f>
+  <div class="fp__field">
+    <span class="form-label">{{ 'customerFollowUp.filters.' + f.label | translate }}</span>
+    <app-multi-select [options]="f.options" [placeholder]="'common.all' | translate" [searchPlaceholder]="'common.search' | translate"
+                      [emptyText]="'common.noResults' | translate" [selectAllLabel]="'customerFollowUp.filters.selectAll' | translate"
+                      [clearLabel]="'customerFollowUp.filters.clear' | translate" [selectedSuffix]="'customerFollowUp.filters.selected' | translate"
+                      [ngModel]="$any(draft())[f.key] ?? []" (ngModelChange)="set(f.key, $event)" />
+  </div>
+</ng-template>
+
+<ng-template #range let-f let-type="type">
+  <fieldset class="fp__field">
+    <legend class="form-label">{{ 'customerFollowUp.filters.' + f.label | translate }}</legend>
+    <div class="fp__range">
+      <input class="form-control" [type]="type" min="0" [placeholder]="'customerFollowUp.filters.from' | translate"
+             [attr.aria-label]="'customerFollowUp.filters.from' | translate" [ngModel]="$any(draft())[f.from] ?? null" (ngModelChange)="set(f.from, $event)" />
+      <input class="form-control" [type]="type" min="0" [placeholder]="'customerFollowUp.filters.to' | translate"
+             [attr.aria-label]="'customerFollowUp.filters.to' | translate" [ngModel]="$any(draft())[f.to] ?? null" (ngModelChange)="set(f.to, $event)" />
+    </div>
+  </fieldset>
+</ng-template>
+
+<ng-template #flag let-f>
+  <div class="fp__field">
+    <label class="form-label" [for]="'fu-f-' + f.key">{{ 'customerFollowUp.filters.' + f.label | translate }}</label>
+    <select class="form-select" [id]="'fu-f-' + f.key" [ngModel]="$any(draft())[f.key] ?? null" (ngModelChange)="set(f.key, $event)">
+      <option [ngValue]="null">{{ 'common.all' | translate }}</option>
+      <option [ngValue]="true">{{ 'common.yes' | translate }}</option>
+      <option [ngValue]="false">{{ 'common.no' | translate }}</option>
+    </select>
+  </div>
+</ng-template>
+
+<ng-template #pick let-f>
+  <div class="fp__field">
+    <label class="form-label" [for]="'fu-f-' + f.key">{{ 'customerFollowUp.filters.' + f.label | translate }}</label>
+    <select class="form-select" [id]="'fu-f-' + f.key" [ngModel]="$any(draft())[f.key] ?? null" (ngModelChange)="set(f.key, $event)">
+      <option [ngValue]="null">{{ 'common.all' | translate }}</option>
+      @for (o of f.options; track o.id) { <option [ngValue]="o.id">{{ o.name }}</option> }
+    </select>
+  </div>
+</ng-template>
+
+<app-slide-panel [open]="true" [title]="'customerFollowUp.filters.title' | translate" icon="fa-solid fa-filter" size="lg" (closed)="closed.emit()">
+  <div class="fp">
+    <section>
+      <h6><i class="fa-solid fa-phone-volume" aria-hidden="true"></i>{{ 'customerFollowUp.filters.groupFollowUp' | translate }}</h6>
+      <div class="fp__grid">
+        @for (f of followUpMulti(); track f.key) { <ng-container [ngTemplateOutlet]="multi" [ngTemplateOutletContext]="{ $implicit: f }" /> }
+        @for (f of followUpFlags; track f.key) { <ng-container [ngTemplateOutlet]="flag" [ngTemplateOutletContext]="{ $implicit: f }" /> }
+        <div class="fp__field">
+          <label class="form-label" for="fu-f-silence">{{ 'customerFollowUp.filters.notContactedForDays' | translate }}</label>
+          <input id="fu-f-silence" type="number" min="1" class="form-control" [ngModel]="draft().NotContactedForDays ?? null" (ngModelChange)="set('NotContactedForDays', $event)" />
+        </div>
+        @for (f of followUpDates; track f.label) { <ng-container [ngTemplateOutlet]="range" [ngTemplateOutletContext]="{ $implicit: f, type: 'date' }" /> }
+      </div>
+    </section>
+
+    <section>
+      <h6><i class="fa-solid fa-file-contract" aria-hidden="true"></i>{{ 'customerFollowUp.filters.groupContract' | translate }}</h6>
+      <div class="fp__grid">
+        @for (f of contractMulti(); track f.key) { <ng-container [ngTemplateOutlet]="multi" [ngTemplateOutletContext]="{ $implicit: f }" /> }
+        <div class="fp__field">
+          <label class="form-label" for="fu-f-scope">{{ 'customerFollowUp.filters.contractScope' | translate }}</label>
+          <select id="fu-f-scope" class="form-select" [ngModel]="draft().ContractScope ?? 'Current'" (ngModelChange)="set('ContractScope', $event)">
+            <option value="Current">{{ 'customerFollowUp.filters.scopeCurrent' | translate }}</option>
+            <option value="Any">{{ 'customerFollowUp.filters.scopeAny' | translate }}</option>
+          </select>
+        </div>
+        <ng-container [ngTemplateOutlet]="flag" [ngTemplateOutletContext]="{ $implicit: { key: 'HasContract', label: 'hasContract' } }" />
+        @for (f of contractDates; track f.label) { <ng-container [ngTemplateOutlet]="range" [ngTemplateOutletContext]="{ $implicit: f, type: 'date' }" /> }
+        @for (f of contractNumbers; track f.label) { <ng-container [ngTemplateOutlet]="range" [ngTemplateOutletContext]="{ $implicit: f, type: 'number' }" /> }
+      </div>
+    </section>
+
+    <section>
+      <h6><i class="fa-solid fa-user" aria-hidden="true"></i>{{ 'customerFollowUp.filters.groupCustomer' | translate }}</h6>
+      <div class="fp__grid">
+        @if (showPeople()) {
+          <div class="fp__field">
+            <label class="form-label" for="fu-f-rep">{{ 'customerFollowUp.filters.salesPerson' | translate }}</label>
+            <select id="fu-f-rep" class="form-select" [ngModel]="salesPerson()" (ngModelChange)="setSalesPerson($event)">
+              <option [ngValue]="null">{{ 'common.all' | translate }}</option>
+              <option [ngValue]="unassigned">{{ 'customerFollowUp.unassigned' | translate }}</option>
+              @for (p of lookups()?.salesPeople ?? []; track p.id) { <option [ngValue]="p.id">{{ p.name }}</option> }
+            </select>
+          </div>
+          <ng-container [ngTemplateOutlet]="pick" [ngTemplateOutletContext]="{ $implicit: { key: 'SupportPersonId', label: 'supportPerson', options: lookups()?.supportPeople ?? [] } }" />
+          <ng-container [ngTemplateOutlet]="pick" [ngTemplateOutletContext]="{ $implicit: { key: 'LastContactedById', label: 'lastContactedBy', options: lookups()?.salesPeople ?? [] } }" />
+        }
+        @for (f of customerMulti(); track f.key) { <ng-container [ngTemplateOutlet]="multi" [ngTemplateOutletContext]="{ $implicit: f }" /> }
+        @for (f of customerLookups(); track f.key) { <ng-container [ngTemplateOutlet]="pick" [ngTemplateOutletContext]="{ $implicit: f }" /> }
+        @for (f of customerDates; track f.label) { <ng-container [ngTemplateOutlet]="range" [ngTemplateOutletContext]="{ $implicit: f, type: 'date' }" /> }
+      </div>
+    </section>
+
+    <footer class="fp__foot">
+      @if (inverted()) { <span class="text-danger small">{{ 'customerFollowUp.errors.invertedRange' | translate }}</span> }
+      <button type="button" class="btn btn-light" (click)="reset()">{{ 'customerFollowUp.filters.reset' | translate }}</button>
+      <button type="button" class="btn btn-primary" [disabled]="inverted()" (click)="apply()">
+        <i class="fa-solid fa-check" aria-hidden="true"></i>{{ 'customerFollowUp.filters.apply' | translate }}
+      </button>
+    </footer>
+  </div>
+</app-slide-panel>

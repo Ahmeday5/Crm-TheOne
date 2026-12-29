@@ -323,6 +323,7 @@ const sales: TranslationFile<'sales'> = {
       submit: 'تجديد العقد',
       success: 'تم تجديد العقد',
       failed: 'تعذّر تجديد العقد — حاول تاني.',
+      notYours: 'العقد ده عمله حد تاني، فمينفعش تجدده من حسابك. اطلب من مدير المبيعات يجدده.',
       currentPeriod: 'المدة الحالية',
       newPeriod: 'المدة الجديدة',
       openEnded: 'مفتوح',
@@ -359,6 +360,7 @@ const sales: TranslationFile<'sales'> = {
     /** `/contracts/:id`. */
     contractDetails: {
       back: 'رجوع للعقود',
+      backToFollowUp: 'رجوع لمتابعة العملاء',
       open: 'تفاصيل العقد',
       info: 'بيانات العقد',
       description: 'الوصف',

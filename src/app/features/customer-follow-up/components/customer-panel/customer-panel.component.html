@@ -1,0 +1,137 @@
+<app-slide-panel [open]="true" [title]="customer()?.fullName ?? ('customerFollowUp.table.customer' | translate)" icon="fa-solid fa-user" size="lg"
+                 [closeOnEsc]="!covered()" (closed)="closed.emit()">
+  @if (customer(); as c) {
+    <div class="cp">
+      <header class="cp__head">
+        <div class="cp__pills">
+          <span class="ft-pill" [attr.data-tone]="statusMeta[c.status].tone"><i [class]="statusMeta[c.status].icon" aria-hidden="true"></i>{{ 'customerFollowUp.status.' + c.status | translate }}</span>
+          @if (c.doNotContact) { <span class="ft-pill" data-tone="danger"><i class="fa-solid fa-ban" aria-hidden="true"></i>{{ 'customerFollowUp.doNotContact' | translate }}</span> }
+        </div>
+        @if (c.doNotContact) {
+          <p class="cp__blocked">{{ c.doNotContactReason }} · {{ c.doNotContactByName }} · {{ c.doNotContactAt | cairoDate: 'date' }}</p>
+        }
+        <div class="btn-row">
+          @if (canWrite()) {
+            <button type="button" class="btn btn-sm btn-primary" (click)="logRequested.emit(c)"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>{{ 'customerFollowUp.log.action' | translate }}</button>
+          }
+          @if (!c.doNotContact) {
+            @if (telHref(c.phone); as tel) { <a class="btn btn-sm btn-light" [href]="tel"><i class="fa-solid fa-phone" aria-hidden="true"></i>{{ 'customerFollowUp.table.call' | translate }}</a> }
+            @if (whatsAppHref(c.phone); as wa) { <a class="btn btn-sm btn-light" [href]="wa" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i>WhatsApp</a> }
+          }
+          @if (canWrite()) {
+            @if (c.doNotContact) {
+              <button type="button" class="btn btn-sm btn-light" [disabled]="busy()" (click)="allowContact(c)"><i class="fa-solid fa-phone" aria-hidden="true"></i>{{ 'customerFollowUp.dnc.allow' | translate }}</button>
+            } @else {
+              <button type="button" class="btn btn-sm btn-danger-soft" (click)="blockRequested.emit(c)"><i class="fa-solid fa-ban" aria-hidden="true"></i>{{ 'customerFollowUp.doNotContact' | translate }}</button>
+            }
+          }
+        </div>
+      </header>
+
+      <dl class="cp__facts">
+        <div><dt>{{ 'customerFollowUp.panel.company' | translate }}</dt><dd>{{ c.companyName ?? '—' }}</dd></div>
+        <div><dt>{{ 'common.phone' | translate }}</dt><dd><bdi>{{ c.phone ?? '—' }}</bdi></dd></div>
+        <div><dt>{{ 'common.email' | translate }}</dt><dd>{{ c.email ?? '—' }}</dd></div>
+        <div><dt>{{ 'customerFollowUp.panel.location' | translate }}</dt><dd>{{ c.governorateName ?? c.countryName ?? '—' }}</dd></div>
+        <div><dt>{{ 'customerFollowUp.filters.salesPerson' | translate }}</dt><dd>{{ c.salesPersonName ?? ('customerFollowUp.unassigned' | translate) }}</dd></div>
+        <div><dt>{{ 'customerFollowUp.filters.source' | translate }}</dt><dd>{{ c.source ?? '—' }}</dd></div>
+        <div><dt>{{ 'customerFollowUp.table.next' | translate }}</dt><dd [class.text-danger]="c.isOverdue">{{ c.nextFollowUpAt | cairoDate }}</dd></div>
+        <div><dt>{{ 'customerFollowUp.panel.contractsValue' | translate }}</dt><dd>{{ c.contractsValue | money }}</dd></div>
+      </dl>
+
+      <section>
+        <h6>{{ 'customerFollowUp.panel.contracts' | translate: { n: c.contractsCount } }}
+          @if (contractActions() && canWrite() && !activeContract()) {
+            <button type="button" class="btn btn-sm btn-light" (click)="newContractRequested.emit(c.customerId)"><i class="fa-solid fa-plus" aria-hidden="true"></i>{{ 'customerFollowUp.panel.newContract' | translate }}</button>
+          }
+        </h6>
+        @for (x of c.contracts; track x.id) {
+          <div class="cp__card">
+            <app-contract-summary [contract]="x" [linked]="contractActions()" />
+            @if (contractActions()) {
+              <div class="cp__card-actions">
+                <a class="btn btn-sm btn-light" [routerLink]="['/contracts', x.id]" [queryParams]="{ from: 'customer-follow-up' }"><i class="fa-solid fa-eye" aria-hidden="true"></i>{{ 'common.details' | translate }}</a>
+                @if (canWrite() && canRenew(x)) {
+                  <button type="button" class="btn btn-sm btn-success" (click)="renewRequested.emit({ customer: c, contract: x })"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>{{ 'sales.renewal.action' | translate }}</button>
+                }
+              </div>
+            }
+          </div>
+        } @empty { <p class="cp__empty">{{ 'customerFollowUp.table.noContract' | translate }}</p> }
+      </section>
+
+      @if (c.tickets.length) {
+        <section #ticketsSection>
+          <h6>{{ 'customerFollowUp.panel.tickets' | translate: { n: c.totalTickets } }}</h6>
+          @for (t of c.tickets; track t.id) {
+            <button type="button" class="cp__card cp__ticket" [title]="'customerFollowUp.ticket.open' | translate" (click)="ticketOpened.emit({ customer: c, ticket: t })">
+              <span><strong>#{{ t.ticketNumber }}</strong> {{ t.title }}</span>
+              <span class="cp__pills">
+                <span class="cp__muted">{{ t.createdAt | cairoDate: 'date' }}</span>
+                <span class="ft-pill" [attr.data-tone]="ticketTones[t.statusName]">{{ ticketStatusKey(t.statusName) | translate }}</span>
+              </span>
+            </button>
+          }
+        </section>
+      }
+
+      @if (teamNotes().length) {
+        <section>
+          <h6>{{ 'customerFollowUp.panel.teamNotes' | translate }}</h6>
+          @for (n of teamNotes(); track n.key) {
+            <div class="cp__card"><span class="cp__muted">{{ 'customerFollowUp.panel.' + n.key | translate }}</span><p class="cp__text">{{ n.text }}</p></div>
+          }
+        </section>
+      }
+
+      <section>
+        <h6>{{ 'customerFollowUp.panel.timeline' | translate }}</h6>
+        <ol class="cp__timeline">
+          @for (l of logs(); track l.id) {
+            <li [attr.data-kind]="l.kind">
+              <div class="cp__log-head">
+                <app-user-avatar [name]="l.createdByName" [imageUrl]="l.createdByImageUrl" size="xs" />
+                <strong>{{ l.createdByName }}</strong>
+                <span class="cp__muted" [title]="l.createdAt | cairoDate">{{ l.createdAt | timeAgo }}</span>
+                @if (editingId() !== l.id && (l.canEdit || l.canDelete)) {
+                  <span class="cp__log-actions">
+                    @if (l.canEdit) { <button type="button" [disabled]="busy()" [attr.aria-label]="'common.edit' | translate" (click)="startEdit(l)"><i class="fa-solid fa-pen" aria-hidden="true"></i></button> }
+                    @if (l.canDelete) { <button type="button" [disabled]="busy()" [attr.aria-label]="'common.delete' | translate" (click)="deleteLog(l)"><i class="fa-solid fa-trash" aria-hidden="true"></i></button> }
+                  </span>
+                }
+              </div>
+              <div class="cp__pills">
+                @if (l.outcome) {
+                  <span class="ft-pill" [attr.data-tone]="outcomeMeta[l.outcome].tone"><i [class]="outcomeMeta[l.outcome].icon" aria-hidden="true"></i>{{ 'customerFollowUp.outcome.' + l.outcome | translate }}</span>
+                } @else {
+                  <span class="ft-pill">{{ 'customerFollowUp.logKind.' + l.kind | translate }}</span>
+                }
+                @if (l.channel) { <span class="cp__muted"><i [class]="channelIcons[l.channel]" aria-hidden="true"></i> {{ 'customerFollowUp.channel.' + l.channel | translate }}</span> }
+                @if (l.notInterestedReason) { <span class="cp__muted">{{ 'customerFollowUp.notInterestedReason.' + l.notInterestedReason | translate }}</span> }
+              </div>
+              @if (editingId() === l.id) {
+                <textarea class="form-control" rows="3" [maxlength]="noteMax" [attr.aria-label]="'common.notes' | translate" [ngModel]="editText()" (ngModelChange)="editText.set($event)"></textarea>
+                <div class="cp__card-actions">
+                  <button type="button" class="btn btn-sm btn-light" [disabled]="busy()" (click)="editingId.set(null)">{{ 'common.cancel' | translate }}</button>
+                  <button type="button" class="btn btn-sm btn-primary" [disabled]="busy() || !canSaveEdit(l)" (click)="saveEdit(l)">{{ 'common.save' | translate }}</button>
+                </div>
+              } @else if (l.note) { <p class="cp__text">{{ l.note }}</p> }
+              <div class="cp__muted cp__refs">
+                @if (l.nextFollowUpAt) { <span><i class="fa-solid fa-calendar-day" aria-hidden="true"></i> {{ l.nextFollowUpAt | cairoDate }}</span> }
+                @if (l.contractId) { <span><i class="fa-solid fa-file-contract" aria-hidden="true"></i> #{{ l.contractId }} {{ l.contractTitle }}</span> }
+                @if (l.ticketId) { <span><i class="fa-solid fa-headset" aria-hidden="true"></i> #{{ l.ticketNumber }}@if (l.ticketStatusName) { · {{ ticketStatusKey(l.ticketStatusName) | translate }} }</span> }
+              </div>
+            </li>
+          } @empty { <li class="cp__empty">{{ 'customerFollowUp.panel.noLogs' | translate }}</li> }
+        </ol>
+        @if (hasMoreLogs()) {
+          <button type="button" class="btn btn-sm btn-light w-100" [disabled]="loadingMore()" (click)="loadMoreLogs()">{{ 'common.loadMore' | translate }}</button>
+        }
+      </section>
+    </div>
+  } @else if (loadError() !== null) {
+    <app-load-error [message]="loadError() || null" (retry)="reload()" />
+  } @else {
+    <div class="p-5 text-center text-muted"><span class="spinner-border spinner-border-sm"></span></div>
+  }
+</app-slide-panel>

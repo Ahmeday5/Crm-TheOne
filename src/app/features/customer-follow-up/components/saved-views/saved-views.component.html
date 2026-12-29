@@ -1,0 +1,21 @@
+@for (view of store.views(); track view.id) {
+  <span class="sv">
+    <button type="button" class="sv__apply" (click)="applied.emit(view)"><i class="fa-solid fa-bookmark" aria-hidden="true"></i>{{ view.name }}</button>
+    <button type="button" class="sv__remove" [attr.aria-label]="'customerFollowUp.views.remove' | translate: { name: view.name }" (click)="store.remove(view.id)">
+      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+    </button>
+  </span>
+}
+
+@if (naming()) {
+  <form class="sv__form" (ngSubmit)="save()">
+    <input class="form-control form-control-sm" name="viewName" autocomplete="off" [maxlength]="nameMax" [placeholder]="'customerFollowUp.views.name' | translate"
+           [attr.aria-label]="'customerFollowUp.views.name' | translate" [ngModel]="name()" (ngModelChange)="name.set($event)" />
+    <button type="submit" class="btn btn-sm btn-primary" [disabled]="!name().trim()">{{ 'common.save' | translate }}</button>
+    <button type="button" class="btn btn-sm btn-light" (click)="close()">{{ 'common.cancel' | translate }}</button>
+  </form>
+} @else if (!store.isFull()) {
+  <button type="button" class="btn btn-sm btn-light" (click)="naming.set(true)">
+    <i class="fa-regular fa-bookmark" aria-hidden="true"></i>{{ 'customerFollowUp.views.save' | translate }}
+  </button>
+}

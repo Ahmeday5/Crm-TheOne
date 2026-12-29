@@ -7,6 +7,7 @@ import {
   withCacheBypass,
   withCacheInvalidate,
   withInlineHandling,
+  withSilentErrors,
   withSkipLoader,
 } from '../../../core/http/http-context.tokens';
 import { ApiService } from '../../../core/services/api.service';
@@ -53,9 +54,11 @@ export class SupportTicketsService {
     );
   }
 
-  getById(id: number): Observable<SupportTicket> {
+  /** `silent`: the caller handles a failure (e.g. a role the API refuses) without a toast. */
+  getById(id: number, silent = false): Observable<SupportTicket> {
+    const context = withSkipLoader(withCache({ ttlMs: CACHE_TTL.SHORT }));
     return this.api.get<SupportTicket>(API_ENDPOINTS.supportTickets.byId(id), {
-      context: withSkipLoader(withCache({ ttlMs: CACHE_TTL.SHORT })),
+      context: silent ? withSilentErrors(context) : context,
     });
   }
 

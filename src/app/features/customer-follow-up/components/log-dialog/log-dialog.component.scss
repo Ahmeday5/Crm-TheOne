@@ -1,0 +1,41 @@
+@use 'breakpoints' as bp;
+
+.ld {
+  &__alert { display: flex; align-items: flex-start; gap: 0.5rem; padding: 0.6rem 0.8rem; margin-bottom: 0.75rem; font-size: var(--fs-sm); i { margin-top: 0.2rem; } }
+  &__last { margin-bottom: 0.9rem; font-size: var(--fs-sm); color: var(--text-2); overflow-wrap: anywhere; }
+  &__link { display: block; padding: 0.15rem 0; border: 0; background: none; color: var(--brand-500); font-weight: var(--fw-600); text-align: start; &:hover { text-decoration: underline; } }
+  &__legend { float: none; font-size: inherit; }
+  &__chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  &__outcomes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; @include bp.down(md) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  &__chip, &__outcome {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface-0);
+    color: var(--text-1);
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-600);
+    text-align: start;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+
+    &:hover { border-color: var(--tone, var(--brand-500)); }
+    &:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 1px; }
+    &.is-active { border-color: var(--tone, var(--brand-500)); background: var(--tone-soft, var(--brand-soft)); color: var(--tone, var(--brand-500)); }
+  }
+
+  &__outcome {
+    i { color: var(--tone); }
+    &[data-tone='success'] { --tone: var(--success); --tone-soft: var(--success-soft); }
+    &[data-tone='brand'] { --tone: var(--brand-500); --tone-soft: var(--brand-soft); }
+    &[data-tone='info'] { --tone: var(--info); --tone-soft: var(--info-soft); }
+    &[data-tone='warning'] { --tone: var(--warning); --tone-soft: var(--warning-soft); }
+    &[data-tone='danger'] { --tone: var(--danger); --tone-soft: var(--danger-soft); }
+    &[data-tone='muted'] { --tone: var(--text-2); --tone-soft: var(--surface-2); }
+  }
+
+  &__ticket { display: flex; flex-direction: column; gap: 0.6rem; padding: 0.85rem; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-1); .form-label { margin: 0; } }
+}

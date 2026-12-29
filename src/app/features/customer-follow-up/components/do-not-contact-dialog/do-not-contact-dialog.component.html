@@ -1,0 +1,16 @@
+<app-modal [open]="true" [title]="'customerFollowUp.dnc.title' | translate" icon="fa-solid fa-ban" iconTone="danger"
+           [closeOnBackdrop]="!submitting()" [closeOnEsc]="!submitting()" (closed)="cancelled.emit()">
+  <p class="text-muted">{{ 'customerFollowUp.dnc.hint' | translate: { name: customer().fullName } }}</p>
+  <label class="form-label fw-600" for="fu-dnc">{{ 'customerFollowUp.dnc.reason' | translate }} <span class="text-danger">*</span></label>
+  <textarea id="fu-dnc" class="form-control" rows="3" [maxlength]="reasonMax" [ngModel]="reason()" (ngModelChange)="reason.set($event)"></textarea>
+  @if (error() !== null) {
+    <div class="alert alert-danger py-2 mt-3 mb-0" role="alert">{{ error() || ('customerFollowUp.saveFailed' | translate) }}</div>
+  }
+  <ng-container modal-footer>
+    <button type="button" class="btn btn-light" [disabled]="submitting()" (click)="cancelled.emit()">{{ 'common.cancel' | translate }}</button>
+    <button type="button" class="btn btn-danger" [disabled]="submitting() || !reason().trim()" (click)="submit()">
+      @if (submitting()) { <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> }
+      {{ 'customerFollowUp.dnc.confirm' | translate }}
+    </button>
+  </ng-container>
+</app-modal>

@@ -1,0 +1,162 @@
+@let c = current();
+
+<app-modal [open]="true" [title]="'customerFollowUp.log.title' | translate: { name: c.fullName }" icon="fa-solid fa-phone-volume" size="lg"
+           [closeOnBackdrop]="false" [closeOnEsc]="!submitting()" (closed)="cancelled.emit()">
+
+  <!-- What to know before calling -->
+  @if (c.doNotContact) {
+    <div class="alert alert-danger ld__alert" role="alert">
+      <i class="fa-solid fa-ban" aria-hidden="true"></i>
+      <span>{{ 'customerFollowUp.guard.doNotContact' | translate: { reason: c.doNotContactReason } }}</span>
+    </div>
+  } @else if (c.status === 'NotInterested') {
+    <div class="alert alert-warning ld__alert" role="alert">
+      <i class="fa-solid fa-thumbs-down" aria-hidden="true"></i>
+      <span>
+        {{ 'customerFollowUp.guard.notInterested' | translate }}
+        @if (c.notInterestedReason) { ({{ 'customerFollowUp.notInterestedReason.' + c.notInterestedReason | translate }}) }
+      </span>
+    </div>
+  } @else if (c.isRecentlyContacted) {
+    <div class="alert alert-warning ld__alert" role="alert">
+      <i class="fa-solid fa-user-check" aria-hidden="true"></i>
+      <span>{{ 'customerFollowUp.guard.recent' | translate: { name: c.lastContactedByName, when: (c.lastContactedAt | timeAgo) } }}</span>
+    </div>
+  }
+  @if (c.openTickets > 0) {
+    <div class="alert alert-info ld__alert" role="status">
+      <i class="fa-solid fa-headset" aria-hidden="true"></i>
+      <span>
+        {{ 'customerFollowUp.guard.openTickets' | translate: { n: c.openTickets } }}
+        @for (t of openTickets(); track t.id) {
+          <button type="button" class="ld__link" (click)="ticketOpened.emit(t)">#{{ t.ticketNumber }} · {{ t.title }}</button>
+        }
+      </span>
+    </div>
+  }
+  @if (c.lastNote) {
+    <p class="ld__last"><strong>{{ 'customerFollowUp.log.lastNote' | translate }}</strong> {{ c.lastNote }}</p>
+  }
+
+  @if (!c.doNotContact) {
+    <div class="seg-toggle mb-3">
+      <button type="button" [class.is-active]="kind() === 'Contact'" [attr.aria-pressed]="kind() === 'Contact'" (click)="kind.set('Contact')">
+        <i class="fa-solid fa-phone" aria-hidden="true"></i>{{ 'customerFollowUp.logKind.Contact' | translate }}
+      </button>
+      <button type="button" [class.is-active]="kind() === 'Note'" [attr.aria-pressed]="kind() === 'Note'" (click)="kind.set('Note')">
+        <i class="fa-solid fa-note-sticky" aria-hidden="true"></i>{{ 'customerFollowUp.logKind.Note' | translate }}
+      </button>
+    </div>
+  }
+
+  @if (!isNote()) {
+    <fieldset class="mb-3">
+      <legend class="form-label fw-600 ld__legend">{{ 'customerFollowUp.log.channel' | translate }}</legend>
+      <div class="ld__chips">
+        @for (ch of channels; track ch) {
+          <button type="button" class="ld__chip" [class.is-active]="channel() === ch" [attr.aria-pressed]="channel() === ch" (click)="channel.set(ch)">
+            <i [class]="channelIcons[ch]" aria-hidden="true"></i>{{ 'customerFollowUp.channel.' + ch | translate }}
+          </button>
+        }
+      </div>
+    </fieldset>
+
+    <fieldset class="mb-3">
+      <legend class="form-label fw-600 ld__legend">{{ 'customerFollowUp.log.outcome' | translate }} <span class="text-danger">*</span></legend>
+      <div class="ld__outcomes">
+        @for (o of outcomes; track o) {
+          <button type="button" class="ld__outcome" [attr.data-tone]="outcomeMeta[o].tone" [class.is-active]="outcome() === o"
+                  [attr.aria-pressed]="outcome() === o" (click)="outcome.set(o)">
+            <i [class]="outcomeMeta[o].icon" aria-hidden="true"></i>{{ 'customerFollowUp.outcome.' + o | translate }}
+          </button>
+        }
+      </div>
+    </fieldset>
+
+    @if (outcome() === 'NotInterested') {
+      <div class="mb-3">
+        <label class="form-label fw-600" for="fu-reason">{{ 'customerFollowUp.log.reason' | translate }} <span class="text-danger">*</span></label>
+        <select id="fu-reason" class="form-select" [ngModel]="reason()" (ngModelChange)="reason.set($event)">
+          <option [ngValue]="null">{{ 'customerFollowUp.log.choose' | translate }}</option>
+          @for (r of reasons; track r) { <option [ngValue]="r">{{ 'customerFollowUp.notInterestedReason.' + r | translate }}</option> }
+        </select>
+      </div>
+    }
+
+    @if (outcome() === 'HasIssue') {
+      <div class="ld__ticket mb-3">
+        <span class="form-label fw-600">{{ 'customerFollowUp.log.ticket' | translate }}</span>
+        <div class="seg-toggle">
+          @for (m of ticketModes; track m) {
+            <button type="button" [class.is-active]="ticketMode() === m" [attr.aria-pressed]="ticketMode() === m"
+                    [disabled]="m === 'existing' && tickets().length === 0" (click)="ticketMode.set(m)">
+              {{ 'customerFollowUp.log.ticketMode.' + m | translate }}
+            </button>
+          }
+        </div>
+        @if (ticketMode() === 'existing') {
+          <select class="form-select" [attr.aria-label]="'customerFollowUp.log.ticket' | translate" [ngModel]="ticketId()" (ngModelChange)="ticketId.set($event)">
+            <option [ngValue]="null">{{ 'customerFollowUp.log.choose' | translate }}</option>
+            @for (t of tickets(); track t.id) { <option [ngValue]="t.id">#{{ t.ticketNumber }} · {{ t.title }}</option> }
+          </select>
+        }
+        @if (ticketMode() === 'new') {
+          <div class="row g-2">
+            <div class="col-12">
+              <input class="form-control" maxlength="200" [placeholder]="'customerFollowUp.log.ticketTitle' | translate"
+                     [attr.aria-label]="'customerFollowUp.log.ticketTitle' | translate" [ngModel]="ticketTitle()" (ngModelChange)="ticketTitle.set($event)" />
+            </div>
+            <div class="col-sm-6">
+              <select class="form-select" [attr.aria-label]="'customerFollowUp.filters.service' | translate" [ngModel]="ticketServiceId()" (ngModelChange)="ticketServiceId.set($event)">
+                @for (s of c.services; track s.id) { <option [ngValue]="s.id">{{ s.name }}</option> }
+              </select>
+            </div>
+            <div class="col-sm-6">
+              <select class="form-select" [attr.aria-label]="'customerFollowUp.filters.priority' | translate" [ngModel]="ticketPriority()" (ngModelChange)="ticketPriority.set($event)">
+                @for (p of ticketPriorities; track p) { <option [ngValue]="p">{{ 'customerFollowUp.priority.' + p | translate }}</option> }
+              </select>
+            </div>
+          </div>
+          <small class="text-muted">{{ 'customerFollowUp.log.ticketHint' | translate }}</small>
+        }
+      </div>
+    }
+  }
+
+  <div class="mb-3">
+    <label class="form-label fw-600" for="fu-note">{{ 'common.notes' | translate }}</label>
+    <textarea id="fu-note" class="form-control" rows="3" [maxlength]="noteMax" [placeholder]="'customerFollowUp.log.notePh' | translate"
+              [ngModel]="note()" (ngModelChange)="note.set($event)"></textarea>
+  </div>
+
+  @if (!isNote()) {
+    <div class="mb-3"><app-next-date-field [(value)]="nextAt" [required]="nextRequired()" /></div>
+    @if (c.contracts.length > 1) {
+      <div class="mb-3">
+        <label class="form-label fw-600" for="fu-contract">{{ 'customerFollowUp.log.contract' | translate }}</label>
+        <select id="fu-contract" class="form-select" [ngModel]="contractId()" (ngModelChange)="contractId.set($event)">
+          @for (x of c.contracts; track x.id) {
+            <option [ngValue]="x.id">#{{ x.id }} · {{ x.title }} ({{ 'customerFollowUp.contractState.' + x.state | translate }})</option>
+          }
+        </select>
+      </div>
+    }
+  }
+
+  @if (attempted() && problem(); as p) {
+    <div class="alert alert-danger ld__alert mb-0" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>{{ 'customerFollowUp.errors.' + p | translate }}</div>
+  } @else if (serverError()) {
+    <div class="alert alert-danger ld__alert mb-0" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>{{ serverError() }}</div>
+  }
+
+  <ng-container modal-footer>
+    <button type="button" class="btn btn-light" [disabled]="submitting()" (click)="cancelled.emit()">{{ 'common.cancel' | translate }}</button>
+    @if (hasNext()) {
+      <button type="button" class="btn btn-outline-primary" [disabled]="submitting()" (click)="submit(true)">{{ 'customerFollowUp.log.saveNext' | translate }}</button>
+    }
+    <button type="button" class="btn btn-primary" [disabled]="submitting()" (click)="submit(false)">
+      @if (submitting()) { <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> }
+      {{ 'common.save' | translate }}
+    </button>
+  </ng-container>
+</app-modal>

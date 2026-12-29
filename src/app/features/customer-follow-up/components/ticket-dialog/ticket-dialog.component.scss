@@ -1,0 +1,20 @@
+.td {
+  &__title { margin-bottom: 0.6rem; font-weight: var(--fw-700); overflow-wrap: anywhere; }
+  &__pills { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1rem; }
+  &__muted { margin: 0; font-size: var(--fs-sm); color: var(--text-3); }
+  &__text { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+
+  &__facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem 1rem;
+    margin-bottom: 1rem;
+    padding: 0.9rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface-1);
+
+    dt { font-size: var(--fs-xs); font-weight: var(--fw-500); color: var(--text-3); }
+    dd { margin: 0; font-weight: var(--fw-600); overflow-wrap: anywhere; }
+  }
+}

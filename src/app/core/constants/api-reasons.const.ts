@@ -105,6 +105,12 @@ export const API_REASON_MESSAGES: Record<string, { ar: string; en: string }> = {
   ad_not_found: { ar: 'الإعلان ده مش موجود', en: 'Ad not found' },
   ad_account_not_found: { ar: 'حساب الإعلانات ده مش موجود', en: 'Ad account not found' },
   invalid_ad_status: { ar: 'مينفعش تعمل كده على الإعلان في حالته الحالية', en: "Can't do that in the ad's current status" },
+
+  // ── Customer follow-ups ──
+  not_your_customer: { ar: 'العميل ده مش من عملائك', en: 'This is not one of your customers' },
+  customer_not_buyer: { ar: 'العميل ده مش ضمن المشترين', en: 'This customer is not a buyer' },
+  edit_window_closed: { ar: 'السجل ده مبقاش ينفع يتعدل أو يتمسح', en: 'This entry can no longer be edited or deleted' },
+  log_not_found: { ar: 'السجل ده مش موجود أو اتمسح', en: 'This entry was not found or was deleted' },
 };
 
 export function reasonMessage(reason: string | undefined, data: Record<string, unknown> | undefined, isAr: boolean, retryAfterSec?: number): string | null {

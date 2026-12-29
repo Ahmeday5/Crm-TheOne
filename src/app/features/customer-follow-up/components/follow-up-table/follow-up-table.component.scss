@@ -1,0 +1,65 @@
+@use 'breakpoints' as bp;
+
+:host { display: block; min-width: 0; }
+
+.ft-wrap { transition: opacity 0.15s ease; &.is-refreshing { opacity: 0.6; } }
+
+.ft {
+  font-size: var(--fs-sm);
+
+  th { white-space: nowrap; font-size: var(--fs-xs); color: var(--text-3); }
+  th, td { padding-inline: 0.5rem; }
+  td { vertical-align: top; }
+  tbody tr { cursor: pointer; }
+  tr.is-selected > td { background: var(--brand-soft); }
+  tr.is-blocked .ft__name { text-decoration: line-through; text-decoration-color: var(--danger); }
+
+  &__check { width: 1%; }
+  &__customer { min-width: 9rem; text-align: start; }
+  &__contract { min-width: 13rem; text-align: start; }
+  &__last { max-width: 14rem; }
+
+  &__name {
+    display: block;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-1);
+    font-weight: var(--fw-700);
+    text-align: start;
+
+    &:hover { color: var(--brand-500); }
+    &:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 2px; border-radius: var(--radius-sm); }
+  }
+
+  &__sub { display: block; font-size: var(--fs-xs); color: var(--text-3); }
+  &__strong { display: block; font-weight: var(--fw-600); color: var(--text-1); &.is-recent { color: var(--success); } }
+  &__note { margin-top: 0.25rem; font-size: var(--fs-xs); color: var(--text-2); }
+  &__none { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--warning); font-size: var(--fs-xs); font-weight: var(--fw-600); }
+  &__stack { display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; }
+  &__actions { display: inline-flex; gap: 0.35rem; @include bp.down(md) { flex-wrap: wrap; } }
+
+  &__more {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-top: 0.4rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--brand-500);
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-600);
+  }
+
+  &__others {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin-top: 0.5rem;
+    padding-top: 0.5rem;
+    border-top: 1px dashed var(--border);
+  }
+
+  .is-overdue { color: var(--danger); font-weight: var(--fw-600); }
+}

@@ -13,6 +13,7 @@ import { SETTINGS_ROUTES } from './features/settings/settings.routes';
 import { MARKETING_PUBLIC_ROUTES, MARKETING_ROUTES } from './features/marketing/marketing.routes';
 import { SALES_TRANSFERS_ROUTES } from './features/sales-transfers/sales-transfers.routes';
 import { SALES_OPS_ROOM_ROUTES } from './features/sales-ops-room/sales-ops-room.routes';
+import { CUSTOMER_FOLLOW_UP_ROUTES } from './features/customer-follow-up/customer-follow-up.routes';
 import { SERVICES_ROUTES } from './features/services/services.routes';
 import { DAILY_REPORTS_ROUTES } from './features/daily-reports/dailyReports.routes';
 import { WHATSAPP_ROUTES } from './features/whatsapp/whatsapp.routes';
@@ -55,6 +56,7 @@ export const routes: Routes = [
       ...MARKETING_ROUTES,
       ...SALES_TRANSFERS_ROUTES,
       ...SALES_OPS_ROOM_ROUTES,
+      ...CUSTOMER_FOLLOW_UP_ROUTES,
       ...DASHBOARD_ROUTES,
       ...LEADS_ROUTES,
       ...SALES_PHASES_ROUTES,

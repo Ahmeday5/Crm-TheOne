@@ -35,6 +35,7 @@ const PAGE_KEYWORDS: Record<string, string[]> = {
   '/notifications': ['notifications', 'alerts', 'اشعارات'],
   '/settings': ['settings', 'config', 'services', 'اعدادات', 'خدمات'],
   '/schedule': ['calendar', 'appointments', 'مواعيد', 'تقويم'],
+  '/customer-follow-up': ['follow up', 'renewals', 'متابعه', 'تجديد', 'عملاء'],
   '/contracts-management': ['contracts', 'عقود'],
   '/goals': ['goals', 'targets', 'اهداف', 'تارجت'],
   '/attendance': ['attendance', 'leave', 'vacation', 'check in', 'clock', 'حضور', 'انصراف', 'اجازه', 'بصمه'],

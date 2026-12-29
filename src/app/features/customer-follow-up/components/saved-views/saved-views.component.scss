@@ -1,0 +1,16 @@
+:host { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; min-width: 0; }
+
+.sv {
+  display: inline-flex;
+  align-items: stretch;
+  max-width: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-0);
+  overflow: hidden;
+  font-size: var(--fs-xs);
+
+  &__apply, &__remove { border: 0; background: none; color: var(--text-2); padding: 0.3rem 0.6rem; &:hover { background: var(--brand-soft); color: var(--brand-500); } }
+  &__apply { display: inline-flex; align-items: center; gap: 0.35rem; min-width: 0; font-weight: var(--fw-600); overflow-wrap: anywhere; }
+  &__form { display: flex; flex-wrap: wrap; gap: 0.4rem; .form-control { width: 11rem; } }
+}

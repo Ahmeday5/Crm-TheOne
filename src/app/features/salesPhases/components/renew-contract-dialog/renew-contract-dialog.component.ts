@@ -145,7 +145,9 @@ export class RenewContractDialogComponent implements OnInit {
         },
         error: (err: ApiError) => {
           this.submitting.set(false);
-          this.serverError.set(err?.message?.trim() || this.t('sales.renewal.failed'));
+          // 401 here is the server's "not your contract" (a dead session never reaches this point).
+          const refused = err?.status === 401 || err?.status === 403;
+          this.serverError.set(refused ? this.t('sales.renewal.notYours') : err?.message?.trim() || this.t('sales.renewal.failed'));
         },
       });
   }

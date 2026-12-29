@@ -40,6 +40,7 @@ const GROUPS: Grp[] = [
       res('priceQuotations', 'عروض الأسعار', 'Price quotations', CRUD_PRINT_EXPORT),
       res('salesTransfers', 'تحويلات المبيعات', 'Sales transfers', ['view', 'create']),
       res('salesOpsRoom', 'غرفة عمليات المبيعات', 'Sales ops room', VIEW_ONLY),
+      res('customerFollowUps', 'متابعة العملاء', 'Customer follow-up', ['view', 'viewAll', 'create', 'edit', 'delete', 'export']),
       res('salesPlaybook', 'دليل المبيعات', 'Sales playbook', ['view', 'create', 'edit', 'delete']),
       res('appointments', 'المواعيد', 'Appointments', DEFAULT_ACTIONS),
       res('customerMap', 'خريطة العملاء', 'Customer map', VIEW_ONLY),
@@ -225,6 +226,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Readonly<Record<Exclude<UserRole, 'Admin'
   SalesManager: [
     ...all('customers'), ...all('leads'), ...some('pipeline', 'view'), ...all('contracts'),
     ...all('priceQuotations'), ...all('salesTransfers'), ...some('salesOpsRoom', 'view'),
+    ...all('customerFollowUps'),
     ...all('salesPlaybook'), ...all('appointments'), ...some('customerMap', 'view'),
     ...all('whatsapp'), ...all('goals'), ...all('payments'),
     ...some('announcements', 'view'), ...some('notifications', 'view'),

@@ -23,9 +23,14 @@ export interface NavItem {
   icon: string;
   /** Roles allowed to see/use the item. Omit to allow all. */
   roles?: UserRole[];
+  /** Extra server-driven condition on top of `roles` — see `NavAccessService`. */
+  gate?: NavGate;
   /** Stay highlighted on nested routes too (e.g. `/whatsapp/chats/12`). */
   matchSubroutes?: boolean;
 }
+
+/** Pages whose visibility an Admin switches at runtime. */
+export type NavGate = 'customerFollowUps';
 
 export interface NavGroup {
   kind: 'group';
@@ -168,6 +173,14 @@ export const NAV_SECTIONS: NavSection[] = [
             path: '/leads/buyers',
             icon: 'fa-solid fa-handshake',
             roles: ['Admin', 'Sales', 'Support'],
+          },
+          // Admin + sales manager; reps only while the Admin opens it to them.
+          {
+            labelKey: 'sidebar.items.customerFollowUp',
+            path: '/customer-follow-up',
+            icon: 'fa-solid fa-phone-volume',
+            roles: ['Admin', 'Sales'],
+            gate: 'customerFollowUps',
           },
           {
             labelKey: 'sidebar.items.salesPipeline',
@@ -473,6 +486,7 @@ export const ROUTE_ROLE_MAP: Readonly<Record<string, UserRole[]>> = {
   'contracts-management': ['Admin', 'Sales'],
   'sales-transfers': ['Admin', 'Sales'],
   'sales-ops-room': ['Admin', 'SalesManager'],
+  'customer-follow-up': ['Admin', 'Sales'],
   'sale-contract': ['Admin', 'Sales'],
 
   // Support modules

@@ -1,0 +1,127 @@
+@let summary = store.summary();
+
+<app-page-header [title]="'customerFollowUp.title' | translate" [subtitle]="'customerFollowUp.subtitle' | translate" icon="fa-solid fa-phone-volume">
+  <app-mock-ribbon area="customerFollowUps" />
+  @if (access().canManageSettings) {
+    <button type="button" class="btn btn-light" (click)="settingsOpen.set(true)"><i class="fa-solid fa-sliders" aria-hidden="true"></i>{{ 'customerFollowUp.settings.title' | translate }}</button>
+  }
+</app-page-header>
+
+@if (isDemo) {
+  <div class="cfu-demo" role="status">
+    <i class="fa-solid fa-flask" aria-hidden="true"></i>
+    <span><strong>{{ 'customerFollowUp.demo.title' | translate }}</strong> {{ 'customerFollowUp.demo.text' | translate }}</span>
+  </div>
+}
+
+<div class="cfu-kpis">
+  <app-stat-card [label]="'customerFollowUp.kpi.customers' | translate" [value]="summary?.totalCustomers ?? '—'" icon="fa-solid fa-users" tone="info" />
+  <app-stat-card [label]="'customerFollowUp.kpi.contracts' | translate" [value]="summary?.totalContracts ?? '—'" icon="fa-solid fa-file-contract" tone="primary" />
+  <app-stat-card [label]="'customerFollowUp.kpi.activeValue' | translate" [value]="summary ? (summary.activeContractsValue | money) : '—'" icon="fa-solid fa-sack-dollar" tone="success" />
+  <app-stat-card [label]="'customerFollowUp.kpi.today' | translate" [value]="summary?.contactedToday ?? '—'" icon="fa-solid fa-phone" tone="purple" />
+  <app-stat-card [label]="'customerFollowUp.kpi.week' | translate" [value]="summary?.contactedLast7Days ?? '—'" icon="fa-solid fa-calendar-week" tone="orange" />
+</div>
+
+<div class="card">
+  <div class="card-body cfu">
+    <nav class="cfu-queues" [attr.aria-label]="'customerFollowUp.title' | translate">
+      @for (q of queues; track q) {
+        <button type="button" class="cfu-queue" [class.is-active]="store.queue() === q" [attr.aria-pressed]="store.queue() === q"
+                [title]="'customerFollowUp.queueHint.' + q | translate" (click)="store.setQueue(q)">
+          <i [class]="queueIcons[q]" aria-hidden="true"></i>{{ 'customerFollowUp.queue.' + q | translate }}
+          <span class="cfu-queue__count">{{ summary?.queues?.[q] ?? '—' }}</span>
+        </button>
+      }
+    </nav>
+
+    <div class="cfu-tools">
+      <div class="cfu-search">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <input type="search" class="form-control" [placeholder]="'customerFollowUp.searchPh' | translate" [attr.aria-label]="'common.search' | translate"
+               [ngModel]="store.filters().Search ?? ''" (ngModelChange)="onSearch($event)" />
+      </div>
+      <select class="form-select cfu-sort" [attr.aria-label]="'customerFollowUp.sortBy' | translate" [ngModel]="store.sort()" (ngModelChange)="store.setSort($event)">
+        @for (s of sorts; track s) { <option [ngValue]="s">{{ 'customerFollowUp.sort.' + s | translate }}</option> }
+      </select>
+      <button type="button" class="btn" [class.btn-primary]="chips().length > 0" [class.btn-light]="chips().length === 0" (click)="filtersOpen.set(true)">
+        <i class="fa-solid fa-filter" aria-hidden="true"></i>{{ 'customerFollowUp.filters.title' | translate }}
+        @if (chips().length) { <span class="badge text-bg-light">{{ chips().length }}</span> }
+      </button>
+      @if (access().canExport) {
+        <app-table-tools class="ms-auto" [reportTitle]="'customerFollowUp.title' | translate" [columns]="exportColumns()" [rows]="store.rows()" [fetchAll]="fetchAllRows"
+                         [disabled]="store.loading() || store.count() === 0" [showRefresh]="true" (refresh)="store.reload()" />
+      }
+    </div>
+
+    <div class="cfu-row">
+      <span class="cfu-row__label">{{ 'customerFollowUp.filters.contractState' | translate }}</span>
+      @for (s of contractStates; track s) {
+        <button type="button" class="cfu-state" [class.is-active]="isStateOn(s)" [attr.aria-pressed]="isStateOn(s)" (click)="toggleState(s)">
+          <i [class]="contractStateMeta[s].icon" aria-hidden="true"></i>{{ 'customerFollowUp.contractState.' + s | translate }}
+          <!-- Counts of the other states read 0 once one is picked, so they are hidden. -->
+          @if (summary && (isStateOn(s) || !store.filters().ContractState?.length)) { <strong>{{ summary.byContractState[s] }}</strong> }
+        </button>
+      }
+    </div>
+
+    <div class="cfu-row">
+      <app-saved-views [queue]="store.queue()" [sort]="store.sort()" [filters]="store.filters()" (applied)="store.applyView($event)" />
+      @for (chip of chips(); track chip.keys[0]) {
+        <button type="button" class="cfu-chip" [attr.aria-label]="'customerFollowUp.filters.remove' | translate: { name: chip.label }" (click)="removeChip(chip)">
+          <span>{{ chip.label }}: <strong>{{ chip.value }}</strong></span><i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      }
+      @if (chips().length > 1) { <button type="button" class="btn btn-sm btn-link" (click)="clearFilters()">{{ 'customerFollowUp.filters.reset' | translate }}</button> }
+    </div>
+
+    @if (store.selection().size > 0) {
+      <div class="cfu-bulk" role="status">
+        <strong>{{ 'customerFollowUp.bulk.selected' | translate: { n: store.selection().size } }}</strong>
+        @if (store.selection().size > bulkMax) { <span class="text-danger small">{{ 'customerFollowUp.bulk.tooMany' | translate: { n: bulkMax } }}</span> }
+        <button type="button" class="btn btn-sm btn-primary" [disabled]="store.selection().size > bulkMax" (click)="bulkOpen.set(true)">
+          <i class="fa-solid fa-calendar-plus" aria-hidden="true"></i>{{ 'customerFollowUp.bulk.title' | translate }}
+        </button>
+        <button type="button" class="btn btn-sm btn-light" (click)="store.clearSelection()">{{ 'customerFollowUp.bulk.clear' | translate }}</button>
+      </div>
+    }
+
+    @if (store.error() !== null) {
+      <app-load-error [message]="store.error() || null" [loading]="store.loading()" (retry)="store.reload()" />
+    } @else if (store.rows().length === 0 && store.loading()) {
+      <div class="p-5 text-center text-muted"><span class="spinner-border spinner-border-sm me-2"></span>{{ 'common.loading' | translate }}</div>
+    } @else if (store.rows().length === 0) {
+      <app-empty-state [compact]="true" icon="fa-solid fa-user-check" [message]="'customerFollowUp.empty' | translate" [loading]="store.loading()" (retry)="store.reload()" />
+    } @else {
+      <app-follow-up-table [rows]="store.rows()" [selection]="store.selection()" [allSelected]="store.allOnPageSelected()" [refreshing]="store.loading()"
+                           [canWrite]="access().canCreate" [contractLinks]="contractActions()" [ticketsLoadingId]="ticketsLoadingId()"
+                           (opened)="openCustomer($event.customerId)" (ticketsRequested)="openTickets($event)" (logRequested)="logTarget.set($event)"
+                           (toggled)="store.toggleSelected($event)" (pageToggled)="store.toggleSelectPage()" />
+      <app-pagination [pageIndex]="store.pageIndex()" [pageSize]="store.pageSize()" [count]="store.count()" [pageSizeOptions]="pageSizeOptions"
+                      [disabled]="store.loading()" (pageChange)="store.setPage($event)" (pageSizeChange)="store.setPageSize($event)" />
+    }
+  </div>
+</div>
+
+@if (openCustomerId(); as id) {
+  <app-follow-up-customer-panel [customerId]="id" [version]="panelVersion()" [canWrite]="access().canCreate" [contractActions]="contractActions()" [covered]="panelCovered()" [focusTickets]="panelOnTickets()"
+                                (ticketOpened)="ticketTarget.set({ ticket: $event.ticket, customerName: $event.customer.fullName })"
+                                (closed)="openCustomerId.set(null)" (changed)="store.reload()" (logRequested)="logTarget.set($event)" (blockRequested)="blockTarget.set($event)"
+                                (renewRequested)="openRenew($event)" (newContractRequested)="newContractFor.set($event)" />
+}
+@if (filtersOpen()) {
+  <app-follow-up-filters-panel [filters]="store.filters()" [lookups]="lookups()" [showPeople]="access().scope === 'All'" (applied)="applyFilters($event)" (closed)="filtersOpen.set(false)" />
+}
+<!-- Tracked by customer: "save & next" opens a fresh form for the next one. -->
+@for (target of logTarget() ? [logTarget()!] : []; track target.customerId) {
+  <app-follow-up-log-dialog [customer]="target" [hasNext]="hasNext()" (saved)="onLogSaved($event)" (cancelled)="logTarget.set(null)"
+                            (ticketOpened)="ticketTarget.set({ ticket: $event, customerName: target.fullName })" />
+}
+@if (blockTarget(); as target) { <app-do-not-contact-dialog [customer]="target" (saved)="onBlocked()" (cancelled)="blockTarget.set(null)" /> }
+@if (settingsOpen()) { <app-follow-up-settings-dialog (saved)="onSettingsSaved()" (cancelled)="settingsOpen.set(false)" /> }
+@if (bulkOpen()) { <app-bulk-schedule-dialog [customerIds]="selectedIds()" (saved)="onBulkSaved($event)" (cancelled)="bulkOpen.set(false)" /> }
+@if (renewTarget(); as target) { <app-renew-contract-dialog [contract]="target" (renewed)="onContractSaved()" (cancel)="renewTarget.set(null)" /> }
+@if (newContractFor(); as id) { <app-contract-form-dialog [presetCustomerId]="id" (created)="onContractSaved()" (cancel)="newContractFor.set(null)" /> }
+@if (ticketTarget(); as target) {
+  <app-follow-up-ticket-dialog [ticket]="target.ticket" [customerName]="target.customerName" [canEdit]="canEditTickets()" (editRequested)="editTicketId.set($event)" (closed)="ticketTarget.set(null)" />
+}
+@if (editTicketId(); as id) { <app-support-ticket-form-dialog [ticketId]="id" (updated)="onTicketUpdated()" (cancel)="editTicketId.set(null)" /> }

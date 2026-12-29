@@ -1,0 +1,34 @@
+@let t = ticket();
+
+<app-modal [open]="true" [title]="'customerFollowUp.ticket.title' | translate: { n: t.ticketNumber }" icon="fa-solid fa-headset" iconTone="orange" (closed)="closed.emit()">
+  <h5 class="td__title">{{ t.title }}</h5>
+  <div class="td__pills">
+    <span class="ft-pill" [attr.data-tone]="statusTones[t.statusName]">{{ statusKey() | translate }}</span>
+    <span class="ft-pill" [attr.data-tone]="priorityTones[t.priorityName]">{{ 'customerFollowUp.ticket.priority' | translate }}: {{ 'customerFollowUp.priority.' + t.priorityName | translate }}</span>
+  </div>
+
+  <dl class="td__facts">
+    <div><dt>{{ 'customerFollowUp.table.customer' | translate }}</dt><dd>{{ customerName() }}</dd></div>
+    <div><dt>{{ 'customerFollowUp.ticket.opened' | translate }}</dt><dd [title]="t.createdAt | cairoDate">{{ t.createdAt | timeAgo }}</dd></div>
+    @if (t.resolvedAt) { <div><dt>{{ 'customerFollowUp.ticket.resolved' | translate }}</dt><dd>{{ t.resolvedAt | cairoDate }}</dd></div> }
+    @if (details(); as d) {
+      <div><dt>{{ 'customerFollowUp.filters.service' | translate }}</dt><dd>{{ d.serviceName || '—' }}</dd></div>
+      <div><dt>{{ 'customerFollowUp.ticket.by' | translate }}</dt><dd>{{ d.createdByName || '—' }}</dd></div>
+    }
+  </dl>
+
+  @if (loading()) {
+    <p class="td__muted"><span class="spinner-border spinner-border-sm me-2"></span>{{ 'common.loading' | translate }}</p>
+  } @else if (unavailable()) {
+    <p class="td__muted">{{ 'customerFollowUp.ticket.unavailable' | translate }}</p>
+  } @else if (details()?.description) {
+    <p class="td__text">{{ details()?.description }}</p>
+  }
+
+  <ng-container modal-footer>
+    <button type="button" class="btn btn-light" (click)="closed.emit()">{{ 'common.close' | translate }}</button>
+    @if (canEdit()) {
+      <button type="button" class="btn btn-primary" (click)="editRequested.emit(t.id)"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>{{ 'customerFollowUp.ticket.edit' | translate }}</button>
+    }
+  </ng-container>
+</app-modal>

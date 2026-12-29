@@ -24,6 +24,7 @@ import { ToastService } from '../../../../core/services/toast.service';
 import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state.component';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
 import { PageHeaderComponent } from '../../../../shared/components/page-header/page-header.component';
+import { formatCairoDate } from '../../../../shared/pipes/cairo-date.pipe';
 import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
 import { AppNotification, PagedResult } from '../../../../shared/models';
 import { AppUser } from '../../../../core/models/user.model';
@@ -258,14 +259,7 @@ export class NotificationsCenterComponent implements OnInit, AfterViewInit, OnDe
     return relativeTime(n.createdAt, this.lang.lang());
   }
   fullDate(iso: string): string {
-    try {
-      return new Date(iso).toLocaleString(
-        this.lang.lang() === 'ar' ? 'ar-EG' : 'en-US',
-        { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' },
-      );
-    } catch {
-      return iso;
-    }
+    return formatCairoDate(iso, this.lang.lang(), 'datetime', iso);
   }
 
   userLabel(u: AppUser): string {

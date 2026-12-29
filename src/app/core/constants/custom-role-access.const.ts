@@ -20,6 +20,7 @@ export const CUSTOM_ROLE_PAGE_RESOURCES: Readonly<Record<string, readonly string
   '/leads/buyers': ['customers'],
   '/leads/sales-pipeline': ['pipeline'],
   '/leads': ['customers', 'leads'],
+  '/customer-follow-up': ['customerFollowUps'],
   '/customers/map': ['customerMap'],
   '/customers': ['customers'],
   '/price-offers': ['priceQuotations'],

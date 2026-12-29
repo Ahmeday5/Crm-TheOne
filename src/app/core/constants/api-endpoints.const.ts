@@ -141,6 +141,26 @@ export const API_ENDPOINTS = {
     /** GET one customer's transfer timeline, newest first. */
     customer: (customerId: number | string) => `SalesTransfers/customers/${customerId}`,
   },
+  /** Buyers + their contracts + the follow-up log (`/customer-follow-up`). Runs on a mock while `CONTRACT_MOCKS.customerFollowUps` is on. */
+  customerFollowUps: {
+    /** GET — may the caller open the page, and on whose customers? Never 403. */
+    access: 'CustomerFollowUps/access',
+    /** GET · PUT (Admin) — the "open to sales reps" switch and the day thresholds. */
+    settings: 'CustomerFollowUps/settings',
+    /** GET paged. */
+    list: 'CustomerFollowUps',
+    /** GET — tab counters + KPIs, same filters as the list. */
+    summary: 'CustomerFollowUps/summary',
+    customer: (customerId: number) => `CustomerFollowUps/customers/${customerId}`,
+    /** GET paged (newest first) · POST a contact or a note. */
+    logs: (customerId: number) => `CustomerFollowUps/customers/${customerId}/logs`,
+    /** PUT `{ note }` · DELETE. */
+    log: (logId: number) => `CustomerFollowUps/logs/${logId}`,
+    /** PUT `{ doNotContact, reason }`. */
+    doNotContact: (customerId: number) => `CustomerFollowUps/customers/${customerId}/do-not-contact`,
+    /** POST `{ customerIds, nextFollowUpAt }`. */
+    bulkSchedule: 'CustomerFollowUps/bulk/schedule',
+  },
   customerNotes: {
     /** GET every note on the customer, each with its writer's name (several sales reps after a transfer). */
     list: (customerId: number | string) => `CustomerNotes/customer/${customerId}`,

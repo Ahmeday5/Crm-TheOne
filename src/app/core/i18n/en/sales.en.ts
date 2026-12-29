@@ -320,6 +320,7 @@ const sales: TranslationFile<'sales'> = {
       submit: 'Renew contract',
       success: 'Contract renewed',
       failed: "Couldn't renew the contract — please try again.",
+      notYours: "Someone else created this contract, so you can't renew it. Ask the sales manager to renew it.",
       currentPeriod: 'Current period',
       newPeriod: 'New period',
       openEnded: 'Open-ended',
@@ -355,6 +356,7 @@ const sales: TranslationFile<'sales'> = {
 
     contractDetails: {
       back: 'Back to contracts',
+      backToFollowUp: 'Back to customer follow-up',
       open: 'Contract details',
       info: 'Contract info',
       description: 'Description',

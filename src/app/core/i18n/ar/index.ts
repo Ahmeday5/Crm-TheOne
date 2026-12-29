@@ -49,6 +49,7 @@ import roles from './roles.ar';
 import salesTransfers from './salesTransfers.ar';
 import contractExpiry from './contractExpiry.ar';
 import salesOpsRoom from './salesOpsRoom.ar';
+import customerFollowUp from './customerFollowUp.ar';
 
 const ar: Translations = {
   ...common,
@@ -101,6 +102,7 @@ const ar: Translations = {
   ...salesTransfers,
   ...contractExpiry,
   ...salesOpsRoom,
+  ...customerFollowUp,
 };
 
 export default ar;

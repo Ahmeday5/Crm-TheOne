@@ -1,0 +1,16 @@
+<app-modal [open]="true" [title]="'customerFollowUp.bulk.title' | translate" icon="fa-solid fa-calendar-plus"
+           [closeOnBackdrop]="!submitting()" [closeOnEsc]="!submitting()" (closed)="cancelled.emit()">
+  <p class="text-muted">{{ 'customerFollowUp.bulk.hint' | translate: { n: customerIds().length } }}</p>
+  <app-next-date-field [(value)]="nextAt" [required]="true" />
+  @if (nextAt() && !valid()) { <p class="text-danger small mt-2 mb-0">{{ 'customerFollowUp.errors.nextInPast' | translate }}</p> }
+  @if (error() !== null) {
+    <div class="alert alert-danger py-2 mt-3 mb-0" role="alert">{{ error() || ('customerFollowUp.saveFailed' | translate) }}</div>
+  }
+  <ng-container modal-footer>
+    <button type="button" class="btn btn-light" [disabled]="submitting()" (click)="cancelled.emit()">{{ 'common.cancel' | translate }}</button>
+    <button type="button" class="btn btn-primary" [disabled]="submitting() || !valid()" (click)="submit()">
+      @if (submitting()) { <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> }
+      {{ 'customerFollowUp.bulk.confirm' | translate }}
+    </button>
+  </ng-container>
+</app-modal>

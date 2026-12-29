@@ -1,0 +1,33 @@
+@use 'breakpoints' as bp;
+
+.fp {
+  display: flex;
+  flex-direction: column;
+  gap: 1.4rem;
+
+  h6 { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; font-weight: var(--fw-700); i { color: var(--brand-500); } }
+
+  &__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem; align-items: start; @include bp.down(sm) { grid-template-columns: minmax(0, 1fr); } }
+  &__field { min-width: 0; .form-label { float: none; margin-bottom: 0.3rem; font-size: var(--fs-xs); font-weight: var(--fw-600); color: var(--text-2); } }
+  &__range { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem; .form-control { padding-inline: 0.5rem; } }
+
+  &__foot {
+    // Sits flush on the panel's edge: cancels the panel body's own padding.
+    --panel-pad: 1.25rem;
+
+    position: sticky;
+    bottom: calc(-1 * var(--panel-pad));
+    margin: 0 calc(-1 * var(--panel-pad)) calc(-1 * var(--panel-pad));
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding: 0.75rem var(--panel-pad);
+    border-top: 1px solid var(--border);
+    background: var(--surface-0);
+
+    @include bp.down(sm) { --panel-pad: 1rem; }
+  }
+}

@@ -1,0 +1,135 @@
+<div class="table-responsive ft-wrap" [class.is-refreshing]="refreshing()" [attr.aria-busy]="refreshing()">
+  <table class="table table-hover align-middle mb-0 ft" appResponsiveTable [rtPrimaryCol]="canWrite() ? 1 : 0">
+    <thead>
+      <tr>
+        @if (canWrite()) {
+          <th class="ft__check" data-label="">
+            <input type="checkbox" class="form-check-input" [checked]="allSelected()" (change)="pageToggled.emit()"
+                   [attr.aria-label]="'customerFollowUp.table.selectPage' | translate" />
+          </th>
+        }
+        <th>{{ 'customerFollowUp.table.customer' | translate }}</th>
+        <th>{{ 'customerFollowUp.table.contract' | translate }}</th>
+        <th>{{ 'customerFollowUp.table.status' | translate }}</th>
+        <th>{{ 'customerFollowUp.table.lastContact' | translate }}</th>
+        <th>{{ 'customerFollowUp.table.next' | translate }}</th>
+        <th>{{ 'customerFollowUp.table.priority' | translate }}</th>
+        <th class="rt-actions text-end">{{ 'common.actions' | translate }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of rows(); track row.customerId) {
+        <tr [class.is-selected]="selection().has(row.customerId)" [class.is-blocked]="row.doNotContact" (click)="onRowClick($event, row)">
+          @if (canWrite()) {
+            <td class="ft__check">
+              <input type="checkbox" class="form-check-input" [checked]="selection().has(row.customerId)" (change)="toggled.emit(row.customerId)"
+                     [attr.aria-label]="'customerFollowUp.table.select' | translate: { name: row.fullName }" />
+            </td>
+          }
+
+          <td class="ft__customer">
+            <button type="button" class="ft__name" (click)="opened.emit(row)">{{ row.fullName }}</button>
+            @if (row.companyName) { <span class="ft__sub">{{ row.companyName }}</span> }
+            <span class="ft__sub">
+              @if (row.phone) { <bdi>{{ row.phone }}</bdi> · }
+              {{ row.salesPersonName ?? ('customerFollowUp.unassigned' | translate) }}
+            </span>
+          </td>
+
+          <td class="ft__contract">
+            @if (row.contracts[0]; as current) {
+              <app-contract-summary [contract]="current" [linked]="contractLinks()" />
+              @if (row.contracts.length > 1) {
+                <button type="button" class="ft__more" [attr.aria-expanded]="isExpanded(row)" (click)="toggleContracts(row)">
+                  <i class="fa-solid" [class.fa-chevron-down]="!isExpanded(row)" [class.fa-chevron-up]="isExpanded(row)" aria-hidden="true"></i>
+                  {{ (isExpanded(row) ? 'customerFollowUp.table.hideContracts' : 'customerFollowUp.table.moreContracts') | translate: { n: row.contracts.length - 1 } }}
+                </button>
+                @if (isExpanded(row)) {
+                  <div class="ft__others">
+                    @for (c of row.contracts.slice(1); track c.id) { <app-contract-summary [contract]="c" [linked]="contractLinks()" /> }
+                  </div>
+                }
+              }
+            } @else {
+              <span class="ft__none"><i class="fa-solid fa-file-circle-question" aria-hidden="true"></i>{{ 'customerFollowUp.table.noContract' | translate }}</span>
+            }
+          </td>
+
+          <td>
+            <div class="ft__stack">
+              <span class="ft-pill" [attr.data-tone]="statusMeta[row.status].tone">
+                <i [class]="statusMeta[row.status].icon" aria-hidden="true"></i>{{ 'customerFollowUp.status.' + row.status | translate }}
+              </span>
+              @if (row.notInterestedReason) { <span class="ft__sub">{{ 'customerFollowUp.notInterestedReason.' + row.notInterestedReason | translate }}</span> }
+              @if (row.doNotContact) {
+                <span class="ft-pill" data-tone="danger" [appTip]="row.doNotContactReason ?? ''">
+                  <i class="fa-solid fa-ban" aria-hidden="true"></i>{{ 'customerFollowUp.doNotContact' | translate }}
+                </span>
+              }
+              @if (row.openTickets > 0) {
+                <button type="button" class="ft-pill ft-pill--action" data-tone="danger" [disabled]="ticketsLoadingId() === row.customerId"
+                        [title]="'customerFollowUp.ticket.open' | translate" (click)="ticketsRequested.emit(row)">
+                  @if (ticketsLoadingId() === row.customerId) { <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> }
+                  @else { <i class="fa-solid fa-headset" aria-hidden="true"></i> }
+                  {{ 'customerFollowUp.table.openTickets' | translate: { n: row.openTickets } }}
+                </button>
+              }
+            </div>
+          </td>
+
+          <td class="ft__last">
+            @if (row.lastContactedAt) {
+              <span class="ft__strong" [class.is-recent]="row.isRecentlyContacted" [title]="row.lastContactedAt | cairoDate">{{ row.lastContactedAt | timeAgo }}</span>
+              <span class="ft__sub">{{ row.lastContactedByName }}</span>
+            } @else {
+              <span class="ft__sub">{{ 'customerFollowUp.table.never' | translate }}</span>
+            }
+            @if (row.lastNote) { <span class="ft__note" appClampText="2" [clampTitle]="row.fullName">{{ row.lastNote }}</span> }
+          </td>
+
+          <td>
+            @if (row.nextFollowUpAt) {
+              <span class="ft__strong" [class.is-overdue]="row.isOverdue">{{ row.nextFollowUpAt | cairoDate }}</span>
+              @if (row.isOverdue) { <span class="ft__sub is-overdue">{{ 'customerFollowUp.table.overdue' | translate }}</span> }
+            } @else {
+              <span class="ft__sub">—</span>
+            }
+          </td>
+
+          <td>
+            <span class="ft-pill" [attr.data-tone]="priorityTones[row.priority]">{{ 'customerFollowUp.priority.' + row.priority | translate }}</span>
+            @for (reason of row.priorityReasons; track reason) {
+              <span class="ft__sub">{{ 'customerFollowUp.priorityReason.' + reason | translate }}</span>
+            }
+          </td>
+
+          <td class="rt-actions text-end">
+            <div class="ft__actions">
+              @if (canWrite()) {
+                <button type="button" class="btn btn-sm btn-primary text-nowrap" (click)="logRequested.emit(row)">
+                  <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>{{ 'customerFollowUp.log.action' | translate }}
+                </button>
+              }
+              @if (!row.doNotContact) {
+                @if (telHref(row.phone); as tel) {
+                  <a class="btn btn-sm btn-light" [href]="tel" [attr.aria-label]="'customerFollowUp.table.call' | translate" [title]="'customerFollowUp.table.call' | translate">
+                    <i class="fa-solid fa-phone" aria-hidden="true"></i>
+                  </a>
+                }
+                @if (whatsAppHref(row.phone); as wa) {
+                  <a class="btn btn-sm btn-light" [href]="wa" target="_blank" rel="noopener" aria-label="WhatsApp" title="WhatsApp">
+                    <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
+                  </a>
+                }
+              }
+              <button type="button" class="btn btn-sm btn-light" (click)="opened.emit(row)"
+                      [attr.aria-label]="'common.details' | translate" [title]="'common.details' | translate">
+                <i class="fa-solid fa-eye" aria-hidden="true"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

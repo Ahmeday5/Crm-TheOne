@@ -1,4 +1,4 @@
-import { notificationIcon, notificationQuery, notificationRoute, notificationTone } from './notification-ui.util';
+import { notificationIcon, notificationQuery, notificationRoute, notificationTone, relativeTime } from './notification-ui.util';
 
 describe('contract notifications', () => {
   const n = (type: string, id: number | null = 42) => ({
@@ -59,5 +59,27 @@ describe('payment notifications (type 27)', () => {
   it('use the cheque icon in the info tone', () => {
     expect(notificationIcon('PaymentConfirmedByCustomer')).toContain('money-check');
     expect(notificationTone('27')).toBe('info');
+  });
+});
+
+describe('customer follow-up notifications', () => {
+  const n = (type: string, relatedEntityType: string) => ({ type, relatedEntityType, relatedEntityId: 7 });
+
+  it('open that customer on the follow-up page, whatever the type', () => {
+    for (const type of ['UpcomingFollowUp', 'CustomerIssueResolved', '58']) {
+      expect(notificationRoute(n(type, 'CustomerFollowUp'), 'SalesManager')).toEqual(['/customer-follow-up']);
+      expect(notificationQuery(n(type, 'CustomerFollowUp'))).toEqual({ customer: '7' });
+    }
+    expect(notificationRoute(n('UpcomingFollowUp', 'CustomerFollowUp'), 'Support')).toBeNull();
+  });
+
+  it('leave the same type from other sources where it was', () => {
+    expect(notificationRoute(n('UpcomingFollowUp', 'Customer'), 'Sales')).toEqual(['/leads/sales-leadsCustomer']);
+    expect(notificationQuery(n('UpcomingFollowUp', 'Customer'))).toBeUndefined();
+  });
+
+  it('read a timestamp without a zone as UTC', () => {
+    const utcNow = new Date().toISOString().replace('Z', '');
+    expect(relativeTime(utcNow, 'en')).toBe(relativeTime(`${utcNow}Z`, 'en'));
   });
 });

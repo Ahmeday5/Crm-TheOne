@@ -1,0 +1,28 @@
+@let c = contract();
+
+<div class="cs" [attr.data-tone]="meta().tone">
+  <div class="cs__top">
+    <span class="cs__state"><i [class]="meta().icon" aria-hidden="true"></i>{{ 'customerFollowUp.contractState.' + c.state | translate }}</span>
+    @if (linked()) {
+      <a class="cs__title cs__title--link" [routerLink]="['/contracts', c.id]" [queryParams]="{ from: 'customer-follow-up' }"
+         [title]="'customerFollowUp.contract.open' | translate: { name: c.title }">#{{ c.id }} · {{ c.title }}</a>
+    } @else {
+      <span class="cs__title" [title]="c.title">#{{ c.id }} · {{ c.title }}</span>
+    }
+  </div>
+  <div class="cs__meta">
+    <span>{{ start() }} <i class="fa-solid cs__arrow" [class.fa-arrow-left]="isRtl()" [class.fa-arrow-right]="!isRtl()" aria-hidden="true"></i> {{ end() }}</span>
+    <strong>{{ c.price | money }}</strong>
+  </div>
+  @if (progress() !== null) {
+    <div class="cs__bar" aria-hidden="true"><span [style.width.%]="progress()"></span></div>
+  }
+  <div class="cs__foot">
+    @if (remaining(); as r) {
+      <span class="cs__days">{{ 'customerFollowUp.contract.' + r.key | translate: { n: r.n } }}</span>
+    }
+    @if (c.renewalsCount > 0) {
+      <span>{{ 'customerFollowUp.contract.renewals' | translate: { n: c.renewalsCount } }}</span>
+    }
+  </div>
+</div>

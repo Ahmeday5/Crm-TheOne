@@ -5,6 +5,7 @@ import {
   ANNOUNCEMENT_ENTITY,
   CLIENT_REQUEST_ENTITY,
   CONTRACT_ENTITY,
+  CUSTOMER_FOLLOW_UP_ENTITY,
   LEAVE_REQUEST_ENTITY,
   PROJECT_ENTITY,
   NotificationType,
@@ -16,6 +17,7 @@ import {
   isWhatsAppNotification,
   notificationTypeName,
 } from './notification.model';
+import { parseUtc } from '../../pipes/cairo-date.pipe';
 import { departmentOf } from '../../../core/utils/role-access.util';
 
 /** The fields of a notification (or its live toast) that decide where it leads. */
@@ -53,7 +55,7 @@ export function notificationIcon(type: NotificationType): string {
     case 'NewCustomerAssigned': return 'fa-solid fa-user-plus';
     case 'CustomerTransferredToSupport': return 'fa-solid fa-right-left';
     case 'AppointmentScheduled': return 'fa-solid fa-calendar-check';
-    case 'FollowUpReminder': return 'fa-solid fa-bell-concierge';
+    case 'UpcomingFollowUp': return 'fa-solid fa-bell-concierge';
     case 'TaskAssigned': return 'fa-solid fa-list-check';
     case 'ProjectAssigned': return 'fa-solid fa-diagram-project';
     case 'GoalAssigned': return 'fa-solid fa-bullseye';
@@ -80,6 +82,7 @@ export function notificationIcon(type: NotificationType): string {
     case 'CustomersTransferredToYou': return 'fa-solid fa-people-arrows';
     case 'CustomersReturned': return 'fa-solid fa-arrow-rotate-left';
     case 'CustomersTransferredFromYou': return 'fa-solid fa-person-walking-arrow-right';
+    case 'CustomerIssueResolved': return 'fa-solid fa-phone-volume';
     case 'MarketingRequestCreated': return 'fa-solid fa-inbox';
     case 'MarketingRequestStatusChanged': return 'fa-solid fa-arrows-rotate';
     case 'MarketingTaskAssigned': return 'fa-solid fa-list-check';
@@ -112,7 +115,7 @@ export function notificationTone(type: NotificationType): string {
     case 'NewCustomerAssigned': return 'success';
     case 'CustomerTransferredToSupport': return 'purple';
     case 'AppointmentScheduled': return 'info';
-    case 'FollowUpReminder': return 'warning';
+    case 'UpcomingFollowUp': return 'warning';
     case 'TaskAssigned': return 'primary';
     case 'ProjectAssigned': return 'success';
     case 'GoalAssigned': return 'purple';
@@ -139,6 +142,7 @@ export function notificationTone(type: NotificationType): string {
     case 'CustomersTransferredToYou': return 'primary';
     case 'CustomersReturned': return 'info';
     case 'CustomersTransferredFromYou': return 'warning';
+    case 'CustomerIssueResolved': return 'success';
     case 'MarketingRequestCreated': return 'warning';
     case 'MarketingRequestStatusChanged': return 'info';
     case 'MarketingTaskAssigned': return 'primary';
@@ -176,6 +180,8 @@ export function notificationQuery(n: NotificationTarget): Record<string, string>
     const id = n.relatedEntityType === PAYMENT_REQUEST_ENTITY ? n.relatedEntityId : null;
     return id ? { request: String(id) } : { status: 'CustomerConfirmed' };
   }
+  // Follow-up reminder: `/customer-follow-up?customer=<id>` opens that customer.
+  if (n.relatedEntityType === CUSTOMER_FOLLOW_UP_ENTITY && n.relatedEntityId) return { customer: String(n.relatedEntityId) };
   const t = notificationTypeName(n.type);
   if (t.startsWith('ClientRequest') || n.relatedEntityType === CLIENT_REQUEST_ENTITY) {
     // Lands on the requests list; the user opens the request themselves.
@@ -221,6 +227,10 @@ export function notificationRoute(n: NotificationTarget, userRole: UserRole | nu
 
   if (isPaymentNotification(n)) {
     return role && WHATSAPP_ROLES.includes(role) ? ['/payments'] : null;
+  }
+
+  if (entityType === CUSTOMER_FOLLOW_UP_ENTITY) {
+    return role === 'Admin' || role === 'Sales' ? ['/customer-follow-up'] : null;
   }
 
   // Sales transfers: open the batch (the rep sees the operations they received).
@@ -330,7 +340,7 @@ export function notificationRoute(n: NotificationTarget, userRole: UserRole | nu
     case 'NewCustomerAssigned':
     case 'CustomerTransferredToSupport':
     case 'CustomerReturnedToSales':
-    case 'FollowUpReminder':
+    case 'UpcomingFollowUp':
       return customerRoute(role);
 
     case 'TaskAssigned':
@@ -358,13 +368,13 @@ function customerRoute(role: UserRole | null): string[] | null {
   }
 }
 
-/** Localised "x minutes ago" relative timestamp. */
+/** Localised "x minutes ago" relative timestamp. The API sends UTC without a `Z`. */
 export function relativeTime(iso: string, lang: Lang): string {
   const dict = TRANSLATIONS[lang];
   const t = (key: string) => resolveKey(dict, key);
-  const then = new Date(iso).getTime();
-  if (!Number.isFinite(then)) return '';
-  const diffMs = Date.now() - then;
+  const date = parseUtc(iso);
+  if (!date) return '';
+  const diffMs = Date.now() - date.getTime();
   const mins = Math.floor(diffMs / 60_000);
 
   if (mins < 1) return t('notifications.justNow');
@@ -374,7 +384,7 @@ export function relativeTime(iso: string, lang: Lang): string {
   const days = Math.floor(hours / 24);
   if (days < 7) return t('notifications.daysAgo').replace('{n}', String(days));
 
-  return new Date(iso).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', {
+  return date.toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', {
     day: '2-digit',
     month: 'short',
     year: 'numeric',

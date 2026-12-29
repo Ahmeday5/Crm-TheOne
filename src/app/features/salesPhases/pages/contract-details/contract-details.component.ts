@@ -36,6 +36,9 @@ const LIFECYCLE_TONE: Record<ContractLifecycle, string> = {
 
 const DAY_MS = 86_400_000;
 
+const BACK_TO_CONTRACTS = { path: '/contracts-management', labelKey: 'sales.contractDetails.back' };
+const BACK_TO_FOLLOW_UP = { path: '/customer-follow-up', labelKey: 'sales.contractDetails.backToFollowUp' };
+
 /**
  * `/contracts/:id` — one contract: status, period progress, customer,
  * renew action and renewal history. Contract notifications
@@ -65,10 +68,20 @@ export class ContractDetailsComponent {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
+  private readonly route = inject(ActivatedRoute);
+
   /** `:id` route param — re-read on every navigation (notification → another contract). */
-  private readonly id = toSignal(inject(ActivatedRoute).paramMap.pipe(map((p) => p.get('id') ?? '')), {
+  private readonly id = toSignal(this.route.paramMap.pipe(map((p) => p.get('id') ?? '')), {
     initialValue: '',
   });
+
+  /** `?from=customer-follow-up` — go back to the list the contract was opened from. */
+  protected readonly back = toSignal(
+    this.route.queryParamMap.pipe(
+      map((p) => (p.get('from') === 'customer-follow-up' ? BACK_TO_FOLLOW_UP : BACK_TO_CONTRACTS)),
+    ),
+    { initialValue: BACK_TO_CONTRACTS },
+  );
 
   protected readonly contractId = computed(() => {
     const n = Number(this.id());

@@ -62,6 +62,7 @@ const sidebar: TranslationFile<'sidebar'> = {
       // Sales
       salesCustomers: 'Sales customers',
       buyers: 'Buyers',
+      customerFollowUp: 'Customer follow-up',
       salesPipeline: 'Sales board (Kanban)',
       customerMap: 'Customer map',
       priceOffers: 'Price offers',

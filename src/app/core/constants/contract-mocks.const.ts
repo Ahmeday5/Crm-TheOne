@@ -36,6 +36,11 @@ export const CONTRACT_MOCKS = {
    * (`features/goals/data/goals-v2.fallback.ts` — delete it after the flip).
    */
   goalsV2: false,
+  /**
+   * `CustomerFollowUps/*` — the customer follow-up page (buyers + contracts +
+   * follow-up log). The mock lives in `features/customer-follow-up/data/mock`.
+   */
+  customerFollowUps: false,
 
   /**
    * Dynamic roles & permissions (RBAC) — `docs/backend-prompt-rbac-and-marketing-routing.md` §A:

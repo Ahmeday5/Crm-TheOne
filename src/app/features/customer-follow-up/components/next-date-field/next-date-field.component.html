@@ -1,0 +1,14 @@
+<label class="form-label fw-600" for="fu-next">
+  {{ 'customerFollowUp.log.next' | translate }}
+  @if (required()) { <span class="text-danger">*</span> } @else { <small class="text-muted">({{ 'common.optional' | translate }})</small> }
+</label>
+<div class="ndf__picks">
+  @for (p of picks; track p.key) {
+    <button type="button" class="btn btn-sm" [class.btn-primary]="value() === p.value" [class.btn-light]="value() !== p.value"
+            [attr.aria-pressed]="value() === p.value" (click)="value.set(p.value)">{{ 'customerFollowUp.log.quick.' + p.key | translate }}</button>
+  }
+  @if (value()) {
+    <button type="button" class="btn btn-sm btn-light" (click)="value.set('')">{{ 'customerFollowUp.log.quick.none' | translate }}</button>
+  }
+</div>
+<input id="fu-next" type="datetime-local" class="form-control" [min]="min" [ngModel]="value()" (ngModelChange)="value.set($event ?? '')" />

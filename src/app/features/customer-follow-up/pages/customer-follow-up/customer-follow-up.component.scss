@@ -1,0 +1,112 @@
+@use 'breakpoints' as bp;
+
+.cfu-demo {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px dashed var(--warning);
+  border-radius: var(--radius-md);
+  background: var(--warning-soft);
+  color: var(--text-1);
+  font-size: var(--fs-sm);
+
+  i { margin-top: 0.2rem; color: var(--warning); }
+}
+
+.cfu-kpis {
+  display: grid;
+  // The money card holds the longest value.
+  grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.5fr) repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+
+  @include bp.down(xl) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+  @include bp.down(md) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    // The money card needs the width; the counters pair up around it.
+    > :nth-child(3) { grid-column: 1 / -1; }
+  }
+}
+
+.cfu { display: flex; flex-direction: column; gap: 0.9rem; min-width: 0; }
+
+.cfu-queues {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+
+  @include bp.down(md) { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+}
+
+.cfu-queue, .cfu-state, .cfu-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid var(--border);
+  background: var(--surface-0);
+  color: var(--text-2);
+  font-weight: var(--fw-600);
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+
+  &:hover { border-color: var(--brand-500); color: var(--brand-500); }
+  &:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 1px; }
+}
+
+.cfu-queue {
+  flex-shrink: 0;
+  padding: 0.5rem 0.8rem;
+  border-radius: var(--radius-md);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+
+  &__count { padding: 0 0.45rem; border-radius: var(--radius-pill); background: var(--surface-2); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+
+  &.is-active {
+    border-color: var(--brand-500);
+    background: var(--brand-500);
+    color: #fff;
+    .cfu-queue__count { background: rgba(255, 255, 255, 0.22); }
+  }
+}
+
+.cfu-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+
+.cfu-search {
+  position: relative;
+  flex: 1 1 16rem;
+  max-width: 26rem;
+
+  i { position: absolute; inset-inline-start: 0.85rem; top: 50%; transform: translateY(-50%); color: var(--text-3); }
+  .form-control { padding-inline-start: 2.3rem; }
+  @include bp.down(md) { flex-basis: 100%; max-width: none; }
+}
+
+.cfu-sort { width: auto; max-width: 100%; }
+
+.cfu-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+
+  &__label { font-size: var(--fs-xs); font-weight: var(--fw-600); color: var(--text-3); }
+}
+
+.cfu-state, .cfu-chip { padding: 0.3rem 0.65rem; border-radius: var(--radius-pill); font-size: var(--fs-xs); }
+.cfu-state.is-active { border-color: var(--brand-500); background: var(--brand-soft); color: var(--brand-500); }
+.cfu-chip { max-width: 100%; background: var(--brand-soft); color: var(--text-1); text-align: start; span { min-width: 0; overflow-wrap: anywhere; } }
+
+.cfu-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: var(--radius-md);
+  background: var(--brand-soft);
+  font-size: var(--fs-sm);
+}

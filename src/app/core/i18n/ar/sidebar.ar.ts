@@ -62,6 +62,7 @@ const sidebar: TranslationFile<'sidebar'> = {
       // Sales
       salesCustomers: 'عملاء المبيعات',
       buyers: 'العملاء المشتريين',
+      customerFollowUp: 'متابعة العملاء',
       salesPipeline: 'مسار المبيعات (Kanban)',
       customerMap: 'خريطة العملاء',
       priceOffers: 'عروض الأسعار',

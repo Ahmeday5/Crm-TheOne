@@ -5,6 +5,7 @@ import { UserRole } from '../models/auth.model';
 import { roleAllowed } from '../utils/role-access.util';
 import { opensHubBeyondRequests } from '../../features/marketing/layout/marketing-nav.const';
 import { MarketingPermission } from '../../features/marketing/marketing.permissions';
+import { FollowUpAccessStore } from '../../features/customer-follow-up/state/follow-up-access.store';
 import { AccessStore } from './access.store';
 import { AuthService } from './auth.service';
 
@@ -24,15 +25,21 @@ const HUB_REQUESTS_PATH = '/marketing/requests';
 export class NavAccessService {
   private readonly auth = inject(AuthService);
   private readonly access = inject(AccessStore);
+  private readonly followUps = inject(FollowUpAccessStore);
 
   /** Re-evaluates whenever the role or the codes change — read it inside `computed`s. */
   readonly canSee = computed<(item: NavItem) => boolean>(() => {
     const role = this.auth.currentRole();
     if (!role) return () => false;
-    if (!this.access.isCustomRole()) return (item) => canSeeNavItem(item, role);
+    if (!this.access.isCustomRole()) return (item) => canSeeNavItem(item, role) && this.passesGate(item);
     if (!this.access.ready()) return () => false;
     return (item) => this.canOpen(item.path);
   });
+
+  /** Pages an Admin can open or close at runtime, whatever the role list says. */
+  private passesGate(item: NavItem): boolean {
+    return item.gate !== 'customerFollowUps' || this.followUps.canAccess();
+  }
 
   /**
    * A role-gated command/shortcut (`roles` list; none = everyone). Built-in

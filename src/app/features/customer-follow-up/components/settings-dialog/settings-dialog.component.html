@@ -1,0 +1,42 @@
+<app-modal [open]="true" [title]="'customerFollowUp.settings.title' | translate" icon="fa-solid fa-sliders"
+           [closeOnBackdrop]="!submitting()" [closeOnEsc]="!submitting()" (closed)="cancelled.emit()">
+  @if (settings(); as s) {
+    <label class="sd__switch" [class.is-on]="s.openToSalesReps">
+      <span>
+        <strong>{{ 'customerFollowUp.settings.open' | translate }}</strong>
+        <small>{{ (s.openToSalesReps ? 'customerFollowUp.settings.openOn' : 'customerFollowUp.settings.openOff') | translate }}</small>
+      </span>
+      <span class="form-check form-switch m-0">
+        <input type="checkbox" role="switch" class="form-check-input" [ngModel]="s.openToSalesReps" (ngModelChange)="patch({ openToSalesReps: $event })" />
+      </span>
+    </label>
+
+    <div class="row g-3">
+      @for (key of dayFields; track key) {
+        <div class="col-sm-6">
+          <label class="form-label fw-600" [for]="'fu-' + key">{{ 'customerFollowUp.settings.' + key | translate }}</label>
+          <div class="input-group">
+            <input type="number" class="form-control" [id]="'fu-' + key" [min]="minDays" [max]="maxDays" [ngModel]="s[key]" (ngModelChange)="setDays(key, $event)" />
+            <span class="input-group-text">{{ 'customerFollowUp.settings.days' | translate }}</span>
+          </div>
+        </div>
+      }
+    </div>
+    @if (!valid()) { <p class="text-danger small mt-3 mb-0">{{ 'customerFollowUp.settings.invalid' | translate }}</p> }
+    @if (error() !== null) {
+      <div class="alert alert-danger py-2 mt-3 mb-0" role="alert">{{ error() || ('customerFollowUp.saveFailed' | translate) }}</div>
+    }
+  } @else if (loadFailed()) {
+    <app-load-error (retry)="load()" />
+  } @else {
+    <div class="p-4 text-center text-muted"><span class="spinner-border spinner-border-sm"></span></div>
+  }
+
+  <ng-container modal-footer>
+    <button type="button" class="btn btn-light" [disabled]="submitting()" (click)="cancelled.emit()">{{ 'common.cancel' | translate }}</button>
+    <button type="button" class="btn btn-primary" [disabled]="submitting() || !valid()" (click)="submit()">
+      @if (submitting()) { <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> }
+      {{ 'common.save' | translate }}
+    </button>
+  </ng-container>
+</app-modal>

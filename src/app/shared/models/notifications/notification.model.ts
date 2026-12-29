@@ -13,7 +13,8 @@ export type NotificationType =
   | 'NewCustomerAssigned'
   | 'CustomerTransferredToSupport'
   | 'AppointmentScheduled'
-  | 'FollowUpReminder'
+  /** A follow-up date is due. Several sources send it — route by `relatedEntityType`. */
+  | 'UpcomingFollowUp'
   | 'TaskAssigned'
   | 'ProjectAssigned'
   | 'GoalAssigned'
@@ -68,6 +69,8 @@ export type NotificationType =
   | 'CustomersReturned'
   /** Your customers were moved to a colleague (proposed 56 — docs/backend-prompt-sales-transfers-out.md). */
   | 'CustomersTransferredFromYou'
+  /** A ticket raised from a customer follow-up was resolved — entity `CustomerFollowUp`, id = customer id. */
+  | 'CustomerIssueResolved'
   // ── Marketing Hub (37…53) ──
   | 'MarketingRequestCreated'
   | 'MarketingRequestStatusChanged'
@@ -121,7 +124,11 @@ const TYPE_BY_NUMBER: Readonly<Record<string, NotificationType>> = {
   '53': 'IdeaReviewed',
   '54': 'CustomersTransferredToYou',
   '55': 'CustomersReturned',
+  '58': 'CustomerIssueResolved',
 };
+
+/** `relatedEntityType` of a customer follow-up reminder — `relatedEntityId` is the customer id. */
+export const CUSTOMER_FOLLOW_UP_ENTITY = 'CustomerFollowUp';
 
 /** `relatedEntityType` of a sales-transfer notification — `relatedEntityId` is the batch id. */
 export const CUSTOMER_TRANSFER_ENTITY = 'CustomerTransfer';
